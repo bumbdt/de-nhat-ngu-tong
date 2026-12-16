@@ -37,3 +37,7 @@ Còn: Đế Bá (thiên phú, tiên ao, căn cốt, thủy quân, chinh phạt v
 ## Nhóm 4c — xong (0.9.0)
 Đế Bá: thức tỉnh (danh hiệu, tên ao chọn sẵn, thiên phú), tiên ao, bản nguyên, căn cốt 7 bậc, thủy quân 4 quân đoàn + chủ tướng, chinh phạt 10 vị diện (đoán ý địch, rút quân, thương vong), định đoạt (thôn tính, ao vệ tinh cống phẩm, nội loạn, thu phục thủy thần), kỳ ngộ có sẵn (12 lượt có thưởng mỗi ngày). Bỏ: Thiên Đạo kể chuyện bằng Claude (cần mạng và Claude).
 Còn nhóm 5: hồ, tân thủ, hiệu ứng, hóa hình (vai trò hh đã dùng trong thủy quân), minigame, đổi tên cá.
+
+## Nhóm 5a — xong (0.10.0)
+Các hồ: Nội môn, Ngoại môn (mở rộng tới 50), Ấu đồ trì (cá con lớn nhanh 50%, lớn xong tự chuyển), Ôn dưỡng trì (linh noãn nở nhanh 40%, không chiếm chỗ); thẻ hồ trên bể; chuyển hồ trong Đệ tử. Hóa hình nhân dạng 5 vai trò (vẽ nhân ngư, đổi qua lại nguyên hình). Đổi tên cá (chọn ngẫu nhiên trong danh sách, không có bàn phím). Chơi bóng, đuổi ánh sáng. Quả cầu linh khí và rương kỳ ngộ nổi trong bể, hạt sáng. Hướng dẫn tân thủ 7 bước + quà.
+Còn: Linh Tuyền chiêu mộ (cau, 08), Sự kiện (sk, 08), Đồ giám (tg, 08 + 17), Phi thăng + Phi Thăng Bảng (ptb, 20 + 07), bảng Cảnh giới (cgs, 12), Túi đồ gộp (tui, 17). Bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, quản trị, bot, chống gian lận, Thiên Đạo kể chuyện bằng Claude.

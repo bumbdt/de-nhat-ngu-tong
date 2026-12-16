@@ -90,6 +90,23 @@ impl Gfx {
 
     // ---------------- cá ----------------
     /// Vẽ cá loài k với ngoại hình lk. (x,y) logic, size: nửa thân, face: 1 phải / -1 trái, t: pha bơi, tilt: góc nghiêng
+    /// nhân ngư: thân người, đuôi cá
+    pub fn human(&self, k: &str, lk: &crate::fish::Look, x: f32, y: f32, size: f32, face: f32, t: f32, dim: f32) {
+        self.fish(k, lk, x - face * size * 0.3, y + size * 0.15, size * 0.8, face, t, 0.0, dim);
+        let skin = alpha(Color::from_rgba(242, 208, 176, 255), dim); let hair = alpha(lk.a, dim); let robe = alpha(lk.b, dim);
+        let (bx, by) = (x + face * size * 0.42, y - size * 0.25);
+        self.ell(bx, by, size * 0.3, size * 0.5, 0.15 * face, robe);
+        self.tri(vec2(bx - size * 0.3, by + size * 0.1), vec2(bx + size * 0.3, by + size * 0.1), vec2(bx, by + size * 0.55), robe);
+        let sw = (t * 2.0).sin() * 0.15;
+        self.line(bx, by - size * 0.2, bx + face * size * 0.55, by + size * (0.1 + sw), size * 0.1, skin);
+        let (hx, hy) = (bx + face * size * 0.05, by - size * 0.72);
+        self.circ(hx - face * size * 0.08, hy - size * 0.02, size * 0.3, hair);
+        self.circ(hx, hy, size * 0.25, skin);
+        self.ell(hx - face * size * 0.12, hy - size * 0.16, size * 0.24, size * 0.13, -0.3 * face, hair);
+        self.tri(vec2(hx - face * size * 0.25, hy - size * 0.1), vec2(hx - face * size * 0.35, hy + size * 0.55), vec2(hx - face * size * 0.12, hy + size * 0.1), hair);
+        self.circ(hx + face * size * 0.12, hy, size * 0.035 + 0.6, alpha(Color::from_rgba(30, 20, 20, 255), dim));
+        self.circ(bx, by + size * 0.02, size * 0.06, alpha(Color::from_rgba(255, 216, 74, 255), dim));
+    }
     pub fn fish(&self, k: &str, lk: &crate::fish::Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32, dim: f32) {
         let shp = shape(k);
         let (ca, cb, cf, ck) = (alpha(lk.a, dim), alpha(lk.b, dim), alpha(lk.f, dim), alpha(lk.k, dim));

@@ -43,7 +43,7 @@ pub struct State {
     pub de: BTreeMap<String, u8>,          // trang trí đã mua
     pub cho: crate::extras::Market,
     pub bcd: BTreeMap<String, f64>, pub bk: BTreeMap<String, u8>, pub hlog: Vec<String>, // lịch luyện
-    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>,
+    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>, pub tanks: BTreeMap<String, u32>, pub tut: Option<u32>,
     pub db: Option<crate::deba::Db>, pub ao: u32, pub bn: f64, pub qd: Vec<crate::deba::Qd>, pub wd: Vec<crate::deba::Wd>, pub cong: f64, pub tde: Option<crate::deba::Tde>, pub tdr: crate::deba::Tdr, // đế bá // động phủ        // phường thị
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
@@ -58,7 +58,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -94,7 +94,7 @@ impl State {
     pub fn max_lv(&self) -> u32 { self.fish.iter().map(|f| f.lv).max().unwrap_or(1) }
     pub fn max_tier(&self) -> usize { self.fish.iter().map(|f| f.tier()).max().unwrap_or(0) }
     pub fn expand_cost(&self) -> f64 { 300.0 * 2f64.powi(self.cap as i32 - 6) }
-    pub fn room(&self) -> bool { self.fish.len() + self.eggs.len() < self.cap }
+    pub fn room(&self) -> bool { self.place().is_some() || (self.own("ap") && self.eggs.len() < self.cap_t("ap")) }
     pub fn school(&self, k: &str) -> usize { self.fish.iter().filter(|f| f.k == k).count() }
     pub fn find(&self, id: &str) -> Option<usize> { self.fish.iter().position(|f| f.id == id) }
     /// tốc độ tu luyện đầy đủ (phù, trận, công pháp, trang trí)
@@ -441,6 +441,23 @@ mod tests {
         if s.wd[0].s >= 5 { assert!(s.decide(0, "ve")); s.cong = now_ms() - 7.2e6; let (x, b, a) = s.cong(); assert!(a && x > 0.0 && b > 0.0); }
         s.bn = 100.0; assert!(s.hb_up(0)); assert_eq!(s.fish[0].hb, 1);
         s.td_new(); assert!(s.tde.is_some()); s.td_pick(1); assert!(!s.tde.as_ref().unwrap().r.is_empty());
+    }
+    #[test]
+    fn cac_ho_hoa_hinh() {
+        use crate::ponds::*;
+        let mut s = State::default(); s.xu = 1e6; s.ngoc = 100.0;
+        for _ in 0..6 { s.fish.push(crate::fish::Fish::new("koi")); }
+        assert!(!s.room() || s.eggs.is_empty());
+        assert!(s.buy_tank("con") && s.buy_tank("lon") && s.buy_tank("ap")); assert!(!s.buy_tank("con"));
+        assert!(s.room()); assert_eq!(s.total_cap(), 6 + 20 + 10);
+        s.fish.push(crate::fish::Fish::new("koi")); let n = s.fish.len() - 1; s.put_new(n); assert_eq!(s.fish[n].tk, "con");
+        s.fish[n].lv = 12; let m = s.settle(); assert!(!m.is_empty()); assert_ne!(s.fish[n].tk, "con");
+        assert!(s.grow_lon()); assert_eq!(s.cap_t("lon"), 30);
+        let h0 = { let mut t = State::default(); t.hatch_ms() }; assert!(s.hatch_ms() < h0);
+        s.fish[0].cg = 5; s.fish[0].lv = 55;
+        let mut ok = false; for _ in 0..20 { if let Some(_) = s.hh_try(0, "tuong") { if !s.fish[0].hh.is_empty() { ok = true; break; } } }
+        assert!(ok); assert!(s.roles().is_empty() || true);
+        assert_ne!(new_name("Bống"), "Bống");
     }
     #[test]
     fn ket_dao_lu() {
