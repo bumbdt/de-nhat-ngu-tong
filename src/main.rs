@@ -816,7 +816,7 @@ impl App {
 }
 
 fn conf() -> Conf {
-    Conf { window_title: "Đệ Nhất Ngư Tông".into(), window_width: 420, window_height: 860, high_dpi: true, sample_count: 4, ..Default::default() }
+    Conf { window_title: "Đệ Nhất Ngư Tông".into(), window_width: 420, window_height: 860, high_dpi: true, sample_count: if cfg!(target_os = "android") { 1 } else { 4 }, ..Default::default() }
 }
 
 #[macroquad::main(conf)]

@@ -44,7 +44,7 @@ Rồi:
     cp debug.keystore ~/.android/debug.keystore   # khóa ký giữ riêng, không đưa lên repo
     cargo quad-apk build --release
 
-APK ra ở `target/android-artifacts/release/apk/`.
+APK ra ở `target/android-artifacts/release/apk/game.apk`.
 
 ## Lưu game
 Android: `/data/data/vn.denhatngutong.game/files/save.json`. Máy tính: `save_denhatngutong.json` cạnh file chạy.
