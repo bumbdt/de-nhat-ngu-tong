@@ -33,7 +33,9 @@ jobs:
       - name: Thư viện âm thanh (cho bản máy tính khi thử logic)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev
       - name: Cài cargo-quad-apk (bản mới trên GitHub)
-        run: command -v cargo-quad-apk || cargo install --locked --git https://github.com/not-fl3/cargo-quad-apk --rev d411c8fe
+        run: |
+          cargo install --locked --git https://github.com/not-fl3/cargo-quad-apk --rev d411c8fe --root $HOME/qapk
+          echo "$HOME/qapk/bin" >> $GITHUB_PATH
       - name: Thử logic
         run: cargo test --release
       - name: Khóa ký
@@ -43,7 +45,9 @@ jobs:
           mkdir -p ~/.android
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore; echo "KEY_OK=1" >> $GITHUB_ENV; else echo "Chưa có secret KEYSTORE_B64: chỉ build thử, không đăng."; fi
       - name: Build APK
-        run: PATH=$HOME/jshim/bin:$PATH cargo quad-apk build --release
+        run: |
+          sed -i 's/^version = 4$/version = 3/' Cargo.lock
+          PATH=$HOME/qapk/bin:$HOME/jshim/bin:$PATH cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
           name: apk
