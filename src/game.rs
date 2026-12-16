@@ -43,7 +43,8 @@ pub struct State {
     pub de: BTreeMap<String, u8>,          // trang trí đã mua
     pub cho: crate::extras::Market,
     pub bcd: BTreeMap<String, f64>, pub bk: BTreeMap<String, u8>, pub hlog: Vec<String>, // lịch luyện
-    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>, // động phủ        // phường thị
+    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>,
+    pub db: Option<crate::deba::Db>, pub ao: u32, pub bn: f64, pub qd: Vec<crate::deba::Qd>, pub wd: Vec<crate::deba::Wd>, pub cong: f64, pub tde: Option<crate::deba::Tde>, pub tdr: crate::deba::Tdr, // đế bá // động phủ        // phường thị
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
@@ -57,7 +58,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -100,7 +101,7 @@ impl State {
     pub fn exp_rate(&self, i: usize) -> f64 {
         let f = &self.fish[i];
         f.exp_rate(self.school(&f.k), self.de.len()) * if self.now_bf("exp") { 2.0 } else { 1.0 } * (1.0 + self.tr_v("linh"))
-            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp()
+            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp()
     }
     /// cập nhật hệ số toàn cục cho cá
     pub fn push_mods(&self) { let tc = self.dl("tc") as f64; let dv = 1.0 + 0.04 * self.dl("dv") as f64; set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv); set_hp(dv); }
@@ -424,6 +425,22 @@ mod tests {
         let e = Equip { i: 0, r: 2, v: 20.0, p: 3 }; assert!(en_x(&e) > 0.0 && en_p(&e) == 90.0 && eq_x(&e) > 0.0);
         assert_eq!(s.th_off(1).len(), 4);
         let m = s.away(); let _ = m;
+    }
+    #[test]
+    fn de_ba() {
+        use crate::deba::*;
+        let mut s = State::default(); s.xu = 1e6; s.ngoc = 100.0;
+        let mut f = crate::fish::Fish::new("koi"); f.lv = 40; f.cg = 3; s.fish.push(f);
+        s.db = Some(Db { n: "A".into(), p: "B".into(), tp: "thon".into() });
+        assert!(s.tp("thon") > 0.2 && s.tp("sat") == 0.0);
+        assert_eq!(s.recruit(0, 1e9), s.cap_q()); s.qd[0].g = s.fish[0].id.clone();
+        assert!(s.army_p() > 0.0);
+        let mut won = 0;
+        for _ in 0..40 { let Some(mut w) = s.war_start(0) else { break }; loop { let k = w.inn; s.war_tac(&mut w, k); w.t = 0.0; match s.war_check(&w) { 1 => { s.war_end(&mut w, true, false); won += 1; break } 2 => { s.war_end(&mut w, false, false); break } _ => s.war_intent(&mut w) } } s.recruit(0, 1e9); if s.wd[0].s >= 5 { break; } }
+        assert!(won > 0 && s.bn > 0.0);
+        if s.wd[0].s >= 5 { assert!(s.decide(0, "ve")); s.cong = now_ms() - 7.2e6; let (x, b, a) = s.cong(); assert!(a && x > 0.0 && b > 0.0); }
+        s.bn = 100.0; assert!(s.hb_up(0)); assert_eq!(s.fish[0].hb, 1);
+        s.td_new(); assert!(s.tde.is_some()); s.td_pick(1); assert!(!s.tde.as_ref().unwrap().r.is_empty());
     }
     #[test]
     fn ket_dao_lu() {

@@ -33,3 +33,7 @@ Còn: lịch luyện (16), đệ bá (10), động phủ (09); nhóm 5.
 Lịch luyện: 16 map, gửi cá tự đánh quái (tắt game vẫn đánh tối đa 8 giờ), tự đi lại sau độ kiếp, boss mỗi map hồi 20 phút, Yêu hồn. Luyện khí theo công thức + Yêu hồn, phân giải. Kho pháp bảo: bán từng món, thương hội bày bán trang bị. Cường hóa pháp bảo +15.
 Động phủ: 5 công trình, Túi Càn Khôn (mỏ 24 giờ), 7 danh hiệu. Vòng quay thiên mệnh.
 Còn: Đế Bá (thiên phú, tiên ao, căn cốt, thủy quân, chinh phạt vị diện, kỳ ngộ) và nhóm 5.
+
+## Nhóm 4c — xong (0.9.0)
+Đế Bá: thức tỉnh (danh hiệu, tên ao chọn sẵn, thiên phú), tiên ao, bản nguyên, căn cốt 7 bậc, thủy quân 4 quân đoàn + chủ tướng, chinh phạt 10 vị diện (đoán ý địch, rút quân, thương vong), định đoạt (thôn tính, ao vệ tinh cống phẩm, nội loạn, thu phục thủy thần), kỳ ngộ có sẵn (12 lượt có thưởng mỗi ngày). Bỏ: Thiên Đạo kể chuyện bằng Claude (cần mạng và Claude).
+Còn nhóm 5: hồ, tân thủ, hiệu ứng, hóa hình (vai trò hh đã dùng trong thủy quân), minigame, đổi tên cá.

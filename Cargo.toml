@@ -1,7 +1,7 @@
 [package]
 # tên gói phải là "game": Android nạp thư viện theo phần cuối của package_name (vn.denhatngutong.game)
 name = "game"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2021"
 
 [dependencies]
@@ -19,8 +19,8 @@ strip = true
 [package.metadata.android]
 package_name = "vn.denhatngutong.game"
 label = "Đệ Nhất Ngư Tông"
-version_code = 10
-version_name = "0.8.0"
+version_code = 11
+version_name = "0.9.0"
 fullscreen = false
 android_version = 33
 target_sdk_version = 33

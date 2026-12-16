@@ -31,7 +31,7 @@ pub fn today() -> String {
 }
 /// nhiệm vụ ngày chưa có tính năng thì bỏ (lau rêu, linh tuyền, thỉnh cầu)
 const DQ_SKIP: [&str; 3] = ["wipe", "cau", "don"];
-const ACH_SKIP: [&str; 6] = ["wipe", "kill", "cau", "don", "wd", "hh"];
+const ACH_SKIP: [&str; 5] = ["wipe", "kill", "cau", "don", "hh"];
 pub fn ach_ok(k: &str) -> bool { !ACH_SKIP.contains(&k) }
 
 // ---- phù lục ----
