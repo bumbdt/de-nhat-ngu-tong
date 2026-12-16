@@ -10,7 +10,7 @@ APK = target/android-artifacts/release/apk/game.apk, chép vào /home/claude/upd
 sửa version.json (code, name, apk, notes), commit + push. Khóa ký: ~/.android/debug.keystore (bản sao /home/claude/out).
 
 ## Nhóm
-1. [ ] Bỏ dọn bể. Đệ tử: chỉ số 6 (SN), tính cách (PN), linh căn (LE), thân mật (BL/BN), hoạt động chơi (ACT).
+1. [x] (0.3.0; còn thiếu: trò chơi bóng/đuổi ánh sáng, đổi tên cá, các hồ) Bỏ dọn bể. Đệ tử: chỉ số 6 (SN), tính cách (PN), linh căn (LE), thân mật (BL/BN), hoạt động chơi (ACT).
        Gen + độ hiếm 7 phẩm (RK, WM, GIFT, VAR, HUE, ODDS), dị tướng (BD), look() màu theo phẩm, hoa văn, đột biến (rollX).
        Kết đạo lữ: why, succ, mutP, odds, breedGenes, childOf, kid, price, linh noãn + nở (hatch), đồ giám (alb).
 2. [ ] Huyết mạch (03), dị biến (03 mu*), tuyệt kỹ 50 (07b), đan dược DAN (07), độ kiếp (14), tháp/battle (07).
@@ -18,3 +18,9 @@ sửa version.json (code, name, apk, notes), commit + push. Khóa ký: ~/.androi
 4. [ ] Mở rộng (06): cấp tông môn, ngọc, nhiệm vụ ngày, thành tựu, đua cá, linh thú, quái. Đệ bá (10), lịch luyện (16),
        túi đồ + pháp bảo (17, 09 eqHtml), khu chợ (08), động phủ (09).
 5. [ ] Hồ (Nội môn/Ngoại môn/Ấu đồ trì/Ôn dưỡng trì), trang trí DE, tân thủ (20), hiệu ứng (13), cảnh thủy mặc (04/05), nhân dạng.
+
+## Ghi chú
+- Dữ liệu bảng: assets/web_data.json (node tools/dump_data.js). Logic đọc qua data::t("TÊN").
+- Linh thạch do cá nhả ra là tạm thời (bản web không có); bỏ khi có đào khoáng (nhóm 3).
+- Nhiệm vụ (GOALS) của tính năng chưa có bị bỏ qua trong game::goal_val; thêm chỉ số khi làm tính năng.
+- Lưu ở save2.json (đổi định dạng từ 0.3.0). Cá: trường lạ của bản web giữ trong `extra`.
