@@ -1,0 +1,1 @@
+Sửa lỗi: bấm nút ở phần dưới các bảng (như Rút huyết mạch) bị mở nhầm bảng Chọn mồi. Sửa lỗi số cá vượt quá sức chứa các hồ khi linh noãn nở ở Ôn dưỡng trì.
