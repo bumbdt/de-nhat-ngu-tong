@@ -102,6 +102,9 @@ fn rank_chip(g: &Gfx, x: f32, y: f32, n: usize) -> f32 { chip(g, x, y, rk_name(n
 #[derive(Clone, Copy)] struct CauG { n: u32, hits: u32, ph: f32, z: f32, zw: f32 }
 struct BubB { x: f32, y: f32, r: f32, ty: u8, v: i32, sp: f32, k: &'static str, w: f32 }
 struct BubG { t: f32, s: i32, b: Vec<BubB>, n: f32, fx: Vec<(f32, f32, String, f32, bool)>, end: bool }
+/// hộp nhập chữ (egui)
+#[derive(Clone)] enum AskK { Fish(String), DbN, DbP }
+struct Ask { k: AskK, title: String, text: String, opened: bool }
 struct Part { x: f32, y: f32, vx: f32, vy: f32, t: f32, r: f32, c: Color }
 struct Mob { f: Fish, x: f32, y: f32, hp: f32, ph: f32, die: f32 }
 struct HScene { i: usize, mons: Vec<Mob>, fx: Vec<(f32, f32, String, f32, Color)>, h: std::collections::HashMap<String, (f32, f32)>, t: f64 }
@@ -120,6 +123,7 @@ struct App {
     toast: (String, f32),
     t: f32,
     sec: f32,
+    ask: Option<Ask>, db_n: String, db_p: String, egui_ok: bool,
     cau: Option<CauG>, cau_msg: String, bub: Option<BubG>,
     cur: String, orbs: Vec<(f32, f32, bool, f32)>, orb_t: f32, parts: Vec<Part>, play: Option<(String, u8, f32, Vec2, Vec2, u32, f32)>,
     war: Option<War>, wmsg: String, dbn: usize, dbp: usize,
@@ -1160,7 +1164,7 @@ impl App {
                 }
                 // tên và hồ
                 let bw2 = (w - 10.0) / 2.0;
-                if button(&self.g, &self.inp, x, y, bw2, 40.0, "Đổi tên", true, false) { let n = new_name(&f.n); self.st.fish[i].n = n.clone(); self.say(format!("Đã đổi tên thành {}.", n)); self.st.save(); }
+                if button(&self.g, &self.inp, x, y, bw2, 40.0, "Đổi tên", true, false) { self.ask_open(AskK::Fish(f.id.clone()), format!("Đặt tên mới cho {}", f.n), f.n.clone()); } if false { let n = new_name(&f.n); self.st.fish[i].n = n.clone(); self.say(format!("Đã đổi tên thành {}.", n)); self.st.save(); }
                 if button(&self.g, &self.inp, x + bw2 + 10.0, y, bw2, 40.0, if f.hh.is_empty() { "Hóa hình ở mục Chỉ số" } else if f.ng > 0 { "Hiện nhân dạng" } else { "Về nguyên hình cá" }, !f.hh.is_empty(), false) { let q = &mut self.st.fish[i]; q.ng = if q.ng > 0 { 0 } else { 1 }; self.st.save(); }
                 y += 48.0;
                 if f.tk != "map" {
@@ -2141,14 +2145,14 @@ impl App {
         if self.st.db.is_none() {
             y += self.g.para("Bạn là một tồn tại cổ xưa vừa tỉnh giấc bên bờ tiên ao. Hãy chọn danh hiệu, tên ao và một thiên phú. Thiên phú tăng theo tông cấp, chọn rồi không đổi được.", x, y, 13.0, w, INK) + 8.0;
             let bw = (w - 10.0) / 2.0;
-            if button(&self.g, &self.inp, x, y, bw, 38.0, &format!("Danh hiệu: {}", DB_N[self.dbn % 4]), true, false) { self.dbn += 1; }
-            if button(&self.g, &self.inp, x + bw + 10.0, y, bw, 38.0, &format!("Ao: {}", DB_P[self.dbp % 4]), true, false) { self.dbp += 1; }
+            if button(&self.g, &self.inp, x, y, bw, 38.0, &format!("Danh hiệu: {}", self.db_n), true, false) { let t = self.db_n.clone(); self.ask_open(AskK::DbN, "Danh hiệu của bạn".into(), t); }
+            if button(&self.g, &self.inp, x + bw + 10.0, y, bw, 38.0, &format!("Ao: {}", self.db_p), true, false) { let t = self.db_p.clone(); self.ask_open(AskK::DbP, "Tên tiên ao".into(), t); }
             y += 48.0;
             for (k, n, d) in TP {
                 self.g.rrect(x, y, w, 58.0, 10.0, CARD);
                 self.g.text(n, x + 12.0, y + 22.0, 14.5, GOLD);
                 self.g.text(&format!("{} +{}%", d, (self.st.tp_v() * 100.0).round()), x + 12.0, y + 42.0, 12.0, DIM);
-                if button(&self.g, &self.inp, x + w - 76.0, y + 11.0, 68.0, 36.0, "Chọn", true, true) { self.st.db = Some(Db { n: DB_N[self.dbn % 4].into(), p: DB_P[self.dbp % 4].into(), tp: k.into() }); self.st.cong = now_ms(); self.say(format!("{} thức tỉnh!", DB_N[self.dbn % 4])); self.st.save(); }
+                if button(&self.g, &self.inp, x + w - 76.0, y + 11.0, 68.0, 36.0, "Chọn", true, true) { self.st.db = Some(Db { n: self.db_n.clone(), p: self.db_p.clone(), tp: k.into() }); self.st.cong = now_ms(); self.say(format!("{} thức tỉnh!", self.db_n)); self.st.save(); }
                 y += 64.0;
             }
             return y - y0;
@@ -2631,6 +2635,64 @@ impl App {
         y + 6.0
     }
 
+    fn ask_open(&mut self, k: AskK, title: String, text: String) { self.ask = Some(Ask { k, title, text, opened: false }); }
+    /// vẽ hộp nhập chữ bằng egui; trả về true khi đang mở
+    fn ask_ui(&mut self) -> bool {
+        let Some(mut a) = self.ask.take() else { return false };
+        if !self.egui_ok {
+            self.egui_ok = true;
+            egui_macroquad::cfg(|ctx| {
+                let mut fd = egui_macroquad::egui::FontDefinitions::default();
+                fd.font_data.insert("vn".into(), std::sync::Arc::new(egui_macroquad::egui::FontData::from_static(include_bytes!("../assets/DejaVuSans.ttf"))));
+                for f in [egui_macroquad::egui::FontFamily::Proportional, egui_macroquad::egui::FontFamily::Monospace] { fd.families.entry(f).or_default().insert(0, "vn".into()); }
+                ctx.set_fonts(fd);
+                ctx.set_visuals(egui_macroquad::egui::Visuals::dark());
+                ctx.style_mut(|st| {
+                    use egui_macroquad::egui::{FontId, TextStyle};
+                    st.text_styles.insert(TextStyle::Body, FontId::proportional(17.0));
+                    st.text_styles.insert(TextStyle::Button, FontId::proportional(17.0));
+                    st.text_styles.insert(TextStyle::Heading, FontId::proportional(19.0));
+                    st.spacing.button_padding = egui_macroquad::egui::vec2(14.0, 8.0);
+                    st.spacing.item_spacing = egui_macroquad::egui::vec2(10.0, 8.0);
+                });
+            });
+        }
+        let ppp = self.g.s * 1.15;
+        let (mut done, mut cancel, mut suggest) = (false, false, false);
+        let first = !a.opened;
+        if first { a.opened = true; macroquad::miniquad::window::show_keyboard(true); }
+        let lw = self.g.lw;
+        draw_rectangle(0.0, 0.0, screen_width(), screen_height(), Color::new(0.0, 0.0, 0.0, 0.45));
+        egui_macroquad::ui(|ctx| {
+            ctx.set_pixels_per_point(ppp);
+            egui_macroquad::egui::Window::new(a.title.as_str()).collapsible(false).resizable(false)
+                .anchor(egui_macroquad::egui::Align2::CENTER_TOP, [0.0, 120.0]).fixed_size([lw / 1.15 - 60.0, 0.0])
+                .show(ctx, |ui| {
+                    let r = ui.add(egui_macroquad::egui::TextEdit::singleline(&mut a.text).char_limit(24).desired_width(f32::INFINITY));
+                    if first { r.request_focus(); }
+                    if r.lost_focus() && ui.input(|i| i.key_pressed(egui_macroquad::egui::Key::Enter)) { done = true; }
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("  Lưu  ").clicked() { done = true; }
+                        if ui.button("Gợi ý").clicked() { suggest = true; }
+                        if ui.button("Hủy").clicked() { cancel = true; }
+                    });
+                });
+        });
+        egui_macroquad::draw();
+        if suggest { a.text = match a.k { AskK::Fish(_) => new_name(&a.text), AskK::DbN => DB_N[(DB_N.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_N.len()].into(), AskK::DbP => DB_P[(DB_P.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_P.len()].into() }; }
+        let name: String = a.text.chars().filter(|c| !c.is_control() && *c != '<' && *c != '>').collect::<String>().trim().to_string();
+        if done && !name.is_empty() {
+            match &a.k {
+                AskK::Fish(id) => if let Some(i) = self.st.find(id) { self.st.fish[i].n = name.clone(); self.say(format!("Đã đổi tên thành {}.", name)); self.st.save(); },
+                AskK::DbN => self.db_n = name,
+                AskK::DbP => self.db_p = name,
+            }
+            macroquad::miniquad::window::show_keyboard(false); return true;
+        }
+        if cancel || (done && name.is_empty()) { macroquad::miniquad::window::show_keyboard(false); return true; }
+        self.ask = Some(a); true
+    }
     fn burst(&mut self, x: f32, y: f32, c: Color, n: usize, sp: f32) { for _ in 0..n { let a = r() as f32 * 6.283; let v = sp * (0.3 + r() as f32 * 0.7); self.parts.push(Part { x, y, vx: a.cos() * v, vy: a.sin() * v, t: 0.5 + r() as f32 * 0.6, r: 1.4 + r() as f32 * 2.4, c }); } }
     fn orb_hit(&mut self, oi: usize) {
         let o = self.orbs.remove(oi);
@@ -2928,6 +2990,7 @@ impl Bot {
     fn bug(&mut self, m: String) { let k = format!("{} | sau khi bấm: {}", m, self.last); if !self.bugs.contains(&k) { println!("BUG: {}", k); self.bugs.push(k); } }
     fn act(&mut self, app: &mut App, btns: &[(Rect, String)], _frame: u32) {
         if self.wait > 0 { self.wait -= 1; return; }
+        if let Some(a) = app.ask.as_mut() { if r() < 0.5 { a.text = format!("Bot{}", gen_range(0, 99)); if let AskK::Fish(id) = a.k.clone() { if let Some(i) = app.st.find(&id) { app.st.fish[i].n = a.text.clone(); } } } app.ask = None; self.last = "đóng hộp nhập tên".into(); return; }
         self.wait = 5 + gen_range(0, 6);
         let lh = app.g.lh; let lw = app.g.lw;
         let vis: Vec<&(Rect, String)> = btns.iter().filter(|(r, _)| r.y + r.h / 2.0 > 56.0 && r.y + r.h / 2.0 < lh && r.x + r.w / 2.0 < lw).collect();
@@ -2981,7 +3044,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, font, title }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, content_h: 0.0, food: vec![], coins: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        t: 0.0, sec: 0.0, ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, kp: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(),
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -3027,9 +3090,12 @@ async fn main() {
         let prev_btns = BTNS.with(|b| std::mem::take(&mut *b.borrow_mut()));
         FIRED.with(|f| f.borrow_mut().clear());
         if bot_n > 0 { bot.act(&mut app, &prev_btns, frames); }
-        if app.panel == Panel::None { app.tank_input(); }
+        let asking = app.ask.is_some();
+        if asking { app.inp.click = None; app.inp.down = false; app.inp.drag_dy = 0.0; }
+        if app.panel == Panel::None && !asking { app.tank_input(); }
         app.update(if shot.is_some() || bot_n > 0 { 1.0 / 30.0 } else { dt });
         app.render();
+        app.ask_ui();
         frames += 1;
         if bot_n > 0 {
             let fired = FIRED.with(|f| f.borrow().clone());
@@ -3040,7 +3106,7 @@ async fn main() {
         }
         if let Some(sh) = &shot {
             if let Ok(p) = std::env::var("NGU_PANEL") {
-                if frames == 2 { let id = app.st.fish[0].id.clone(); app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Food, "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "breed" => Panel::Breed, "stats" => { app.itab = 1; Panel::Info(id) } , "tu" => { app.itab = 2; Panel::Info(id) }, "hatched" => Panel::Hatched(id), "tower" => Panel::Tower, "fight" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.start_fight(); Panel::Fight }, "act" => Panel::Act, "cau" => { app.cau = Some(CauG { n: 1, hits: 1, ph: 0.6, z: 0.4, zw: 0.18 }); Panel::Cau(0) }, "event" => Panel::Event, "bubble" => { app.bub = Some(BubG { t: 20.0, s: 0, b: vec![], n: 0.0, fx: vec![], end: false }); Panel::Bubble }, "dex" => Panel::Dex, "ptb" => { app.st.fish[0].cg = 20; app.st.fish[0].lv = 205; let _ = app.st.ascend(0); Panel::Ptb }, "realms" => Panel::Realms, "tui" => { app.st.put("khoang", 0, 5); app.st.put("hon", 1, 2); Panel::Tui(2) }, "ponds" => { app.st.xu = 1e6; app.st.buy_tank("con"); app.st.buy_tank("lon"); app.st.buy_tank("ap"); app.st.fish[0].hh = "tuong".into(); app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.st.tut = Some(99); let tk = app.tank(); app.orbs.push((tk.x + 120.0, tk.y + 200.0, false, 0.0)); app.orbs.push((tk.x + 280.0, tk.y + 260.0, true, 1.0)); let id = app.st.fish[1].id.clone(); app.play = Some((id, 0, 20.0, vec2(tk.x + 200.0, tk.y + 150.0), vec2(60.0, 0.0), 0, 0.0)); Panel::None }, "tut" => { app.st.tut = Some(1); Panel::None }, "hh" => { app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.itab = 1; app.st.xu = 1e6; app.st.ngoc = 100.0; Panel::Info(app.st.fish[0].id.clone()) }, "deba" => { app.st.db = Some(Db { n: DB_N[0].into(), p: DB_P[0].into(), tp: "sat".into() }); app.st.bn = 50.0; Panel::DeBa }, "deba0" => Panel::DeBa, "army" => { app.st.qd_fix(); app.st.qd[0].n = 120.0; app.st.qd[0].g = app.st.fish[0].id.clone(); Panel::Army(0) }, "worlds" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.st.wd[0].s = 5; app.st.wd[0].c = "ve".into(); app.st.cong = now_ms() - 3.6e6; Panel::Worlds }, "war" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.war = app.st.war_start(0); Panel::War }, "tde" => { app.st.td_new(); Panel::Tde }, "hunt" => Panel::Hunt, "hmap" => { let i = app.st.fish.len() - 1; app.st.send(i, 0); Panel::HMap(0) }, "dp" => Panel::DongPhu, "wheel" => Panel::Wheel, "bag" => Panel::Bag, "quest" => Panel::Quest, "ach" => Panel::Ach, "market" => Panel::Market(6), "phu" => Panel::Market(0), "mine" => Panel::Mine, "garden" => Panel::Garden, "alchemy" => Panel::Alchemy, "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass }, "trade" => Panel::Trade, "bank" => Panel::Bank, "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace }, "none" => Panel::None, _ => Panel::Info(id) }; }
+                if frames == 2 { let id = app.st.fish[0].id.clone(); app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Food, "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "breed" => Panel::Breed, "stats" => { app.itab = 1; Panel::Info(id) } , "tu" => { app.itab = 2; Panel::Info(id) }, "hatched" => Panel::Hatched(id), "tower" => Panel::Tower, "fight" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.start_fight(); Panel::Fight }, "act" => Panel::Act, "ask" => { app.itab = 0; let id = app.st.fish[0].id.clone(); let n = app.st.fish[0].n.clone(); app.ask_open(AskK::Fish(id.clone()), format!("Đặt tên mới cho {}", n), "Tiểu Long Nữ".into()); Panel::Info(id) }, "cau" => { app.cau = Some(CauG { n: 1, hits: 1, ph: 0.6, z: 0.4, zw: 0.18 }); Panel::Cau(0) }, "event" => Panel::Event, "bubble" => { app.bub = Some(BubG { t: 20.0, s: 0, b: vec![], n: 0.0, fx: vec![], end: false }); Panel::Bubble }, "dex" => Panel::Dex, "ptb" => { app.st.fish[0].cg = 20; app.st.fish[0].lv = 205; let _ = app.st.ascend(0); Panel::Ptb }, "realms" => Panel::Realms, "tui" => { app.st.put("khoang", 0, 5); app.st.put("hon", 1, 2); Panel::Tui(2) }, "ponds" => { app.st.xu = 1e6; app.st.buy_tank("con"); app.st.buy_tank("lon"); app.st.buy_tank("ap"); app.st.fish[0].hh = "tuong".into(); app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.st.tut = Some(99); let tk = app.tank(); app.orbs.push((tk.x + 120.0, tk.y + 200.0, false, 0.0)); app.orbs.push((tk.x + 280.0, tk.y + 260.0, true, 1.0)); let id = app.st.fish[1].id.clone(); app.play = Some((id, 0, 20.0, vec2(tk.x + 200.0, tk.y + 150.0), vec2(60.0, 0.0), 0, 0.0)); Panel::None }, "tut" => { app.st.tut = Some(1); Panel::None }, "hh" => { app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.itab = 1; app.st.xu = 1e6; app.st.ngoc = 100.0; Panel::Info(app.st.fish[0].id.clone()) }, "deba" => { app.st.db = Some(Db { n: DB_N[0].into(), p: DB_P[0].into(), tp: "sat".into() }); app.st.bn = 50.0; Panel::DeBa }, "deba0" => Panel::DeBa, "army" => { app.st.qd_fix(); app.st.qd[0].n = 120.0; app.st.qd[0].g = app.st.fish[0].id.clone(); Panel::Army(0) }, "worlds" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.st.wd[0].s = 5; app.st.wd[0].c = "ve".into(); app.st.cong = now_ms() - 3.6e6; Panel::Worlds }, "war" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.war = app.st.war_start(0); Panel::War }, "tde" => { app.st.td_new(); Panel::Tde }, "hunt" => Panel::Hunt, "hmap" => { let i = app.st.fish.len() - 1; app.st.send(i, 0); Panel::HMap(0) }, "dp" => Panel::DongPhu, "wheel" => Panel::Wheel, "bag" => Panel::Bag, "quest" => Panel::Quest, "ach" => Panel::Ach, "market" => Panel::Market(6), "phu" => Panel::Market(0), "mine" => Panel::Mine, "garden" => Panel::Garden, "alchemy" => Panel::Alchemy, "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass }, "trade" => Panel::Trade, "bank" => Panel::Bank, "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace }, "none" => Panel::None, _ => Panel::Info(id) }; }
             }
             if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); break; }
         }

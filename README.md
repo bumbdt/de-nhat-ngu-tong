@@ -28,7 +28,7 @@ APK phải ký cùng khóa với bản cũ thì mới cài đè được (khóa 
 
 ## Build APK
 Cần: Rust, `rustup target add aarch64-linux-android armv7-linux-androideabi`,
-`cargo install cargo-quad-apk`, Android SDK (platforms;android-33, build-tools;30.0.3 — bản có `dx`),
+`cargo install --locked --git https://github.com/not-fl3/cargo-quad-apk --rev d411c8fe` (bản trên crates.io 0.1.4 quá cũ, không đọc được thư viện egui), Android SDK (platforms;android-33, build-tools;35.0.0), `libasound2-dev` cho bản máy tính,
 NDK 25.2.9519653, Java.
 
 cargo-quad-apk 0.1.4 viết cho NDK và Java đời cũ, nên với NDK r25 và Java mới cần thêm vài lối tắt:
@@ -58,3 +58,6 @@ Bản máy tính có chế độ tự chơi: bấm ngẫu nhiên các nút đang
     NGU_BOT=9000 NGU_SEED=3 NGU_DEMO=1 NGU_RICH=1 xvfb-run -a -s "-screen 0 420x860x24" ./target/release/game
 
 `NGU_BOT` là số khung hình (30 khung = 1 giây game), `NGU_SEED` đổi đường chơi, `NGU_DEMO` + `NGU_RICH` cho sẵn đàn cá và tài nguyên để vào được mọi tính năng. Dòng `BUG:` là lỗi tìm được.
+
+## Build tự động
+`.github/workflows/build.yml`: mỗi lần đẩy lên `main`, GitHub build APK (tải ở mục Actions → Artifacts). Nếu `version_code` trong Cargo.toml lớn hơn bản đang phát hành và repo có secret `KEYSTORE_B64` (khóa ký dạng base64), bản mới tự được đăng lên nhánh `update` với ghi chú lấy từ `ci/notes.txt`. Các bản vá công cụ nằm ở `ci/setup.sh`.

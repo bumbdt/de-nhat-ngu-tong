@@ -1,1 +1,1 @@
-Sửa lỗi: bấm nút ở phần dưới các bảng (như Rút huyết mạch) bị mở nhầm bảng Chọn mồi. Sửa lỗi số cá vượt quá sức chứa các hồ khi linh noãn nở ở Ôn dưỡng trì.
+Đặt tên cá và danh hiệu Đế Bá, tên tiên ao tự gõ được (có nút Gợi ý). Đổi công cụ đóng gói APK sang bản mới.

@@ -24,14 +24,16 @@ jobs:
       - name: Cài Android SDK, NDK r25
         run: |
           SDK=$HOME/sdk; mkdir -p $SDK
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platforms;android-33" "build-tools;30.0.3" "ndk;25.2.9519653" > /dev/null
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platforms;android-33" "build-tools;35.0.0" "ndk;25.2.9519653" > /dev/null
           echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
           echo "NDK_HOME=$SDK/ndk/25.2.9519653" >> $GITHUB_ENV
       - name: Vá công cụ
         run: bash ci/setup.sh
-      - name: Cài cargo-quad-apk
-        run: cargo install cargo-quad-apk --version 0.1.4 || true
+      - name: Thư viện âm thanh (cho bản máy tính khi thử logic)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev
+      - name: Cài cargo-quad-apk (bản mới trên GitHub)
+        run: command -v cargo-quad-apk || cargo install --locked --git https://github.com/not-fl3/cargo-quad-apk --rev d411c8fe
       - name: Thử logic
         run: cargo test --release
       - name: Khóa ký
