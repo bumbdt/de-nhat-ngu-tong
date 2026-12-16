@@ -52,3 +52,5 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Việc tiếp: chuyển dần các bảng sang egui (chỉ khi người dùng muốn, vì đổi hẳn giao diện); 9 tính năng còn thiếu: thỉnh cầu, đua cá, thám hiểm, đèn thần, nghiên cứu, trợ thủ, nền bể, thủy quái, sao lưu mã; máy cho ăn, mã quà, trang trí hiện trong bể, thông báo mở khóa.
 - 1.2.0: sao lưu mã + khôi phục (đọc được mã bản web, trường sai kiểu tự bỏ), mã quà; thỉnh cầu, đua cá, thám hiểm, đèn thần, nghiên cứu, trợ thủ (bỏ Tôm Vệ Sinh vì không có dọn bể), nền bể, thủy quái.
 - Còn: máy cho ăn tự động, trang trí hiện trong bể, thông báo mở khóa tính năng; âm thanh; hiệu ứng; gom menu.
+- 1.3.0: âm thanh tạo bằng code (src/sound.rs), hiệu ứng cột sáng/vòng sáng, menu Hoạt động gom 6 nhóm dạng ô, khóa theo cảnh giới (unl_of) + thông báo mở khóa, máy cho ăn, vẽ 20 món trang trí (draw_decor).
+- Còn (tùy chọn): chuyển hẳn giao diện sang egui; nền thủy mặc vẽ tay; nhạc nền.

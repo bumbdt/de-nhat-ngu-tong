@@ -1,1 +1,1 @@
-Thêm 8 tính năng: Thỉnh cầu các tông môn, Đua cá, Thám hiểm, Đèn thần, Nghiên cứu, Trợ thủ (ốc, rùa, mực, cua), Nền bể, Thủy quái xâm nhập. Sao lưu mã tiến trình, khôi phục được cả mã của bản web. Mã quà.
+Âm thanh cho mọi thao tác (bật tắt ở Hoạt động, mục Khác). Hiệu ứng cột sáng khi đột phá, khi nở cá hiếm. Menu Hoạt động gom theo nhóm, tính năng mở dần theo cảnh giới và có thông báo mở khóa. Máy cho ăn tự động (Cửa hàng, mục Bể). Đồ trang trí đã mua hiện trong bể.
