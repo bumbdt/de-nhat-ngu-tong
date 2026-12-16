@@ -50,3 +50,5 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - 1.0.1: sửa bấm xuyên bảng (thanh dưới nhận chạm khi bảng đang mở), sửa vượt sức chứa hồ; thêm bot tự chơi (NGU_BOT).
 - 1.1.0: CI GitHub Actions (cần secret KEYSTORE_B64 để tự đăng); egui-macroquad cho hộp nhập tên cá, danh hiệu, tên ao; đổi sang cargo-quad-apk bản git + build-tools 35.
 - Việc tiếp: chuyển dần các bảng sang egui (chỉ khi người dùng muốn, vì đổi hẳn giao diện); 9 tính năng còn thiếu: thỉnh cầu, đua cá, thám hiểm, đèn thần, nghiên cứu, trợ thủ, nền bể, thủy quái, sao lưu mã; máy cho ăn, mã quà, trang trí hiện trong bể, thông báo mở khóa.
+- 1.2.0: sao lưu mã + khôi phục (đọc được mã bản web, trường sai kiểu tự bỏ), mã quà; thỉnh cầu, đua cá, thám hiểm, đèn thần, nghiên cứu, trợ thủ (bỏ Tôm Vệ Sinh vì không có dọn bể), nền bể, thủy quái.
+- Còn: máy cho ăn tự động, trang trí hiện trong bể, thông báo mở khóa tính năng; âm thanh; hiệu ứng; gom menu.
