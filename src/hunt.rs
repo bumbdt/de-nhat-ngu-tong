@@ -172,6 +172,7 @@ impl State {
             2 => { let t = self.max_tier().min(6); self.med[t] += 3; format!("3 {}", vs(&t_med(t))) }
             3 => { let b = any(&["exp", "an", "xu", "dao", "bien"]); let m = crate::extras::bf_m(b, self.max_tier()); self.use_bf(b, m); vs(&t("BF")[b][0]).to_string() }
             4 => { let e = mk_eq(4); let s = format!("{} Đế phẩm +{}", EQN[e.i], e.v); self.bag.push(e); s }
+            5 | 7 if !self.room() => { self.ngoc += if i == 5 { 15.0 } else { 80.0 }; format!("{} ngọc (các hồ hết chỗ cho linh noãn)", if i == 5 { 15 } else { 80 }) }
             5 => { let k = self.rnd_k(); self.egg1(&k, 2, "vòng quay"); format!("linh noãn {} Thánh phẩm", sp_name(&k)) }
             6 => { self.ngoc += 60.0; "60 ngọc".into() }
             _ => {

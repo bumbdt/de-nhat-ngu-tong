@@ -48,3 +48,13 @@ APK ra ở `target/android-artifacts/release/apk/game.apk`.
 
 ## Lưu game
 Android: `/data/data/vn.denhatngutong.game/files/save.json`. Máy tính: `save_denhatngutong.json` cạnh file chạy.
+
+## Tự chơi để rà lỗi (bot)
+Bản máy tính có chế độ tự chơi: bấm ngẫu nhiên các nút đang hiện (ưu tiên nút ít được bấm), thỉnh thoảng cuộn hoặc chạm bừa, và kiểm tra sau mỗi khung hình:
+- một lần bấm mà trúng hai nút cùng lúc (lỗi bấm xuyên lớp),
+- số liệu sai: tiền âm hoặc NaN, kho âm, cá ở hồ chưa mua, vượt sức chứa, đội hình có cá đã mất…,
+- game bị sập (in ra kèm thao tác cuối).
+
+    NGU_BOT=9000 NGU_SEED=3 NGU_DEMO=1 NGU_RICH=1 xvfb-run -a -s "-screen 0 420x860x24" ./target/release/game
+
+`NGU_BOT` là số khung hình (30 khung = 1 giây game), `NGU_SEED` đổi đường chơi, `NGU_DEMO` + `NGU_RICH` cho sẵn đàn cá và tài nguyên để vào được mọi tính năng. Dòng `BUG:` là lỗi tìm được.

@@ -94,7 +94,10 @@ impl State {
     pub fn max_lv(&self) -> u32 { self.fish.iter().map(|f| f.lv).max().unwrap_or(1) }
     pub fn max_tier(&self) -> usize { self.fish.iter().map(|f| f.tier()).max().unwrap_or(0) }
     pub fn expand_cost(&self) -> f64 { 300.0 * 2f64.powi(self.cap as i32 - 6) }
-    pub fn room(&self) -> bool { self.place().is_some() || (self.own("ap") && self.eggs.len() < self.cap_t("ap")) }
+    /// còn chỗ đặt linh noãn (Ôn dưỡng trì nếu có, không thì Nội môn)
+    pub fn room(&self) -> bool { if self.own("ap") { self.eggs.len() < self.cap_t("ap") } else { self.place_ok("chinh") } }
+    /// còn chỗ cho một con cá mới
+    pub fn fish_room(&self) -> bool { self.place().is_some() }
     pub fn school(&self, k: &str) -> usize { self.fish.iter().filter(|f| f.k == k).count() }
     pub fn find(&self, id: &str) -> Option<usize> { self.fish.iter().position(|f| f.id == id) }
     /// tốc độ tu luyện đầy đủ (phù, trận, công pháp, trang trí)
@@ -447,7 +450,7 @@ mod tests {
         use crate::ponds::*;
         let mut s = State::default(); s.xu = 1e6; s.ngoc = 100.0;
         for _ in 0..6 { s.fish.push(crate::fish::Fish::new("koi")); }
-        assert!(!s.room() || s.eggs.is_empty());
+        assert!(!s.fish_room());
         assert!(s.buy_tank("con") && s.buy_tank("lon") && s.buy_tank("ap")); assert!(!s.buy_tank("con"));
         assert!(s.room()); assert_eq!(s.total_cap(), 6 + 20 + 10);
         s.fish.push(crate::fish::Fish::new("koi")); let n = s.fish.len() - 1; s.put_new(n); assert_eq!(s.fish[n].tk, "con");

@@ -31,6 +31,7 @@ impl State {
     pub fn home(f: &Fish) -> &str { if f.tk.is_empty() || f.tk == "map" || f.tk == "ap" { "chinh" } else { f.tk.as_str() } }
     pub fn cnt(&self, t: &str) -> usize { if t == "ap" { self.eggs.len() } else { self.fish.iter().filter(|f| f.tk != "map" && State::home(f) == t).count() + self.fish.iter().filter(|f| f.tk == "map" && t == "chinh").count() } }
     pub fn egg_t(&self) -> &'static str { if self.own("ap") { "ap" } else { "chinh" } }
+    pub fn place_ok(&self, t: &str) -> bool { self.free(t) }
     fn free(&self, t: &str) -> bool { t != "ap" && self.own(t) && self.cnt(t) + if t == "chinh" && !self.own("ap") { self.eggs.len() } else { 0 } < self.cap_t(t) }
     pub fn place(&self) -> Option<&'static str> { ["con", "chinh", "lon"].into_iter().find(|t| self.free(t)) }
     pub fn total_cap(&self) -> usize { self.cap + self.cap_t("lon") + self.cap_t("con") }
