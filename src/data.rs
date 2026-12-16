@@ -50,7 +50,7 @@ pub fn fo_tier(k: &str) -> Option<usize> { fo(k)["t"].as_u64().map(|x| x as usiz
 pub fn fo_keys() -> Vec<&'static str> { t("FO").as_object().map(|o| o.keys().map(|k| k.as_str()).collect()).unwrap_or_default() }
 
 pub fn cg_name(c: u32) -> &'static str { vs(&t("CG")[c as usize]) }
-pub const CG_MAX: u32 = 18; // đợt này mở hết Hạ giới
+pub const CG_MAX: u32 = 45; // Chân Tiên
 pub const TL5: [u32; 7] = [1, 10, 90, 160, 190, 340, 430];
 pub const TN: [&str; 7] = ["Phàm", "Linh", "Thánh", "Hoàng", "Đế", "Tổ", "Tiên"];
 pub const STAGE: [&str; 3] = ["Cá con", "Cá nhỡ", "Trưởng thành"];
@@ -63,5 +63,11 @@ pub fn wm(n: usize) -> f64 { vf(&t("WM")[n.min(6)]) }
 pub fn gift(n: usize) -> f64 { vf(&t("GIFT")[n.min(6)]) }
 
 // phí đột phá từ cảnh giới c (hạ thạch)
-pub fn brk(c: u32) -> f64 { ((6.0 * 1.5f64.powi(c as i32)).round() * 10.0).max(10.0) }
+/// phí độ kiếp từ cảnh giới c: (giá, loại tiền)
+pub fn brk(c: u32) -> (f64, usize) {
+    if c < 18 { (((6.0 * 1.5f64.powi(c as i32)).round() * 10.0).max(10.0), 0) }
+    else if c < 33 { ((20.0 * 1.18f64.powi(c as i32 - 18)).round(), 1) }
+    else if c < 42 { ((20.0 * 1.3f64.powi(c as i32 - 33)).round(), 2) }
+    else { ([40.0, 90.0, 200.0][(c - 42).min(2) as usize], 3) }
+}
 pub fn need_x(lv: u32) -> f64 { (12.0 * (lv as f64).powf(1.9) * 1.012f64.powi(lv as i32)).round() }

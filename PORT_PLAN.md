@@ -14,7 +14,7 @@ sửa version.json (code, name, apk, notes), commit + push. Khóa ký: ~/.androi
        Gen + độ hiếm 7 phẩm (RK, WM, GIFT, VAR, HUE, ODDS), dị tướng (BD), look() màu theo phẩm, hoa văn, đột biến (rollX).
        Kết đạo lữ: why, succ, mutP, odds, breedGenes, childOf, kid, price, linh noãn + nở (hatch), đồ giám (alb).
 2. [x] (0.5.0 thêm tuyệt kỹ 50 + Thí Luyện Tháp + trận đánh + pháp bảo cơ bản/kho + bảng chiến lực; 0.4.0: huyết mạch + Hỗn Độn Trì, dị biến khi nở + thiên phú/nguyền/phong ấn, đan dược, thiên kiếp tự động, niết bàn, hóa rồng, bế quan, tông cấp. CÒN: tuyệt kỹ 50 + tháp/battle) Huyết mạch (03), dị biến (03 mu*), tuyệt kỹ 50 (07b), đan dược DAN (07), độ kiếp (14), tháp/battle (07).
-3. [ ] Bốn giới (12): tiền tệ 4 loại, đào khoáng, dược viên, đan phòng (lò), vượt ải, thương hội/market, rương.
+3. [x] (0.6.0: 4 loại tiền + tiền trang, kho vật liệu, khoáng mạch tay + thợ mỏ, dược viên, đan phòng + lò giữ lửa, vượt ải + quét, gate phi thăng, CG_MAX 45, thương hội, rương, rèn pháp bảo; bỏ cá nhả tiền. CÒN trong khu chợ: phù lục BF, trận pháp TRN, tàng kinh KF/công pháp, y phường OF, trang trí DE, phường thị, đấu giá, linh noãn bán, ngư các theo giai đoạn) Bốn giới (12): tiền tệ 4 loại, đào khoáng, dược viên, đan phòng (lò), vượt ải, thương hội/market, rương.
 4. [ ] Mở rộng (06): cấp tông môn, ngọc, nhiệm vụ ngày, thành tựu, đua cá, linh thú, quái. Đệ bá (10), lịch luyện (16),
        túi đồ + pháp bảo (17, 09 eqHtml), khu chợ (08), động phủ (09).
 5. [ ] Hồ (Nội môn/Ngoại môn/Ấu đồ trì/Ôn dưỡng trì), trang trí DE, tân thủ (20), hiệu ứng (13), cảnh thủy mặc (04/05), nhân dạng.

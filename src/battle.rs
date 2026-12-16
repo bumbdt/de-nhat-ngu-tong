@@ -85,6 +85,7 @@ pub struct Battle {
     pub shake: f32,
     pub result: String,
     pub done: bool,         // đã phát thưởng
+    pub ai: Option<(u32, u32)>, // vượt ải: (ải, cửa)
 }
 
 pub fn unit(f: Fish, b: [f64; 4], foe: bool, boss: bool) -> Unit {
@@ -117,9 +118,13 @@ pub fn fit(f: &Fish) -> bool { f.stage() > 1 && f.ill.is_empty() && f.hg >= 15.0
 
 impl Battle {
     pub fn new(n: u32, team: Vec<Fish>) -> Battle {
+        Battle::with_foes(n, team, foes(n), None)
+    }
+    pub fn new_ai(c: u32, s: u32, team: Vec<Fish>) -> Battle { Battle::with_foes(0, team, crate::economy::ai_foes(c, s), Some((c, s))) }
+    pub fn with_foes(n: u32, team: Vec<Fish>, fs: Vec<Unit>, ai: Option<(u32, u32)>) -> Battle {
         let mut u: Vec<Unit> = team.into_iter().map(|f| { let b = f.bst(); unit(f, b, false, false) }).collect();
-        u.extend(foes(n));
-        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, result: String::new(), done: false };
+        u.extend(fs);
+        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, result: String::new(), done: false, ai };
         for side in [false, true] {
             let idx: Vec<usize> = (0..b.u.len()).filter(|&i| b.u[i].foe == side).collect();
             let l = idx.len();

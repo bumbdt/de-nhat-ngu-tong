@@ -27,6 +27,11 @@ pub struct State {
     pub mup: f64,     // bảo hiểm dị biến
     pub hdp: f64,     // bảo hiểm Hỗn Độn Trì
     #[serde(rename = "tkOff")] pub tk_off: u8,
+    pub lt: Vec<f64>,       // linh thạch các giới (lt[0] không dùng, hạ thạch ở xu)
+    pub kho: BTreeMap<String, Vec<i64>>, // kho vật liệu
+    pub mo: crate::economy::Mine,        // khoáng mạch
+    pub vuon: Vec<crate::economy::Plot>, // dược viên
+    pub ai: u32,            // số cửa ải đã vượt
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
@@ -40,18 +45,26 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
 }
 
 /// nhiệm vụ của bản web; nhiệm vụ của tính năng chưa có thì bỏ qua
+fn self_ai(s: &State) -> f64 { s.ai as f64 }
 pub fn goal_val(s: &State, i: usize) -> Option<f64> {
     let st = |k: &str| s.st.get(k).copied().unwrap_or(0.0);
     let maxc = s.max_cg() as f64;
     Some(match i {
         0 => st("fed"),
+        1 => st("coin"),
+        2 | 8 | 12 => self_ai(s),
+        3 => st("gieo"),
+        5 => st("lo"),
+        6 => st("ban"),
+        14 => st("dan"),
+        17 | 18 | 20 => maxc,
         4 => s.fish.len() as f64,
         7 => s.fish.iter().filter(|f| f.cg > 0).count() as f64,
         9 => st("hatch"),
@@ -118,22 +131,23 @@ impl State {
     /// đủ điều kiện độ kiếp
     pub fn kp_ok(&self, i: usize) -> bool {
         let f = &self.fish[i];
-        f.full9() && f.cg < CG_MAX && f.ill.is_empty() && self.xu >= brk(f.cg)
+        let (v, g) = brk(f.cg);
+        f.full9() && f.cg < CG_MAX && f.ill.is_empty() && !self.gate(f.cg) && self.bal(g) >= v
     }
     /// kết quả thiên kiếp
     pub fn break_up(&mut self, i: usize, ok: bool) -> String {
-        let c = self.fish[i].cg; let cost = brk(c);
-        if ok && self.xu < cost { return String::new(); }
-        let f = &mut self.fish[i];
-        f.hk = 0;
+        let c = self.fish[i].cg; let (cost, g) = brk(c);
+        if ok && self.bal(g) < cost { return String::new(); }
+        self.fish[i].hk = 0;
         if ok {
-            self.xu -= cost;
+            self.add_l(-cost, g);
+            self.st_add("tu", 1.0);
+            let f = &mut self.fish[i];
             f.cg = c + 1; f.lv = f.cg * 10; f.xp = 0.0; f.ex = 6.0;
             for v in f.s.iter_mut() { *v += 2.0; }
-            let n = f.n.clone();
-            self.st_add("tu", 1.0);
-            format!("{} vượt qua thiên kiếp, đạt {}!", n, cg_name(c + 1))
+            format!("{} vượt qua thiên kiếp, đạt {}!", f.n, cg_name(c + 1))
         } else {
+            let f = &mut self.fish[i];
             f.xp *= 0.7; f.joy = (f.joy - 15.0).max(0.0);
             format!("{} không chịu nổi thiên kiếp, hao 30% kinh nghiệm, tu tiếp rồi thử lại.", f.n)
         }
@@ -236,11 +250,11 @@ impl State {
             }
             f.joy = (f.joy - m * 0.7).max(f.joy.min(30.0));
             if (f.ill == "ma" || f.ill == "kiep") && now_ms() - f.ill_t > 600000.0 { f.ill.clear(); }
-            gain += vf(&sp(&f.k)["v"]) * (1.0 + 0.3 * f.cg as f64) * (m as f64 * 60.0 / 25.0) * 0.3;
+            let _ = &mut gain;
         }
-        let gain = gain.round();
-        self.xu += gain;
-        Some(format!("Bạn vắng {} phút. Đàn cá tu luyện và nhả ra {} hạ thạch.", m as u32, fmt_num(gain)))
+        let _: f64 = gain;
+        let (v, _) = self.mo_now();
+        Some(format!("Bạn vắng {} phút. Đàn cá tu luyện tiếp{}.", m as u32, if v >= 1.0 { format!(", thợ mỏ đào được {} {}. Vào Đào khoáng để thu", fmt_num(v.floor()), crate::economy::CU[crate::economy::GT[self.mo.t]]) } else { String::new() }))
     }
 
     pub fn save_path() -> std::path::PathBuf {
@@ -333,6 +347,23 @@ mod tests {
             if b.end == 1 { wins += 1; }
         }
         assert!(wins >= 1);
+    }
+    #[test]
+    fn bon_gioi() {
+        use crate::economy::*;
+        let mut s = State::default();
+        s.fish[0].lv = 30; s.fish[0].cg = 3;
+        s.mo.m = vec![s.fish[0].id.clone()]; s.mo.ts = now_ms() - 3_600_000.0;
+        let x0 = s.xu; let m = s.mo_take(); assert!(s.xu > x0, "{}", m);
+        let _ = s.ore_break(0, true);
+        s.plant(0, 0); s.vuon[0].e = 0.0; let (_, n) = s.reap(0); assert!(n >= 3);
+        s.put("yd", 0, 5); assert!(s.rc_ok(1, 0)); s.rc_pay(1, 0); s.rc_give(1, 0, 2); assert_eq!(s.has("tu", 0), 2);
+        let m = s.use_pill(0, "tu", 0); assert!(!m.is_empty());
+        s.team = vec![s.fish[0].id.clone()];
+        let a0 = s.ai; let _ = s.ai_win(1, 0, false); assert_eq!(s.ai, a0 + 1);
+        for c in [1u32, 10, 19, 40] { for st in 0..5 { assert!(!ai_foes(c, st).is_empty()); } }
+        for t in 0..7 { let _ = s.chest(t, true); assert!(State::sel_x("thao", t) >= 1.0); }
+        assert_eq!(brk(20).1, 1); assert!(s.gate(18));
     }
     #[test]
     fn ket_dao_lu() {
