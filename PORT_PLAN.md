@@ -41,3 +41,7 @@ Còn nhóm 5: hồ, tân thủ, hiệu ứng, hóa hình (vai trò hh đã dùng
 ## Nhóm 5a — xong (0.10.0)
 Các hồ: Nội môn, Ngoại môn (mở rộng tới 50), Ấu đồ trì (cá con lớn nhanh 50%, lớn xong tự chuyển), Ôn dưỡng trì (linh noãn nở nhanh 40%, không chiếm chỗ); thẻ hồ trên bể; chuyển hồ trong Đệ tử. Hóa hình nhân dạng 5 vai trò (vẽ nhân ngư, đổi qua lại nguyên hình). Đổi tên cá (chọn ngẫu nhiên trong danh sách, không có bàn phím). Chơi bóng, đuổi ánh sáng. Quả cầu linh khí và rương kỳ ngộ nổi trong bể, hạt sáng. Hướng dẫn tân thủ 7 bước + quà.
 Còn: Linh Tuyền chiêu mộ (cau, 08), Sự kiện (sk, 08), Đồ giám (tg, 08 + 17), Phi thăng + Phi Thăng Bảng (ptb, 20 + 07), bảng Cảnh giới (cgs, 12), Túi đồ gộp (tui, 17). Bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, quản trị, bot, chống gian lận, Thiên Đạo kể chuyện bằng Claude.
+
+## Nhóm 5b — xong (1.0.0). Port hoàn tất.
+Linh Tuyền chiêu mộ (3 chỗ câu, tung linh võng), Sự kiện (5 sự kiện xoay vòng theo ngày, vớt bong bóng báu, đổi quà bằng điểm), Đồ giám, Phi thăng + Phi Thăng Bảng + Tiên duyên, bảng Cảnh giới, Túi đồ (pháp bảo, đan dược, vật liệu).
+Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, quản trị, bot, chống gian lận, Thiên Đạo kể chuyện bằng Claude.

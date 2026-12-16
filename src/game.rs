@@ -43,7 +43,7 @@ pub struct State {
     pub de: BTreeMap<String, u8>,          // trang trí đã mua
     pub cho: crate::extras::Market,
     pub bcd: BTreeMap<String, f64>, pub bk: BTreeMap<String, u8>, pub hlog: Vec<String>, // lịch luyện
-    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>, pub tanks: BTreeMap<String, u32>, pub tut: Option<u32>,
+    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>, pub tanks: BTreeMap<String, u32>, pub tut: Option<u32>, pub pt: Vec<crate::final_::Pt>, pub tdu: u32, pub evp: f64, pub evd: crate::final_::Evd,
     pub db: Option<crate::deba::Db>, pub ao: u32, pub bn: f64, pub qd: Vec<crate::deba::Qd>, pub wd: Vec<crate::deba::Wd>, pub cong: f64, pub tde: Option<crate::deba::Tde>, pub tdr: crate::deba::Tdr, // đế bá // động phủ        // phường thị
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
@@ -58,7 +58,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -104,7 +104,7 @@ impl State {
             * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp()
     }
     /// cập nhật hệ số toàn cục cho cá
-    pub fn push_mods(&self) { let tc = self.dl("tc") as f64; let dv = 1.0 + 0.04 * self.dl("dv") as f64; set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv); set_hp(dv); }
+    pub fn push_mods(&self) { set_tdu(self.tdu); let tc = self.dl("tc") as f64; let dv = 1.0 + 0.04 * self.dl("dv") as f64; set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv); set_hp(dv); }
     /// thưởng có hệ số theo giai đoạn (stPay, phần hạ thạch)
     pub fn st_pay(&self, v: f64) -> f64 { (v * [1.0, 2.0, 4.0, 8.0][self.max_tier().min(3)]).round() }
     pub fn team_fish(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| crate::battle::fit(&self.fish[i])).take(3).collect() }
@@ -179,7 +179,7 @@ impl State {
     pub fn sect_tick(&mut self) -> Option<String> {
         let xpk = t("XPK").as_object().unwrap();
         if let Some(last) = &self.last_st {
-            for (k, v) in xpk { let d = self.st.get(k).copied().unwrap_or(0.0) - last.get(k).copied().unwrap_or(0.0); if d > 0.0 { self.xp += d * vf(v); } }
+            for (k, v) in xpk { let d = self.st.get(k).copied().unwrap_or(0.0) - last.get(k).copied().unwrap_or(0.0); if d > 0.0 { self.xp += d * vf(v); self.evp += d * vf(v) * 0.4; } }
         }
         self.last_st = Some(self.st.clone());
         let mut msg = None;
@@ -458,6 +458,19 @@ mod tests {
         let mut ok = false; for _ in 0..20 { if let Some(_) = s.hh_try(0, "tuong") { if !s.fish[0].hh.is_empty() { ok = true; break; } } }
         assert!(ok); assert!(s.roles().is_empty() || true);
         assert_ne!(new_name("Bống"), "Bống");
+    }
+    #[test]
+    fn phan_cuoi() {
+        use crate::final_::*;
+        let mut s = State::default(); s.xu = 1e5; s.cap = 30;
+        for _ in 0..3 { s.fish.push(crate::fish::Fish::new("koi")); }
+        for i in 0..3 { for k in 0..4u32 { let (m, _) = s.cau_end(i, k); assert!(!m.is_empty()); } }
+        assert!(s.ev_left() == 5); s.evp = 1e5;
+        for c in ['e', 'p', 'y', 'b', 'n'] { assert!(s.ev_ex(c, 0, 0).is_some(), "{}", c); }
+        s.fish[0].cg = 20; s.fish[0].lv = 205; assert!(s.pt_why(0).is_empty());
+        let td = State::pt_td(&s.fish[0]); let n0 = s.fish.len(); let m = s.ascend(0); assert!(m.is_some(), "a"); assert_eq!(s.tdu, td); assert_eq!(s.pt.len(), 1); assert_eq!(s.fish.len(), n0 - 1);
+        s.push_mods(); let f = &s.fish[0]; assert!(f.hm_f("x") > 1.0);
+        for k in sp_keys() { let _ = src_t(k); }
     }
     #[test]
     fn ket_dao_lu() {

@@ -15,6 +15,9 @@ static MOD_MUT: AtomicU64 = AtomicU64::new(0x3FF0000000000000); // 1.0
 static MOD_ATK: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
 static MOD_HP: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
 pub fn set_hp(v: f64) { MOD_HP.store(v.to_bits(), Ordering::Relaxed); }
+static MOD_TDU: AtomicU64 = AtomicU64::new(0);
+pub fn set_tdu(v: u32) { MOD_TDU.store(v as u64, Ordering::Relaxed); }
+pub fn mod_tdu() -> f64 { MOD_TDU.load(Ordering::Relaxed) as f64 }
 pub fn mod_hp() -> f64 { f64::from_bits(MOD_HP.load(Ordering::Relaxed)) }
 pub fn set_mods(odds: f64, mutm: f64, atk: f64) { MOD_ODDS.store(odds.to_bits(), Ordering::Relaxed); MOD_MUT.store(mutm.to_bits(), Ordering::Relaxed); MOD_ATK.store(atk.to_bits(), Ordering::Relaxed); }
 pub fn mod_odds() -> f64 { f64::from_bits(MOD_ODDS.load(Ordering::Relaxed)) }
@@ -233,7 +236,7 @@ impl Fish {
     pub fn no_breed(&self) -> bool { self.mu.as_ref().map_or(false, |u| t("NGR")[&u.c].as_array().map_or(false, |c| !c[3]["nb"].is_null())) }
     /// hệ số huyết mạch theo thần thú: long=x, ho=a, vu=h, tuoc=l, lan=d
     pub fn hm_f(&self, q: &str) -> f64 {
-        let mut m = 1.0;
+        let td = mod_tdu(); let mut m = if q == "x" { 1.0 + 0.03 * td } else if q == "a" || q == "h" || q == "l" { 1.0 + 0.02 * td } else { 1.0 };
         if let Some(h) = &self.hm { if let Some(d) = hx(&h.k) { if let Some(v) = d[4][q].as_f64() { m *= 1.0 + v * h.l as f64; } } }
         m * self.mu_e(q)
     }
