@@ -2,6 +2,8 @@
 
 //% IMPORTS
 import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.Settings;
@@ -16,6 +18,19 @@ import java.net.URL;
     private volatile String ngVersionJson = "";
     private volatile int ngVersionState = 0; // 0 chưa kiểm tra, 1 đang kiểm tra, 2 xong, 3 lỗi
     private volatile long ngDownloadId = -1;
+
+    public void ngCopy(final String t) {
+        runOnUiThread(new Runnable() { public void run() {
+            try { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("ma", t)); } catch (Throwable e) {}
+        }});
+    }
+    private volatile String ngClip = "";
+    public String ngPaste() {
+        runOnUiThread(new Runnable() { public void run() {
+            try { ClipboardManager c = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); ClipData d = c.getPrimaryClip(); ngClip = (d != null && d.getItemCount() > 0) ? String.valueOf(d.getItemAt(0).coerceToText(MainActivity.this)) : ""; } catch (Throwable e) { ngClip = ""; }
+        }});
+        return ngClip;
+    }
 
     public String ngFilesDir() {
         try { return getFilesDir().getAbsolutePath(); } catch (Throwable e) { return ""; }

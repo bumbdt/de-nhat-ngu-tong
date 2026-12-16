@@ -38,6 +38,9 @@ mod imp {
     }
     pub fn download_progress() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngDownloadProgress", "()I")) } }
     pub fn install() -> bool { unsafe { with_env(|env| ndk_utils::call_bool_method!(env, ACTIVITY, "ngInstall", "()Z") != 0) } }
+    pub fn copy(t: &str) { unsafe { with_env(|env| { let u = jstr(env, t); ndk_utils::call_void_method!(env, ACTIVITY, "ngCopy", "(Ljava/lang/String;)V", u) }) } }
+    /// clipboard đọc trên luồng giao diện: gọi lần đầu để yêu cầu, các khung hình sau đọc kết quả
+    pub fn paste() -> String { unsafe { with_env(|env| { let o = ndk_utils::call_object_method!(env, ACTIVITY, "ngPaste", "()Ljava/lang/String;"); rstr(env, o) }) } }
     pub fn open_url(url: &str) { unsafe { with_env(|env| { let u = jstr(env, url); ndk_utils::call_void_method!(env, ACTIVITY, "ngOpenUrl", "(Ljava/lang/String;)V", u) }) } }
 }
 
@@ -58,6 +61,9 @@ mod imp {
     pub fn download_progress() -> i32 { -1 }
     pub fn install() -> bool { false }
     pub fn open_url(_url: &str) {}
+    // máy tính: dùng tệp /tmp/ngu_clip.txt thay clipboard (để chạy thử)
+    pub fn copy(t: &str) { let _ = std::fs::write("/tmp/ngu_clip.txt", t); }
+    pub fn paste() -> String { std::fs::read_to_string("/tmp/ngu_clip.txt").unwrap_or_default() }
 }
 
 pub use imp::*;

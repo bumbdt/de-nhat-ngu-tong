@@ -43,7 +43,7 @@ pub struct State {
     pub de: BTreeMap<String, u8>,          // trang trí đã mua
     pub cho: crate::extras::Market,
     pub bcd: BTreeMap<String, f64>, pub bk: BTreeMap<String, u8>, pub hlog: Vec<String>, // lịch luyện
-    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>, pub tanks: BTreeMap<String, u32>, pub tut: Option<u32>, pub pt: Vec<crate::final_::Pt>, pub tdu: u32, pub evp: f64, pub evd: crate::final_::Evd,
+    pub dl: BTreeMap<String, u32>, pub tui: u8, pub tit: u32, pub thb: BTreeMap<String, u8>, pub tanks: BTreeMap<String, u32>, pub tut: Option<u32>, pub gc: BTreeMap<String, u8>, pub pt: Vec<crate::final_::Pt>, pub tdu: u32, pub evp: f64, pub evd: crate::final_::Evd,
     pub db: Option<crate::deba::Db>, pub ao: u32, pub bn: f64, pub qd: Vec<crate::deba::Qd>, pub wd: Vec<crate::deba::Wd>, pub cong: f64, pub tde: Option<crate::deba::Tde>, pub tdr: crate::deba::Tdr, // đế bá // động phủ        // phường thị
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
@@ -58,7 +58,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -303,15 +303,18 @@ impl State {
             if std::fs::write(&tmp, j).is_ok() { let _ = std::fs::rename(&tmp, &p); }
         }
     }
+    /// sửa dữ liệu sau khi đọc (bản lưu cũ, mã sao lưu)
+    pub fn fixup(&mut self) {
+        for f in self.fish.iter_mut() { f.ensure(); f.init_rt(); }
+        if t("FO")[&self.fk].is_null() { self.fk = "cam".into(); }
+        if self.med.len() < 7 { self.med.resize(7, 0); }
+        if self.fish.is_empty() { self.fish.push(Fish::new("bay")); }
+        if self.cap < 6 { self.cap = 6; }
+        self.qd_fix();
+    }
     pub fn load() -> (State, bool) {
         if let Ok(j) = std::fs::read_to_string(State::save_path()) {
-            if let Ok(mut s) = serde_json::from_str::<State>(&j) {
-                for f in s.fish.iter_mut() { f.ensure(); f.init_rt(); }
-                if t("FO")[&s.fk].is_null() { s.fk = "cam".into(); }
-                if s.med.len() < 7 { s.med.resize(7, 0); }
-                if s.fish.is_empty() { s.fish.push(Fish::new("bay")); }
-                return (s, true);
-            }
+            if let Ok(mut s) = serde_json::from_str::<State>(&j) { s.fixup(); return (s, true); }
         }
         (State::default(), false)
     }
@@ -474,6 +477,19 @@ mod tests {
         let td = State::pt_td(&s.fish[0]); let n0 = s.fish.len(); let m = s.ascend(0); assert!(m.is_some(), "a"); assert_eq!(s.tdu, td); assert_eq!(s.pt.len(), 1); assert_eq!(s.fish.len(), n0 - 1);
         s.push_mods(); let f = &s.fish[0]; assert!(f.hm_f("x") > 1.0);
         for k in sp_keys() { let _ = src_t(k); }
+    }
+    #[test]
+    fn sao_luu() {
+        use crate::more::*;
+        for d in ["", "a", "ab", "abc", "Tiếng Việt có dấu ạ"] { assert_eq!(b64d(&b64e(d.as_bytes())).unwrap(), d.as_bytes()); }
+        let mut s = State::default(); s.xu = 4321.0; s.fish.push(crate::fish::Fish::new("koi")); s.fish[0].n = "Hắc Long".into();
+        let c = s.export_code(); let r = State::import_code(&c).unwrap(); assert_eq!(r.xu, 4321.0); assert_eq!(r.fish[0].n, "Hắc Long");
+        assert!(State::import_code("xyz!!").is_err());
+        // trường sai kiểu thì bỏ qua
+        let bad = r#"{"xu":"nhiều","fish":[{"k":"koi","n":"A","lv":"x"}],"cho":5}"#; let r = State::import_code(&b64e(bad.as_bytes())).unwrap(); assert_eq!(r.fish.len(), 1);
+        // mã kiểu bản web
+        if let Ok(j) = std::fs::read_to_string("/tmp/websave.json") { let w = State::import_code(&format!("{}.abc", b64e(j.as_bytes()))).unwrap(); assert_eq!(w.xu, 12345.0); assert!(!w.fish.is_empty()); }
+        assert!(s.gift("tutien 999").contains("999")); assert!(s.gift("TUTIEN999").contains("rồi")); assert!(s.gift("SAI").contains("không"));
     }
     #[test]
     fn ket_dao_lu() {
