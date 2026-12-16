@@ -1,0 +1,20 @@
+# Kế hoạch chuyển bản web Đệ Nhất Ngư Tông sang Rust
+
+Nguồn bản web: artifact e2e532cf-150a-4ab4-9818-20aa75c67ad8 (đã tải về /home/claude/web, 26 file, ~450KB JS).
+Mục tiêu: chơi trọn vẹn mọi tính năng, offline, lưu trên máy. Bỏ: dọn bể (người dùng yêu cầu), đăng nhập,
+lưu Google Drive, chống gian lận, quản trị, bot.
+
+Phát hành: tăng version + version_code trong Cargo.toml, `cargo quad-apk build --release`
+(PATH=/root/jshim/bin, ANDROID_HOME=/root/android-sdk, NDK_HOME=/root/android-sdk/ndk/25.2.9519653),
+APK = target/android-artifacts/release/apk/game.apk, chép vào /home/claude/upd (nhánh `update`),
+sửa version.json (code, name, apk, notes), commit + push. Khóa ký: ~/.android/debug.keystore (bản sao /home/claude/out).
+
+## Nhóm
+1. [ ] Bỏ dọn bể. Đệ tử: chỉ số 6 (SN), tính cách (PN), linh căn (LE), thân mật (BL/BN), hoạt động chơi (ACT).
+       Gen + độ hiếm 7 phẩm (RK, WM, GIFT, VAR, HUE, ODDS), dị tướng (BD), look() màu theo phẩm, hoa văn, đột biến (rollX).
+       Kết đạo lữ: why, succ, mutP, odds, breedGenes, childOf, kid, price, linh noãn + nở (hatch), đồ giám (alb).
+2. [ ] Huyết mạch (03), dị biến (03 mu*), tuyệt kỹ 50 (07b), đan dược DAN (07), độ kiếp (14), tháp/battle (07).
+3. [ ] Bốn giới (12): tiền tệ 4 loại, đào khoáng, dược viên, đan phòng (lò), vượt ải, thương hội/market, rương.
+4. [ ] Mở rộng (06): cấp tông môn, ngọc, nhiệm vụ ngày, thành tựu, đua cá, linh thú, quái. Đệ bá (10), lịch luyện (16),
+       túi đồ + pháp bảo (17, 09 eqHtml), khu chợ (08), động phủ (09).
+5. [ ] Hồ (Nội môn/Ngoại môn/Ấu đồ trì/Ôn dưỡng trì), trang trí DE, tân thủ (20), hiệu ứng (13), cảnh thủy mặc (04/05), nhân dạng.
