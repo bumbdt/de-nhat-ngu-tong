@@ -24,3 +24,7 @@ sửa version.json (code, name, apk, notes), commit + push. Khóa ký: ~/.androi
 - Linh thạch do cá nhả ra là tạm thời (bản web không có); bỏ khi có đào khoáng (nhóm 3).
 - Nhiệm vụ (GOALS) của tính năng chưa có bị bỏ qua trong game::goal_val; thêm chỉ số khi làm tính năng.
 - Lưu ở save2.json (đổi định dạng từ 0.3.0). Cá: trường lạ của bản web giữ trong `extra`.
+
+## Nhóm 4a — xong (0.7.0)
+Điểm danh 7 ngày, nhiệm vụ ngày, thành tựu; khu chợ: phù lục, trận pháp, tàng kinh (học công pháp), y phường (mặc trang phục), trang trí (hiệu ứng bon), linh noãn, phường thị.
+Còn: lịch luyện (16), đệ bá (10), động phủ (09); nhóm 5.

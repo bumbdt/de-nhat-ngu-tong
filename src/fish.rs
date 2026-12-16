@@ -7,6 +7,16 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 pub fn r() -> f64 { gen_range(0.0f64, 1.0) }
+
+// hệ số toàn cục do phù lục, trận pháp đặt (cập nhật mỗi giây từ State)
+use std::sync::atomic::{AtomicU64, Ordering};
+static MOD_ODDS: AtomicU64 = AtomicU64::new(0);
+static MOD_MUT: AtomicU64 = AtomicU64::new(0x3FF0000000000000); // 1.0
+static MOD_ATK: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
+pub fn set_mods(odds: f64, mutm: f64, atk: f64) { MOD_ODDS.store(odds.to_bits(), Ordering::Relaxed); MOD_MUT.store(mutm.to_bits(), Ordering::Relaxed); MOD_ATK.store(atk.to_bits(), Ordering::Relaxed); }
+pub fn mod_odds() -> f64 { f64::from_bits(MOD_ODDS.load(Ordering::Relaxed)) }
+pub fn mod_mut() -> f64 { f64::from_bits(MOD_MUT.load(Ordering::Relaxed)) }
+pub fn mod_atk() -> f64 { f64::from_bits(MOD_ATK.load(Ordering::Relaxed)) }
 pub fn any<T: Clone>(a: &[T]) -> T { a[gen_range(0, a.len())].clone() }
 pub fn now_ms() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
@@ -64,6 +74,8 @@ pub struct Fish {
     pub sk: BTreeMap<String, String>, // tuyệt kỹ chọn theo ô L/R/B
     #[serde(rename = "skI")] pub sk_i: String, // tuyệt kỹ kế thừa
     pub eq: BTreeMap<String, Equip>, // pháp bảo: "0" phi kiếm, "1" giáp vảy, "2" linh châu
+    pub kf: String,                  // công pháp đã học
+    pub o: String,                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -247,15 +259,15 @@ impl Fish {
     }
     // ---- chiến lực (bst, cp) ----
     pub fn pw(&self) -> f64 {
-        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()] * if self.hl > 0 { 1.5 } else { 1.0 }
+        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()] * if self.hl > 0 { 1.5 } else { 1.0 } * match self.kf.as_str() { "to" => 1.15, "tien" => 1.3, _ => 1.0 }
     }
     pub fn bst(&self) -> [f64; 4] {
         let p = self.pw();
         let b = self.bd();
-        let hp = (80.0 + self.sv(1) * 4.0) * p * if self.pn == "hien" { 1.1 } else { 1.0 } * if b == "lon" { 1.3 } else { 1.0 } * self.hm_f("h");
-        let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a");
+        let hp = (80.0 + self.sv(1) * 4.0) * p * if self.pn == "hien" { 1.1 } else { 1.0 } * if b == "lon" { 1.3 } else { 1.0 } * self.hm_f("h") * if crate::extras::kfh(self, "bat") { 1.25 } else { 1.0 };
+        let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk();
         let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
-        let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
+        let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
         [hp, atk, lin, spd]
     }
     pub fn cp(&self) -> f64 { let b = self.bst(); (b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0 + b[3]).round() }
@@ -380,11 +392,11 @@ pub fn succ(a: &Fish, b: &Fish) -> f64 {
 }
 /// tỉ lệ dị tướng (%)
 pub fn mut_p(a: &Fish, b: &Fish) -> f64 {
-    ((4.0f64 + if a.k != b.k { 3.0 } else { 0.0 } + if a.bd().is_empty() { 0.0 } else { 3.0 } + if b.bd().is_empty() { 0.0 } else { 3.0 } + if kin(a, b) { 10.0 } else { 0.0 }) * 10.0).round().min(600.0) / 10.0
+    ((4.0f64 + if a.k != b.k { 3.0 } else { 0.0 } + if a.bd().is_empty() { 0.0 } else { 3.0 } + if b.bd().is_empty() { 0.0 } else { 3.0 } + if kin(a, b) { 10.0 } else { 0.0 }) * mod_mut() * 10.0).round().min(600.0) / 10.0
 }
 /// tỉ lệ ra từng phẩm (%)
 pub fn odds(a: &Fish, b: &Fish) -> [f64; 7] {
-    let e = clamp((a.rk() + b.rk()) as f64 / 2.0 + (if a.k != b.k { 0.2 } else { 0.0 } + if a.joy > 70.0 && b.joy > 70.0 { 0.2 } else { 0.0 } + 0.05 * (a.bl() + b.bl()) as f64).min(0.9), 0.0, 6.0);
+    let e = clamp((a.rk() + b.rk()) as f64 / 2.0 + (if a.k != b.k { 0.2 } else { 0.0 } + if a.joy > 70.0 && b.joy > 70.0 { 0.2 } else { 0.0 } + 0.05 * (a.bl() + b.bl()) as f64 + mod_odds() + if crate::extras::kfh(a, "hoan") || crate::extras::kfh(b, "hoan") { 0.15 } else { 0.0 }).min(0.9), 0.0, 6.0);
     let i = e.floor() as usize; let u = e - i as f64; let j = (i + 1).min(6);
     let od = t("ODDS");
     let mut o = [0.0; 7];
@@ -510,7 +522,7 @@ pub fn mu_pt(mup: f64) -> f64 { t("MUP").as_array().map_or(0.0, |a| a.iter().map
 
 /// tung dị biến cho cá vừa nở; trả về bậc (-1 nếu không)
 pub fn mu_roll(f: &mut Fish, e: &Egg, parents_mu: usize, mup: &mut f64) -> i32 {
-    let m = (1.0 + 0.03 * mup.min(100.0)) * (1.0 + 0.3 * parents_mu as f64) * if e.sinh { 1.5 } else { 1.0 };
+    let m = mod_mut() * (1.0 + 0.03 * mup.min(100.0)) * (1.0 + 0.3 * parents_mu as f64) * if e.sinh { 1.5 } else { 1.0 };
     let mut q = r() * 100.0; let mut tt: i32 = -1;
     for i in (0..10).rev() { let p = vf(&t("MUP")[i]) * m; if q < p { tt = i as i32; break; } q -= p; }
     if tt < 0 { *mup += 1.0; return -1; }

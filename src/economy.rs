@@ -50,16 +50,16 @@ impl State {
     pub fn my_g(&self) -> usize { let c = self.max_cg(); if c > 42 { 3 } else if c > 33 { 2 } else if c > 18 { 1 } else { 0 } }
     pub fn has(&self, k: &str, t: usize) -> i64 { self.kho.get(k).and_then(|v| v.get(t)).copied().unwrap_or(0) }
     pub fn put(&mut self, k: &str, t: usize, n: i64) { let v = self.kho.entry(k.into()).or_insert_with(|| vec![0; 7]); if v.len() < 7 { v.resize(7, 0); } v[t] += n; }
-    pub fn gain_x(&self) -> f64 { 1.0 }
+    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) }
     /// thưởng theo giai đoạn: [giá trị, loại tiền]
     pub fn st_pay2(&self, v: f64) -> (f64, usize) { let t = self.max_tier(); if t < 4 { ((v * [1.0, 2.0, 4.0, 8.0][t]).round(), 0) } else { ((v / 60.0).round().max(1.0), GT[t]) } }
 
     // ---------- khoáng mạch ----------
     pub fn mo_cap(&self) -> f64 { 480.0 }
     pub fn mo_slot(&self) -> usize { 3 }
-    pub fn dig_p(f: &Fish) -> f64 { (0.6 + f.sv(0) / 120.0) * (1.0 + 0.15 * f.rk() as f64) * f.bd_v().map_or(1.0, |b| vf(&b["x"]).max(1.0)) * f.hm_f("d") }
+    pub fn dig_p(f: &Fish) -> f64 { (0.6 + f.sv(0) / 120.0) * (1.0 + 0.15 * f.rk() as f64) * f.bd_v().map_or(1.0, |b| vf(&b["x"]).max(1.0)) * f.hm_f("d") * if crate::extras::kfh(f, "bao") { 1.2 } else { 1.0 } }
     pub fn miners(&self) -> Vec<usize> { self.mo.m.iter().filter_map(|id| self.find(id)).filter(|&i| self.fish[i].tier() >= self.mo.t).collect() }
-    pub fn mo_rate(&self) -> f64 { RT[self.mo.t] * self.miners().iter().map(|&i| State::dig_p(&self.fish[i])).sum::<f64>() * self.gain_x() }
+    pub fn mo_rate(&self) -> f64 { RT[self.mo.t] * self.miners().iter().map(|&i| State::dig_p(&self.fish[i])).sum::<f64>() * self.gain_x() * (1.0 + self.tr_v("mach")) }
     pub fn mo_now(&self) -> (f64, f64) {
         let m = ((now_ms() - self.mo.ts) / 60000.0).clamp(0.0, self.mo_cap());
         (self.mo.v + self.mo_rate() * m, self.mo.o + self.miners().len() as f64 * m / 2.0)
@@ -85,7 +85,7 @@ impl State {
     // ---------- dược viên ----------
     pub fn plot_x(&self) -> f64 { (300.0 * 2.2f64.powi(self.vuon.len() as i32 - 4)).round() }
     pub fn seed_x(t: usize) -> f64 { (good_base("thao", t) * 1.2).round().max(1.0) }
-    pub fn plant(&mut self, i: usize, t: usize) { let d = GM[t] * 60000.0; let p = &mut self.vuon[i]; p.t = Some(t); p.d = d; p.e = now_ms() + d; p.w = 0; self.st_add("gieo", 1.0); }
+    pub fn plant(&mut self, i: usize, t: usize) { let d = GM[t] * 60000.0 / (1.0 + self.tr_v("duoc")); let p = &mut self.vuon[i]; p.t = Some(t); p.d = d; p.e = now_ms() + d; p.w = 0; self.st_add("gieo", 1.0); }
     pub fn water(&mut self, i: usize) { let p = &mut self.vuon[i]; p.w = 1; let l = p.e - now_ms(); p.e -= l * 0.25; }
     pub fn reap(&mut self, i: usize) -> (usize, i64) {
         let n = 3 + macroquad::rand::gen_range(0, 3) as i64 + if r() < 0.1 { 3 } else { 0 };

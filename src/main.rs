@@ -2,6 +2,7 @@
 mod battle;
 mod data;
 mod economy;
+mod extras;
 mod draw;
 mod fish;
 mod game;
@@ -10,6 +11,7 @@ mod platform;
 use battle::*;
 use data::*;
 use economy::*;
+use extras::*;
 use draw::*;
 use fish::*;
 use game::*;
@@ -25,7 +27,7 @@ const GREEN: Color = Color::new(0.5, 0.9, 0.6, 1.0);
 const CARD: Color = Color::new(1.0, 1.0, 1.0, 0.045);
 
 #[derive(Clone, PartialEq)]
-enum Panel { None, Shop(u8), List, Info(String), Breed, Hatched(String), Food, Help, Update, Act, Tower, Fight, Rank, Bag, Mine, Garden, Alchemy, Furnace, Pass, Trade, Bank }
+enum Panel { Quest, Ach, Market(u8), None, Shop(u8), List, Info(String), Breed, Hatched(String), Food, Help, Update, Act, Tower, Fight, Rank, Bag, Mine, Garden, Alchemy, Furnace, Pass, Trade, Bank }
 
 struct Ore { t: usize, hp: f32, mx: f32, hit: f32, hi: bool, fx: Vec<(f32, f32, f32, f32, f32, String)> }
 struct Lo { i: usize, t: usize, h: f32, z: f32, g: f32, tm: f32, ok: f32, all: f32, end: bool, n: i64 }
@@ -146,10 +148,11 @@ impl App {
         let has_food = !self.food.is_empty();
         for f in self.st.fish.iter_mut() {
             let rate = match f.pn.as_str() { "hieu" => 1.15, "luoi" => 0.65, "tham" => 1.3, _ => 1.0 };
-            f.hg = (f.hg - 0.14 * rate * dt).max(0.0);
+            let tam = kfh(f, "tam");
+            f.hg = (f.hg - 0.14 * rate * if tam { 0.8 } else { 1.0 } * dt).max(0.0);
             f.ex = (f.ex - dt).max(0.0); f.zz = (f.zz - dt).max(0.0);
             let jd = if f.pn == "hien" { 0.5 } else { 1.0 } * (1.0 - 0.12 * f.bl() as f32) * (0.12 + if f.hg < 25.0 { 0.35 } else { 0.0 } + if f.ill.is_empty() { 0.0 } else { 0.3 });
-            f.joy = (f.joy - jd * dt).max(0.0);
+            f.joy = (f.joy - jd * if tam { 0.6 } else { 1.0 } * dt).max(0.0);
             if f.ill == "bung" && f.hg < 55.0 { f.ill.clear(); msgs.push(format!("{} khỏi bệnh rồi.", f.n)); }
             if (f.ill == "ma" || f.ill == "kiep") && now_ms() - f.ill_t > 600000.0 { f.ill.clear(); msgs.push(format!("{} khỏi bệnh rồi.", f.n)); }
             if f.ill.is_empty() && f.zz <= 0.0 && !has_food && f.hg > 55.0 && r() < (dt * 0.008) as f64 { f.zz = (10.0 + r() * 8.0) as f32; }
@@ -161,10 +164,11 @@ impl App {
             self.sec -= 1.0;
             for i in 0..self.st.fish.len() {
                 let school = self.st.school(&self.st.fish[i].k);
-                let rt = self.st.fish[i].exp_rate(school, 1);
+                let _ = school; let rt = self.st.exp_rate(i);
                 if let Some(m) = State::add_exp(&mut self.st.fish[i], rt) { msgs.push(m); }
             }
             if let Some(m) = self.st.sect_tick() { msgs.push(m); }
+            self.st.new_day(); self.st.push_mods();
         }
         // bơi
         let scale = self.scale();
@@ -502,6 +506,20 @@ impl App {
                 for j in 0..n { let a = -self.t * 0.8 + j as f32 * 6.283 / n as f32; g.circ(p.x + a.cos() * s * 1.25, p.y + a.sin() * s * 0.8, 1.8, alpha(c, 0.8)); }
             } }
             if f.hl > 0 { g.ring(p.x, p.y, s * 1.6, 2.0, Color::new(1.0, 0.85, 0.54, 0.5)); }
+            if !f.o.is_empty() {
+                let hx_ = p.x + f.face * s * 0.75; let hy = p.y - s * 0.55;
+                match f.o.as_str() {
+                    "no" => { g.tri(vec2(hx_, hy), vec2(hx_ - 7.0, hy - 5.0), vec2(hx_ - 7.0, hy + 5.0), hex("#ff8ab8")); g.tri(vec2(hx_, hy), vec2(hx_ + 7.0, hy - 5.0), vec2(hx_ + 7.0, hy + 5.0), hex("#ff8ab8")); }
+                    "non" => { g.tri(vec2(hx_ - 12.0, hy + 2.0), vec2(hx_ + 12.0, hy + 2.0), vec2(hx_, hy - 9.0), hex("#e8d090")); }
+                    "kinh" => { g.ring(p.x + f.face * s * 0.95, p.y - s * 0.12, 4.0, 1.4, hex("#202020")); }
+                    "hoa" => { for j in 0..6 { let a = j as f32; g.circ(hx_ + a.cos() * 7.0, hy + a.sin() * 3.0, 2.5, hex("#ffb0d0")); } }
+                    "mien" => { g.rect(hx_ - 8.0, hy - 2.0, 16.0, 5.0, hex("#ffd84a")); for j in 0..3 { g.tri(vec2(hx_ - 8.0 + j as f32 * 6.0, hy - 2.0), vec2(hx_ - 4.0 + j as f32 * 6.0, hy - 2.0), vec2(hx_ - 6.0 + j as f32 * 6.0, hy - 9.0), hex("#ffd84a")); } }
+                    "kiem" => { let a = self.t * 2.0; g.line(p.x + a.cos() * s * 1.3, p.y + a.sin() * s * 0.6, p.x + a.cos() * s * 1.3 + 14.0, p.y + a.sin() * s * 0.6 - 4.0, 2.0, hex("#dfe8ff")); }
+                    "lua" => { g.ring(p.x, p.y, s * 1.4, 2.0, Color::new(1.0, 0.5, 0.2, 0.7)); }
+                    "canh" => { g.ell(p.x - f.face * s * 0.1, p.y - s * 0.7, s * 0.5, s * 0.22, -0.4 * f.face, Color::new(1.0, 1.0, 1.0, 0.55)); }
+                    _ => { g.ell(p.x, p.y + s * 0.8, s * 1.1, s * 0.25, 0.0, Color::new(1.0, 1.0, 1.0, 0.45)); }
+                }
+            }
             let lk = look(f);
             g.fish(&f.k, &lk, p.x, p.y, s, f.face, f.ph, tilt, if f.ill.is_empty() && f.hg >= 5.0 { 1.0 } else { 0.72 });
             let tag: Option<(&str, Color)> = if !f.ill.is_empty() { Some(("Bệnh", RED)) } else if f.hg < 25.0 { Some(("Đói", hex("#ffb060"))) } else if f.full9() && f.cg < CG_MAX { Some(("Đột phá", GOLD)) } else if f.zz > 0.0 { Some(("Zzz", DIM)) } else { None };
@@ -594,7 +612,7 @@ impl App {
             "Đệ tử".to_string(),
             if ready > 0 { format!("Kết đạo lữ ({})", ready) } else { "Kết đạo lữ".to_string() },
             "Cửa hàng".to_string(),
-            "Hoạt động".to_string(),
+            if self.st.claims() > 0 { format!("Hoạt động ({})", self.st.claims()) } else { "Hoạt động".to_string() },
         ];
         let mut act = None;
         for (i, l) in labels.iter().enumerate() {
@@ -636,6 +654,9 @@ impl App {
             Panel::Pass => "Vượt ải".into(),
             Panel::Trade => "Thương hội".into(),
             Panel::Bank => "Tiền trang".into(),
+            Panel::Quest => "Nhiệm vụ".into(),
+            Panel::Ach => "Thành tựu".into(),
+            Panel::Market(_) => "Khu chợ".into(),
             Panel::None => String::new(),
         };
         let tl = if self.g.ttw(&title, 19.0) > pw - 120.0 { self.g.wrap(&title, 19.0, pw - 120.0)[0].clone() } else { title };
@@ -645,6 +666,7 @@ impl App {
         let mut cy = py + 60.0;
         let tabs: Option<(Vec<&str>, u8)> = match &self.panel {
             Panel::Shop(t) => Some((vec!["Cá", "Thuốc", "Bể", "Rương, rèn"], *t)),
+            Panel::Market(t) => Some((vec!["Phù", "Trận", "Kinh", "Áo", "Đồ", "Noãn", "Chợ"], *t)),
             Panel::Info(_) => Some((vec!["Chăm sóc", "Chỉ số", "Tu luyện"], self.itab)),
             Panel::Food => Some((TN.to_vec(), self.ft as u8)),
             Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => Some((TN.to_vec(), self.stg as u8)),
@@ -657,7 +679,7 @@ impl App {
             for (i, l) in names.iter().enumerate() {
                 let on = !matches!(self.panel, Panel::Food | Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade) || i <= mt;
                 if button(&self.g, &self.inp, px + 10.0 + i as f32 * (tw + 6.0), cy, tw, 34.0, l, on, i as u8 == cur) {
-                    match &self.panel { Panel::Shop(_) => self.panel = Panel::Shop(i as u8), Panel::Info(_) => self.itab = i as u8, Panel::Food => self.ft = i, Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => { self.stg = i; self.ore = None; } _ => {} }
+                    match &self.panel { Panel::Shop(_) => self.panel = Panel::Shop(i as u8), Panel::Market(_) => self.panel = Panel::Market(i as u8), Panel::Info(_) => self.itab = i as u8, Panel::Food => self.ft = i, Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => { self.stg = i; self.ore = None; } _ => {} }
                     self.scroll = 0.0;
                 }
             }
@@ -693,6 +715,9 @@ impl App {
             Panel::Pass => self.pass(x, y, w),
             Panel::Trade => self.trade(x, y, w),
             Panel::Bank => self.bank(x, y, w),
+            Panel::Quest => self.quest(x, y, w),
+            Panel::Ach => self.ach_page(x, y, w),
+            Panel::Market(t) => self.market_page(t, x, y, w),
             Panel::None => 0.0,
         };
         self.content_h = h + 16.0;
@@ -875,7 +900,7 @@ impl App {
         y += 28.0;
         y += self.g.para(&format!("{} · {} · Cấp {} · cỡ {}%", f.realm(), STAGE[f.stage()], f.lv, (f.g.as_ref().map_or(1.0, |g| g.z) * 100.0).round()), x, y - 2.0, 14.0, w, GOLD) + 6.0;
         let xn = if f.full9() { if f.cg >= CG_MAX { "Đầy kinh nghiệm. Phi thăng mở ở bản sau.".to_string() } else { format!("Đầy kinh nghiệm, cần đột phá {}", cg_name(f.cg + 1)) } }
-            else { format!("{}/{} · mỗi giây +{:.1}", fmt_num(f.xp.floor()), fmt_num(f.need()), f.exp_rate(self.st.school(&f.k), 1)) };
+            else { format!("{}/{} · mỗi giây +{:.1}", fmt_num(f.xp.floor()), fmt_num(f.need()), self.st.exp_rate(i)) };
         bar(&self.g, x, y, w, "Kinh nghiệm", (f.xp / f.need()) as f32, hex("#c9a45c"), &xn); y += 48.0;
         match self.itab {
             1 => {
@@ -1036,6 +1061,16 @@ impl App {
         }
         if button(&self.g, &self.inp, x, y + 4.0, w, 38.0, &format!("Trang bị đồ tốt nhất (kho có {})", self.st.bag.len()), !self.st.bag.is_empty(), false) { self.st.equip_best(i); self.say(format!("{} đã trang bị pháp bảo tốt nhất.", f.n)); self.st.save(); }
         y += 50.0;
+        let kfn = if f.kf.is_empty() { "chưa học".to_string() } else { vs(&t("KF")[&f.kf][0]).to_string() };
+        self.g.text(&format!("Công pháp: {}", kfn), x, y + 16.0, 15.0, GOLD); y += 24.0;
+        if !f.kf.is_empty() { y += self.g.para(vs(&t("KF")[&f.kf][1]), x, y, 12.5, w, INK) + 4.0; }
+        let owned: Vec<String> = self.st.kf.keys().cloned().collect();
+        if owned.is_empty() { y += self.g.para("Mua công pháp ở Khu chợ, gian Kinh.", x, y, 12.0, w, DIM) + 4.0; }
+        for k in owned { if button(&self.g, &self.inp, x, y, w, 36.0, &format!("Học {}", vs(&t("KF")[&k][0])), f.kf != k, false) { self.st.fish[i].kf = k.clone(); self.st.save(); } y += 42.0; }
+        let ofs: Vec<String> = self.st.of.keys().cloned().collect();
+        if !ofs.is_empty() { self.g.text(&format!("Trang phục: {}", if f.o.is_empty() { "chưa mặc".to_string() } else { vs(&t("OF")[&f.o][0]).to_string() }), x, y + 16.0, 15.0, GOLD); y += 24.0; }
+        for k in ofs { let on = f.o == k; if button(&self.g, &self.inp, x, y, w, 36.0, &if on { format!("Cởi {}", vs(&t("OF")[&k][0]).to_lowercase()) } else { format!("Mặc {}", vs(&t("OF")[&k][0])) }, true, on) { self.st.fish[i].o = if on { String::new() } else { k.clone() }; self.st.save(); } y += 42.0; }
+        y += 6.0;
         self.g.text("Tuyệt kỹ", x, y + 16.0, 15.0, GOLD); y += 22.0;
         y += self.g.para("Đủ nộ, cá tung lần lượt từng tuyệt kỹ đang dùng. Tuyệt kỹ tung ngay sau tuyệt kỹ của hành sinh ra nó được cộng 25%, nối chuỗi tối đa 75%.", x, y, 12.0, w, DIM) + 6.0;
         let cur = sk_set(&f);
@@ -1069,7 +1104,11 @@ impl App {
     // ---------------- hoạt động ----------------
     fn act_page(&mut self, x: f32, y0: f32, w: f32) -> f32 {
         let mut y = y0;
-        let items: [(&str, &str, Panel); 9] = [
+        let cl = self.st.claims();
+        let items: [(&str, &str, Panel); 12] = [
+            ("Nhiệm vụ", if cl > 0 { "Có quà chưa nhận! Điểm danh mỗi ngày và làm nhiệm vụ ngày để nhận linh thạch, ngọc." } else { "Điểm danh mỗi ngày và làm nhiệm vụ ngày để nhận linh thạch, ngọc." }, Panel::Quest),
+            ("Thành tựu", "Nhận ngọc khi đạt các mốc.", Panel::Ach),
+            ("Khu chợ", "Phù lục, trận pháp, công pháp, trang phục, trang trí, linh noãn, phường thị giảm giá.", Panel::Market(0)),
             ("Đào khoáng", "Đào tay hoặc cử cá làm thợ mỏ, tắt game vẫn đào. Ra linh thạch và khoáng thạch.", Panel::Mine),
             ("Vượt ải", "Đánh qua từng cửa ải của mỗi cảnh giới. Ra linh thạch, yêu đan, pháp bảo. Phá ải cuối mới phi thăng được giới trên.", Panel::Pass),
             ("Dược viên", "Gieo hạt, tưới cây, thu thảo dược để luyện đan.", Panel::Garden),
@@ -1495,6 +1534,154 @@ impl App {
         if let Some(id) = toggle { let s = &mut self.st; if let Some(p) = s.team.iter().position(|x| *x == id) { s.team.remove(p); } else { s.team.push(id); if s.team.len() > 3 { s.team.remove(0); } } self.st.save(); }
         y - y0
     }
+
+    fn quest(&mut self, x: f32, y0: f32, w: f32) -> f32 {
+        let mut y = y0;
+        self.g.text("Điểm danh", x, y + 16.0, 16.0, GOLD); y += 24.0;
+        let i = (self.st.streak % 7) as usize;
+        let cw = (w - 36.0) / 7.0;
+        for j in 0..7 {
+            let l = &t("LOGIN")[j];
+            let lab = if let Some(x0) = l["x"].as_f64() { let (v, _) = self.st.st_pay2(x0); fmt_num(v) } else if !l["m"].is_null() { format!("{} thuốc", l["c"].as_u64().unwrap_or(1)) } else { format!("{} ngọc", vf(&l["n"])) };
+            let done = j < i || (self.st.day.got > 0 && j as u32 == (self.st.streak + 6) % 7);
+            let now_ = j == i && self.st.day.got == 0;
+            let bx = x + j as f32 * (cw + 6.0);
+            self.g.rrect(bx, y, cw, 54.0, 8.0, if now_ { Color::new(0.55, 0.42, 0.18, 0.8) } else if done { Color::new(0.2, 0.4, 0.3, 0.6) } else { CARD });
+            self.g.text_c(&format!("Ngày {}", j + 1), bx + cw / 2.0, y + 18.0, 10.5, DIM);
+            for (k, ln) in self.g.wrap(&lab, 10.5, cw - 4.0).iter().enumerate() { self.g.text_c(ln, bx + cw / 2.0, y + 34.0 + k as f32 * 12.0, 10.5, INK); }
+        }
+        y += 62.0;
+        if button(&self.g, &self.inp, x, y, w, 42.0, if self.st.day.got > 0 { "Hôm nay đã nhận" } else { "Nhận quà hôm nay" }, self.st.day.got == 0, true) { let m = self.st.login(); self.say(format!("Điểm danh: {}", m)); self.st.save(); }
+        y += 52.0;
+        self.g.text("Nhiệm vụ hôm nay", x, y + 16.0, 16.0, GOLD); y += 26.0;
+        let (rv, rg) = self.st.st_pay2(100.0 + self.st.lv as f64 * 10.0);
+        for j in self.st.day.q.clone() {
+            let q = &t("DQ")[j]; let n = self.st.dq_n(j); let need = vf(&q[2]);
+            let done = self.st.day.ok.contains_key(&j.to_string());
+            self.g.rrect(x, y, w, 54.0, 9.0, CARD);
+            self.g.text(&format!("{} {} {}", vs(&q[1]), need, vs(&q[3])), x + 10.0, y + 22.0, 14.0, INK);
+            self.g.text(&format!("{}/{}, thưởng {} {} và 2 ngọc", n.min(need), need, fmt_num(rv), CU[rg]), x + 10.0, y + 42.0, 11.5, DIM);
+            if button(&self.g, &self.inp, x + w - 86.0, y + 10.0, 78.0, 34.0, if done { "Đã nhận" } else { "Nhận" }, !done && n >= need, true) { let m = self.st.dq_claim(j); self.say(m); self.st.save(); }
+            y += 60.0;
+        }
+        y - y0
+    }
+    fn ach_page(&mut self, x: f32, y0: f32, w: f32) -> f32 {
+        let mut y = y0;
+        let a = t("ACH").as_array().unwrap().clone();
+        for (i, q) in a.iter().enumerate() {
+            let k = vs(&q[0]); if !ach_ok(k) { continue; }
+            let tier = self.st.ach.get(k).copied().unwrap_or(0) as usize;
+            let goal = vf(&q[2][tier.min(2)]); let v = self.st.ach_v(k);
+            self.g.rrect(x, y, w, 54.0, 9.0, CARD);
+            self.g.text(&format!("{}{}", vs(&q[1]), if tier > 0 { format!(" ({}/3)", tier) } else { String::new() }), x + 10.0, y + 22.0, 14.0, INK);
+            self.g.text(&if tier > 2 { "Đã hoàn thành".to_string() } else { format!("{}/{} {}, thưởng {} ngọc", fmt_num(v.min(goal)), fmt_num(goal), vs(&q[3]), [3, 8, 20][tier]) }, x + 10.0, y + 42.0, 11.5, DIM);
+            if button(&self.g, &self.inp, x + w - 76.0, y + 10.0, 68.0, 34.0, if tier > 2 { "Xong" } else { "Nhận" }, tier < 3 && v >= goal, true) { let m = self.st.ach_claim(i); self.say(m); self.st.save(); }
+            y += 60.0;
+        }
+        y - y0
+    }
+    fn market_page(&mut self, tab: u8, x: f32, y0: f32, w: f32) -> f32 {
+        let mut y = y0;
+        y += self.wallet(x, y, w);
+        let mt = self.st.max_tier();
+        let row = |me: &Self, y: f32, name: &str, desc: &str| -> f32 {
+            let lines = me.g.wrap(desc, 11.5, w - 120.0); let h = (30.0 + lines.len() as f32 * 14.0).max(52.0);
+            me.g.rrect(x, y, w, h, 9.0, CARD); me.g.text(name, x + 10.0, y + 20.0, 14.0, INK);
+            for (j, l) in lines.iter().enumerate() { me.g.text(l, x + 10.0, y + 36.0 + j as f32 * 14.0, 11.5, DIM); }
+            h
+        };
+        match tab {
+            0 => {
+                for (i, (k, b)) in BFT.iter().enumerate() {
+                    if *k == "sach" { continue; }
+                    for tt in *b..=mt.max(*b) {
+                        let on = self.st.now_bf(k);
+                        let d = format!("{} trong {} phút{}", vs(&t("BF")[*k][1]).split(" trong").next().unwrap_or(""), bf_m(k, tt), if on { format!(". Đang còn {} phút", ((self.st.bf[*k] - now_ms()) / 60000.0).ceil()) } else { String::new() });
+                        let h = row(self, y, &format!("{} {} cấp", vs(&t("BF")[*k][0]), TN[tt]), &d);
+                        let c = bf_x(i, tt); let g = GT[tt]; let lock = tt > mt;
+                        if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if lock { need_t(tt) } else { format!("{} {}", fmt_num(c), CU[g]) }, !lock && self.st.bal(g) >= c, false) { self.st.pay_l(c, g); let m = bf_m(k, tt); self.st.use_bf(k, m); self.say(format!("Đã dán {}.", vs(&t("BF")[*k][0]))); self.st.save(); }
+                        y += h + 6.0;
+                        if tt >= mt { break; }
+                    }
+                }
+            }
+            1 => {
+                y += self.g.para("Mỗi lúc bày được một trận. Bậc cao hơn tăng hiệu quả.", x, y, 12.5, w, DIM) + 6.0;
+                for (k, b) in TRT.iter() {
+                    let own = self.st.tr_o.get(*k).copied().unwrap_or(0) as usize;
+                    let tt = own.max(*b).min(6);
+                    let e = ((0.15 + 0.06 * tt as f64) * 100.0).round();
+                    let d = format!("{} +{}%{}", vs(&t("TRN")[*k][1]), e, if own > 0 { format!(". Đang có {} cấp{}", TN[own - 1], if self.st.tr_a == *k { ", đang bày" } else { "" }) } else { String::new() });
+                    let h = row(self, y, &format!("{} {} cấp", vs(&t("TRN")[*k][0]), TN[tt]), &d);
+                    let lock = tt > mt; let c = U[tt] * 30.0; let g = GT[tt];
+                    if own > tt { if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, if self.st.tr_a == *k { "Thu trận" } else { "Bày trận" }, true, false) { self.st.tr_a = if self.st.tr_a == *k { String::new() } else { k.to_string() }; self.st.save(); } }
+                    else if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if lock { need_t(tt) } else { format!("{} {}", fmt_num(c), CU[g]) }, !lock && self.st.bal(g) >= c, false) { self.st.pay_l(c, g); self.st.tr_o.insert(k.to_string(), tt as u32 + 1); self.st.tr_a = k.to_string(); self.say(format!("Đã bày {}.", vs(&t("TRN")[*k][0]))); self.st.save(); }
+                    y += h + 6.0;
+                }
+            }
+            2 => {
+                y += self.g.para("Mua một lần, con nào cũng học được. Vào Đệ tử, mục Chỉ số để học.", x, y, 12.5, w, DIM) + 6.0;
+                for k in t("KF").as_object().unwrap().keys().cloned().collect::<Vec<_>>() {
+                    let tt = kft(&k); let q = &t("KF")[&k];
+                    let h = row(self, y, vs(&q[0]), vs(&q[1]));
+                    let lock = tt > mt; let c = kf_x(&k); let g = GT[tt]; let has = self.st.kf.contains_key(&k);
+                    if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if has { "Đã có".to_string() } else if lock { need_t(tt) } else { format!("{} {}", fmt_num(c), CU[g]) }, !has && !lock && self.st.bal(g) >= c, false) { self.st.pay_l(c, g); self.st.kf.insert(k.clone(), 1); self.st.save(); }
+                    y += h + 6.0;
+                }
+            }
+            3 => {
+                for k in t("OF").as_object().unwrap().keys().cloned().collect::<Vec<_>>() {
+                    let tt = oft(&k);
+                    let h = row(self, y, vs(&t("OF")[&k][0]), "Trang phục. Vào Đệ tử, mục Chỉ số để mặc.");
+                    let lock = tt > mt; let c = of_x(&k); let g = GT[tt]; let has = self.st.of.contains_key(&k);
+                    if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if has { "Đã có".to_string() } else if lock { need_t(tt) } else { format!("{} {}", fmt_num(c), CU[g]) }, !has && !lock && self.st.bal(g) >= c, false) { self.st.pay_l(c, g); self.st.of.insert(k.clone(), 1); self.st.save(); }
+                    y += h + 6.0;
+                }
+            }
+            4 => {
+                y += self.g.para(&format!("Trang trí bày trong bể. Đang được: cá lớn nhanh +{}%, linh noãn nở nhanh +{}%, nghỉ kết đạo lữ ngắn hơn {}%.", (self.st.bon("l") * 100.0).round(), (self.st.bon("a") * 100.0).round(), (self.st.bon("p") * 100.0).round()), x, y, 12.5, w, DIM) + 6.0;
+                let mut keys: Vec<String> = t("DE").as_object().unwrap().keys().cloned().collect();
+                keys.sort_by_key(|k| det(k));
+                for k in keys {
+                    let tt = det(&k).min(6); let q = &t("DE")[&k];
+                    let h = row(self, y, &format!("{} · {}", vs(&q["n"]), rk_name(tt)), &format!("{} {}%", vs(&t("DN")[vs(&q["e"])]), DP[tt]));
+                    let lock = tt > mt; let c = de_price(&k); let g = GT[tt]; let has = self.st.de.contains_key(&k);
+                    if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if has { "Đã có".to_string() } else if lock { need_t(tt) } else { format!("{} {}", fmt_num(c), CU[g]) }, !has && !lock && self.st.bal(g) >= c, false) { self.st.pay_l(c, g); self.st.de.insert(k.clone(), 1); self.st.save(); }
+                    y += h + 6.0;
+                }
+            }
+            5 => {
+                for tt in 0..=mt {
+                    let o = egg_o(tt);
+                    let d = (0..7).filter(|&n| o[n] > 0.0).map(|n| format!("{} {}%", rk_name(n), o[n].to_string().replace('.', ","))).collect::<Vec<_>>().join(", ");
+                    let h = row(self, y, EGG_N[tt], &d);
+                    let c = U[tt] * 40.0; let g = GT[tt];
+                    if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if self.st.room() { format!("{} {}", fmt_num(c), CU[g]) } else { "Hết chỗ".into() }, self.st.room() && self.st.bal(g) >= c, false) {
+                        self.st.pay_l(c, g); let n = roll_n(&o); let k = self.st.rnd_k(); self.st.egg1(&k, n, "khu chợ"); self.say(format!("Đã đặt {} vào bể, chờ nở nhé.", EGG_N[tt])); self.st.save();
+                    }
+                    y += h + 6.0;
+                }
+            }
+            _ => {
+                self.st.market(false);
+                y += self.g.para(&format!("Thương lái vãng lai, hàng giảm giá, đổi mới sau {} phút.", ((self.st.cho.t - now_ms()) / 60000.0).ceil().max(1.0)), x, y, 12.5, w, DIM) + 6.0;
+                for i in 0..self.st.cho.l.len() {
+                    let it = self.st.cho.l[i].clone();
+                    let h = row(self, y, &State::it_name(&it), &format!("{} · giảm {}%", rk_name(it.t), (100.0 - it.d * 100.0).round()));
+                    let g = GT[it.t];
+                    if button(&self.g, &self.inp, x + w - 100.0, y + h / 2.0 - 17.0, 92.0, 34.0, &if it.s > 0 { "Đã mua".to_string() } else { format!("{} {}", fmt_num(it.x), CU[g]) }, it.s == 0 && self.st.bal(g) >= it.x, false) {
+                        if self.st.give(&it) { self.st.pay_l(it.x, g); self.st.cho.l[i].s = 1; self.say(format!("Đã mua {}.", State::it_name(&it))); self.st.save(); } else { self.say("Hết chỗ cho linh noãn."); }
+                    }
+                    y += h + 6.0;
+                }
+                if button(&self.g, &self.inp, x, y + 4.0, w, 40.0, "Làm mới ngay, 2 ngọc", self.st.ngoc >= 2.0, false) { self.st.ngoc -= 2.0; self.st.market(true); self.st.save(); }
+                y += 50.0;
+            }
+        }
+        y - y0
+    }
+
     fn start_ai(&mut self, c: u32, s: u32) {
         let team = self.st.team_a(); if team.is_empty() { return; }
         for &i in &team { let f = &mut self.st.fish[i]; f.hg = (f.hg - 4.0).max(10.0); }
@@ -1617,6 +1804,8 @@ impl App {
             self.st.xu -= 3.0; f.hg += 18.0; *self.st.st.entry("fed".into()).or_insert(0.0) += 1.0;
         }
         f.cdn.insert(k.into(), now_ms() + cd * 1000.0);
+        *self.st.st.entry("play".into()).or_insert(0.0) += 1.0;
+        let f = &mut self.st.fish[i];
         f.zz = 0.0; f.ex = 4.0;
         let bond = |f: &mut Fish, j: f32, b: f32| -> String {
             let b0 = f.bl(); f.joy = (f.joy + j).min(100.0); f.tm += b;
@@ -1698,17 +1887,18 @@ impl App {
             let ps = succ(&self.st.fish[ia], &self.st.fish[ib]);
             self.st.xu -= c;
             let ok = r() * 100.0 < ps;
+            let hms = self.st.hatch_ms(); let bp = 1.0 + self.st.bon("p");
             let mut tw = false;
             let (na, nb) = (self.st.fish[ia].n.clone(), self.st.fish[ib].n.clone());
             if ok {
                 self.st.st_add("lai", 1.0);
-                let mut e = kid(&self.st.fish[ia], &self.st.fish[ib]); e.t = now_ms() + HATCH_MS; e.p = format!("{} và {}", na, nb);
+                let mut e = kid(&self.st.fish[ia], &self.st.fish[ib]); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb);
                 self.st.eggs.push(e);
                 let (a, b) = (&self.st.fish[ia], &self.st.fish[ib]);
                 tw = r() < (a.sv(4) + b.sv(4)) / 700.0 + if a.pn == "tinh" || b.pn == "tinh" { 0.06 } else { 0.0 } && self.st.room();
-                if tw { let mut e = kid(a, b); e.t = now_ms() + HATCH_MS; e.p = format!("{} và {}", na, nb); self.st.eggs.push(e); }
+                if tw { let mut e = kid(a, b); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb); self.st.eggs.push(e); }
             }
-            for j in [ia, ib] { let f = &mut self.st.fish[j]; f.cd = now_ms() + rest_ms(f, ok); if ok { f.ex = 5.0; } else { f.joy = (f.joy - 8.0).max(0.0); } }
+            for j in [ia, ib] { let f = &mut self.st.fish[j]; f.cd = now_ms() + rest_ms(f, ok) / bp; if ok { f.ex = 5.0; } else { f.joy = (f.joy - 8.0).max(0.0); } }
             self.bmsg = if ok { if tw { "Sinh đôi! Được 2 viên linh noãn.".into() } else { "Kết đạo lữ thành công, đã có linh noãn. Linh noãn nở sau 60 giây.".into() } } else { format!("{} và {} kết đạo lữ thất bại, nghỉ một lúc rồi thử lại.", na, nb) };
             self.pick.clear(); self.st.save(); self.scroll = 0.0;
         }
@@ -1887,7 +2077,7 @@ async fn main() {
         frames += 1;
         if let Some(sh) = &shot {
             if let Ok(p) = std::env::var("NGU_PANEL") {
-                if frames == 2 { let id = app.st.fish[0].id.clone(); app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Food, "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "breed" => Panel::Breed, "stats" => { app.itab = 1; Panel::Info(id) } , "tu" => { app.itab = 2; Panel::Info(id) }, "hatched" => Panel::Hatched(id), "tower" => Panel::Tower, "fight" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.start_fight(); Panel::Fight }, "act" => Panel::Act, "mine" => Panel::Mine, "garden" => Panel::Garden, "alchemy" => Panel::Alchemy, "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass }, "trade" => Panel::Trade, "bank" => Panel::Bank, "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace }, "none" => Panel::None, _ => Panel::Info(id) }; }
+                if frames == 2 { let id = app.st.fish[0].id.clone(); app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Food, "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "breed" => Panel::Breed, "stats" => { app.itab = 1; Panel::Info(id) } , "tu" => { app.itab = 2; Panel::Info(id) }, "hatched" => Panel::Hatched(id), "tower" => Panel::Tower, "fight" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.start_fight(); Panel::Fight }, "act" => Panel::Act, "quest" => Panel::Quest, "ach" => Panel::Ach, "market" => Panel::Market(6), "phu" => Panel::Market(0), "mine" => Panel::Mine, "garden" => Panel::Garden, "alchemy" => Panel::Alchemy, "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass }, "trade" => Panel::Trade, "bank" => Panel::Bank, "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace }, "none" => Panel::None, _ => Panel::Info(id) }; }
             }
             if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); break; }
         }

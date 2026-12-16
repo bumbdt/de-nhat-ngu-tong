@@ -32,6 +32,16 @@ pub struct State {
     pub mo: crate::economy::Mine,        // khoáng mạch
     pub vuon: Vec<crate::economy::Plot>, // dược viên
     pub ai: u32,            // số cửa ải đã vượt
+    pub day: crate::extras::Day,
+    pub streak: u32,
+    pub ach: BTreeMap<String, u8>,
+    pub bf: BTreeMap<String, f64>,         // phù lục: hết hạn (ms)
+    #[serde(rename = "trO")] pub tr_o: BTreeMap<String, u32>, // trận pháp đã có (bậc+1)
+    #[serde(rename = "trA")] pub tr_a: String,                // trận đang bày
+    pub kf: BTreeMap<String, u8>,          // công pháp đã mua
+    pub of: BTreeMap<String, u8>,          // trang phục đã mua
+    pub de: BTreeMap<String, u8>,          // trang trí đã mua
+    pub cho: crate::extras::Market,        // phường thị
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
@@ -45,7 +55,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -84,6 +94,14 @@ impl State {
     pub fn room(&self) -> bool { self.fish.len() + self.eggs.len() < self.cap }
     pub fn school(&self, k: &str) -> usize { self.fish.iter().filter(|f| f.k == k).count() }
     pub fn find(&self, id: &str) -> Option<usize> { self.fish.iter().position(|f| f.id == id) }
+    /// tốc độ tu luyện đầy đủ (phù, trận, công pháp, trang trí)
+    pub fn exp_rate(&self, i: usize) -> f64 {
+        let f = &self.fish[i];
+        f.exp_rate(self.school(&f.k), self.de.len()) * if self.now_bf("exp") { 2.0 } else { 1.0 } * (1.0 + self.tr_v("linh"))
+            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l"))
+    }
+    /// cập nhật hệ số toàn cục cho cá
+    pub fn push_mods(&self) { set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 }, if self.now_bf("bien") { 3.0 } else { 1.0 }, 1.0 + self.tr_v("chien")); }
     /// thưởng có hệ số theo giai đoạn (stPay, phần hạ thạch)
     pub fn st_pay(&self, v: f64) -> f64 { (v * [1.0, 2.0, 4.0, 8.0][self.max_tier().min(3)]).round() }
     pub fn team_fish(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| crate::battle::fit(&self.fish[i])).take(3).collect() }
@@ -126,7 +144,7 @@ impl State {
     pub fn kp_p(&self, i: usize) -> f64 {
         let f = &self.fish[i]; let c = f.cg;
         let base = if c < 2 { vf(&t("CGP")[c as usize]) } else { 92.0 - c as f64 * 0.6 - if c == 18 || c == 33 || c == 42 { 8.0 } else { 0.0 } };
-        (base + f.bl() as f64 * 3.0 + if f.hk > 0 { 14.0 } else { 0.0 }).clamp(5.0, 99.0).round()
+        (base + f.bl() as f64 * 3.0 + if f.hk > 0 { 14.0 } else { 0.0 } + if self.now_bf("an") { 10.0 } else { 0.0 }).clamp(5.0, 99.0).round()
     }
     /// đủ điều kiện độ kiếp
     pub fn kp_ok(&self, i: usize) -> bool {
@@ -364,6 +382,23 @@ mod tests {
         for c in [1u32, 10, 19, 40] { for st in 0..5 { assert!(!ai_foes(c, st).is_empty()); } }
         for t in 0..7 { let _ = s.chest(t, true); assert!(State::sel_x("thao", t) >= 1.0); }
         assert_eq!(brk(20).1, 1); assert!(s.gate(18));
+    }
+    #[test]
+    fn nhiem_vu_va_cho() {
+        use crate::extras::*;
+        let mut s = State::default();
+        assert!(today().len() >= 8);
+        s.new_day(); assert_eq!(s.day.q.len(), 4); assert!(s.claims() >= 1);
+        let m = s.login(); assert!(!m.is_empty()); assert_eq!(s.day.got, 1);
+        s.st.insert("fed".into(), 1000.0); for i in s.day.q.clone() { let _ = s.dq_claim(i); }
+        for i in 0..t("ACH").as_array().unwrap().len() { let _ = s.ach_claim(i); }
+        s.market(true); assert!(s.cho.l.len() >= 5);
+        for it in s.cho.l.clone() { assert!(State::it_v(&it) >= 1.0); let _ = State::it_name(&it); s.give(&it); }
+        s.use_bf("exp", 15.0); assert!(s.now_bf("exp"));
+        s.tr_o.insert("linh".into(), 1); s.tr_a = "linh".into(); assert!(s.tr_v("linh") > 0.1);
+        assert!(s.bon("l") > 0.0);
+        let o = egg_o(2); assert!((o.iter().sum::<f64>() - 100.0).abs() < 1.0);
+        s.egg1("koi", 2, "test"); assert!(!s.eggs.is_empty());
     }
     #[test]
     fn ket_dao_lu() {
