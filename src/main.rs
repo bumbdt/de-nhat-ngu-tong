@@ -94,7 +94,7 @@ struct App {
 }
 
 impl App {
-    fn tank(&self) -> Rect { Rect::new(0.0, 64.0, self.g.lw, self.g.lh - 64.0 - 124.0) }
+    fn tank(&self) -> Rect { Rect::new(0.0, 56.0, self.g.lw, self.g.lh - 56.0 - 124.0) }
     fn say(&mut self, s: impl Into<String>) { self.toast = (s.into(), 3.2); }
     fn fish_pos(&self, f: &Fish) -> Vec2 { let r = self.tank(); vec2(r.x + f.x * r.w, r.y + f.y * r.h) }
     fn fsize(&self, f: &Fish) -> f32 { f.size() * 1.25 * (self.g.lw.min(self.tank().h * 0.95) / 420.0).clamp(0.85, 1.4) }
@@ -112,6 +112,7 @@ impl App {
         if is_mouse_button_released(MouseButton::Left) && self.inp.moved < 12.0 { self.inp.click = Some(p); }
         self.inp.pos = p;
         self.inp.down = down;
+        if self.inp.click.is_some() && std::env::var("NGU_DEBUG").is_ok() { eprintln!("click {:?} panel_before", self.inp.click); }
     }
 
     // ---------------- logic ----------------
@@ -346,7 +347,7 @@ impl App {
             },
             Mode::Feed => if let Some(c) = self.inp.click {
                 if !tank.contains(c) { return; }
-                if matches!(self.upd, Upd::Avail(_)) && c.y < 110.0 && (c.x - self.g.lw / 2.0).abs() < 150.0 { return; }
+                if matches!(self.upd, Upd::Avail(_)) && c.y < 102.0 && (c.x - self.g.lw / 2.0).abs() < 150.0 { return; }
                 // nhặt linh thạch
                 if let Some(i) = self.coins.iter().position(|k| vec2(k.x, k.y).distance(c) < 26.0) {
                     let mut got = 0.0; let mut n = 0;
@@ -362,7 +363,7 @@ impl App {
                     let p = self.fish_pos(f); let s = self.fsize(f);
                     if (c.x - p.x).abs() < s * 1.3 && (c.y - p.y).abs() < s * 0.8 { hit = Some(f.id); }
                 }
-                if let Some(id) = hit { self.panel = Panel::Info(id); self.scroll = 0.0; return; }
+                if let Some(id) = hit { self.panel = Panel::Info(id); self.scroll = 0.0; self.inp.click = None; return; }
                 // thả mồi
                 let k = self.st.food;
                 if self.st.xu < FO[k].c { self.say(format!("Không đủ hạ thạch mua {}.", FO[k].n)); return; }
@@ -436,14 +437,17 @@ impl App {
             g.rline(tank.x + 2.0, tank.y + 2.0, tank.w - 4.0, tank.h - 4.0, 2.0, Color::new(0.75, 0.95, 1.0, 0.35));
             if self.inp.down && tank.contains(self.inp.pos) { g.circ(self.inp.pos.x, self.inp.pos.y, 26.0, Color::new(1.0, 1.0, 1.0, 0.12)); }
         }
+        let before = self.panel;
         self.hud();
         self.toolbar();
         if let Upd::Avail(info) = &self.upd {
             let g = &self.g;
             let lab = format!("Có bản mới {} · Cập nhật", info.name);
             let w = g.tw(&lab, 13.0) + 40.0;
-            if button(g, &self.inp, g.lw / 2.0 - w / 2.0, 72.0, w, 34.0, &lab, true, true) && self.panel == Panel::None { self.panel = Panel::Update; self.scroll = 0.0; }
+            if button(g, &self.inp, g.lw / 2.0 - w / 2.0, 64.0, w, 34.0, &lab, true, true) && self.panel == Panel::None { self.panel = Panel::Update; self.scroll = 0.0; }
         }
+        // cú chạm vừa mở bảng thì không dùng tiếp trong bảng (tránh bảng tự đóng ngay)
+        if before == Panel::None && self.panel != Panel::None { self.inp.click = None; }
         if self.panel != Panel::None { self.draw_panel(); }
         let g = &self.g;
         if self.toast.1 > 0.0 {
@@ -459,21 +463,19 @@ impl App {
 
     fn hud(&mut self) {
         let g = &self.g;
-        g.rect(0.0, 0.0, g.lw, 64.0, Color::new(0.04, 0.09, 0.10, 1.0));
-        g.rect(0.0, 63.0, g.lw, 1.0, alpha(GOLD, 0.35));
-        g.title_text("Đệ Nhất Ngư Tông", 12.0, 28.0, 20.0, GOLD);
+        g.rect(0.0, 0.0, g.lw, 56.0, Color::new(0.04, 0.09, 0.10, 1.0));
+        g.rect(0.0, 55.0, g.lw, 1.0, alpha(GOLD, 0.35));
         let xs = fmt_num(self.st.xu);
-        let w = g.tw(&xs, 17.0);
-        let x = g.lw - 50.0 - w;
-        g.gem(x - 12.0, 20.0, 8.0, 1.0);
-        g.text(&xs, x, 26.0, 17.0, INK);
+        g.gem(22.0, 20.0, 8.0, 1.0);
+        g.text(&xs, 36.0, 26.0, 18.0, INK);
+        g.text("hạ thạch", 42.0 + g.tw(&xs, 18.0), 26.0, 12.5, DIM);
         let gl = match GOALS.get(self.st.goal) {
             Some(q) => format!("Nhiệm vụ: {} ({}/{}) +{}", q.text, self.st.goal_val(self.st.goal).min(q.target), q.target, fmt_num(q.reward)),
             None => "Bạn đã làm xong mọi nhiệm vụ của đợt này".into(),
         };
         let gl = if g.tw(&gl, 12.5) > g.lw - 24.0 { g.wrap(&gl, 12.5, g.lw - 24.0)[0].clone() + "…" } else { gl };
-        g.text(&gl, 12.0, 53.0, 12.5, DIM);
-        if button(g, &self.inp, g.lw - 40.0, 6.0, 32.0, 30.0, "?", true, false) { self.panel = Panel::Help; self.scroll = 0.0; }
+        g.text(&gl, 12.0, 47.0, 12.5, DIM);
+        if button(g, &self.inp, g.lw - 48.0, 5.0, 40.0, 30.0, "?", true, false) { self.panel = Panel::Help; self.scroll = 0.0; }
     }
 
     fn toolbar(&mut self) {
@@ -510,7 +512,7 @@ impl App {
     fn draw_panel(&mut self) {
         let (lw, lh) = (self.g.lw, self.g.lh);
         self.g.rect(0.0, 0.0, lw, lh, Color::new(0.0, 0.0, 0.0, 0.55));
-        let (px, py, pw, ph) = (10.0, 58.0, lw - 20.0, lh - 72.0);
+        let (px, py, pw, ph) = (10.0, 50.0, lw - 20.0, lh - 64.0);
         self.g.rrect(px, py, pw, ph, 16.0, PANEL);
         self.g.rrect(px, py, pw, 50.0, 16.0, Color::new(0.11, 0.17, 0.18, 1.0));
         let title = match self.panel {
@@ -861,7 +863,7 @@ async fn main() {
             if let Ok(p) = std::env::var("NGU_PANEL") {
                 if frames == 2 { app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Shop(1), "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "none" => Panel::None, _ => Panel::Info(app.st.fish[0].id) }; }
             }
-            if frames == 150 { get_screen_data().export_png(sh); break; }
+            if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); break; }
         }
         next_frame().await;
     }
