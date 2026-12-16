@@ -1,6 +1,6 @@
 {
- "code": 15,
- "name": "1.1.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.1.0.apk",
- "notes": "Đặt tên cá và danh hiệu Đế Bá, tên tiên ao tự gõ được (có nút Gợi ý). Đổi công cụ đóng gói APK sang bản mới."
+ "code": 16,
+ "name": "1.2.0",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.2.0.apk",
+ "notes": "Thêm 8 tính năng: Thỉnh cầu các tông môn, Đua cá, Thám hiểm, Đèn thần, Nghiên cứu, Trợ thủ (ốc, rùa, mực, cua), Nền bể, Thủy quái xâm nhập. Sao lưu mã tiến trình, khôi phục được cả mã của bản web. Mã quà."
 }
