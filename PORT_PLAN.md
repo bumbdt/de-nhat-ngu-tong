@@ -45,3 +45,8 @@ Còn: Linh Tuyền chiêu mộ (cau, 08), Sự kiện (sk, 08), Đồ giám (tg,
 ## Nhóm 5b — xong (1.0.0). Port hoàn tất.
 Linh Tuyền chiêu mộ (3 chỗ câu, tung linh võng), Sự kiện (5 sự kiện xoay vòng theo ngày, vớt bong bóng báu, đổi quà bằng điểm), Đồ giám, Phi thăng + Phi Thăng Bảng + Tiên duyên, bảng Cảnh giới, Túi đồ (pháp bảo, đan dược, vật liệu).
 Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, quản trị, bot, chống gian lận, Thiên Đạo kể chuyện bằng Claude.
+
+## Sau 1.0
+- 1.0.1: sửa bấm xuyên bảng (thanh dưới nhận chạm khi bảng đang mở), sửa vượt sức chứa hồ; thêm bot tự chơi (NGU_BOT).
+- 1.1.0: CI GitHub Actions (cần secret KEYSTORE_B64 để tự đăng); egui-macroquad cho hộp nhập tên cá, danh hiệu, tên ao; đổi sang cargo-quad-apk bản git + build-tools 35.
+- Việc tiếp: chuyển dần các bảng sang egui (chỉ khi người dùng muốn, vì đổi hẳn giao diện); 9 tính năng còn thiếu: thỉnh cầu, đua cá, thám hiểm, đèn thần, nghiên cứu, trợ thủ, nền bể, thủy quái, sao lưu mã; máy cho ăn, mã quà, trang trí hiện trong bể, thông báo mở khóa.
