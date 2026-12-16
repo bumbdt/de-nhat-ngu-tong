@@ -1,6 +1,6 @@
 {
-  "code": 3,
-  "name": "0.2.1",
-  "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-0.2.1.apk",
-  "notes": "Sửa lỗi mở game bị tắt ngay. Có tính năng tự cập nhật."
+  "code": 4,
+  "name": "0.2.2",
+  "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-0.2.2.apk",
+  "notes": "Sửa nút ? (Cách chơi) bấm vào bị đóng ngay. Bỏ tên game ở thanh trên cho rộng bể."
 }
