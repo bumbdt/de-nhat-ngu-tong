@@ -68,7 +68,7 @@ impl State {
     pub fn tr_v(&self, k: &str) -> f64 { if self.tr_a == k { 0.15 + 0.06 * (self.tr_o.get(k).copied().unwrap_or(1).max(1) - 1) as f64 } else { 0.0 } }
     /// trang trí theo loại hiệu ứng: l lớn nhanh, a nở nhanh, p nghỉ ngắn
     pub fn bon(&self, e: &str) -> f64 { self.de.keys().filter(|k| vs(&t("DE")[k.as_str()]["e"]) == e).map(|k| DP[det(k).min(6)]).sum::<f64>() / 100.0 }
-    pub fn hatch_ms(&self) -> f64 { 60000.0 / (1.0 + self.bon("a")) / (1.0 + self.tr_v("duong")) }
+    pub fn hatch_ms(&self) -> f64 { 60000.0 / (1.0 + self.bon("a")) / (1.0 + self.tr_v("duong")) / (1.0 + 0.05 * self.dl("al") as f64) }
     pub fn use_bf(&mut self, k: &str, m: f64) { let cur = self.bf.get(k).copied().unwrap_or(0.0).max(now_ms()); self.bf.insert(k.into(), cur + m * 60000.0); }
     pub fn rnd_k(&self) -> String { let mt = self.max_tier(); let l: Vec<&str> = sp_keys().into_iter().filter(|k| spt(k) <= mt && sp(k)["src"].is_null()).collect(); any(&l).to_string() }
     pub fn egg1(&mut self, k: &str, rr: usize, from: &str) {

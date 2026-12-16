@@ -28,3 +28,8 @@ sửa version.json (code, name, apk, notes), commit + push. Khóa ký: ~/.androi
 ## Nhóm 4a — xong (0.7.0)
 Điểm danh 7 ngày, nhiệm vụ ngày, thành tựu; khu chợ: phù lục, trận pháp, tàng kinh (học công pháp), y phường (mặc trang phục), trang trí (hiệu ứng bon), linh noãn, phường thị.
 Còn: lịch luyện (16), đệ bá (10), động phủ (09); nhóm 5.
+
+## Nhóm 4b — xong (0.8.0)
+Lịch luyện: 16 map, gửi cá tự đánh quái (tắt game vẫn đánh tối đa 8 giờ), tự đi lại sau độ kiếp, boss mỗi map hồi 20 phút, Yêu hồn. Luyện khí theo công thức + Yêu hồn, phân giải. Kho pháp bảo: bán từng món, thương hội bày bán trang bị. Cường hóa pháp bảo +15.
+Động phủ: 5 công trình, Túi Càn Khôn (mỏ 24 giờ), 7 danh hiệu. Vòng quay thiên mệnh.
+Còn: Đế Bá (thiên phú, tiên ao, căn cốt, thủy quân, chinh phạt vị diện, kỳ ngộ) và nhóm 5.

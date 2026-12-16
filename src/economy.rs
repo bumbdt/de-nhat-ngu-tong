@@ -15,12 +15,12 @@ pub const MN: [&str; 7] = ["Hắc Thiết Động", "Linh Đồng Mạch", "Thá
 pub const HN: [&str; 7] = ["Thanh Linh Thảo", "Huyết Linh Sâm", "Thánh Tâm Liên", "Hoàng Kim Quả", "Đế Huyết Hoa", "Tổ Long Chi", "Bất Tử Tiên Đằng"];
 pub const KN: [&str; 7] = ["Hắc Thiết", "Linh Đồng", "Thánh Ngân", "Hoàng Kim Tinh", "Đế Huyền Ngọc", "Tổ Mạch Tinh", "Tiên Kim"];
 pub const TUN: [&str; 7] = ["Dưỡng Sinh Đan", "Tụ Khí Đan", "Thánh Nguyên Đan", "Hoàng Cực Đan", "Đế Nguyên Đan", "Tổ Khí Đan", "Tiên Nguyên Đan"];
-pub const GOODS: [(&str, &str); 4] = [("thao", "Thảo dược"), ("khoang", "Khoáng thạch"), ("yd", "Yêu đan"), ("tu", "Tu vi đan")];
+pub const GOODS: [(&str, &str); 5] = [("thao", "Thảo dược"), ("khoang", "Khoáng thạch"), ("yd", "Yêu đan"), ("hon", "Yêu hồn"), ("tu", "Tu vi đan")];
 pub fn good_base(k: &str, t: usize) -> f64 {
-    (match k { "thao" => [5.0, 14.0, 45.0, 140.0, 3.0, 3.0, 3.0], "khoang" => [6.0, 18.0, 60.0, 180.0, 4.0, 4.0, 4.0], "yd" => [15.0, 45.0, 150.0, 450.0, 8.0, 8.0, 8.0], _ => [50.0, 150.0, 500.0, 1600.0, 25.0, 25.0, 25.0] })[t]
+    (match k { "thao" => [5.0, 14.0, 45.0, 140.0, 3.0, 3.0, 3.0], "khoang" => [6.0, 18.0, 60.0, 180.0, 4.0, 4.0, 4.0], "yd" => [15.0, 45.0, 150.0, 450.0, 8.0, 8.0, 8.0], "hon" => [40.0, 120.0, 400.0, 1200.0, 25.0, 25.0, 25.0], _ => [50.0, 150.0, 500.0, 1600.0, 25.0, 25.0, 25.0] })[t]
 }
 pub fn good_name(k: &str, t: usize) -> String {
-    match k { "thao" => HN[t].into(), "khoang" => KN[t].into(), "yd" => format!("Yêu đan {}", rk_name(t).split(' ').next().unwrap_or("")), "tu" => TUN[t].into(),
+    match k { "thao" => HN[t].into(), "khoang" => KN[t].into(), "yd" => format!("Yêu đan {}", rk_name(t).split(' ').next().unwrap_or("")), "tu" => TUN[t].into(), "hon" => crate::hunt::HON[t].into(),
         "pha" => format!("Phá Cảnh Đan {}", TN[t]), "the" => format!("Thối Thể Đan {}", TN[t]), _ => k.into() }
 }
 /// tên một bậc giai đoạn và cảnh giới cần để mở
@@ -50,12 +50,12 @@ impl State {
     pub fn my_g(&self) -> usize { let c = self.max_cg(); if c > 42 { 3 } else if c > 33 { 2 } else if c > 18 { 1 } else { 0 } }
     pub fn has(&self, k: &str, t: usize) -> i64 { self.kho.get(k).and_then(|v| v.get(t)).copied().unwrap_or(0) }
     pub fn put(&mut self, k: &str, t: usize, n: i64) { let v = self.kho.entry(k.into()).or_insert_with(|| vec![0; 7]); if v.len() < 7 { v.resize(7, 0); } v[t] += n; }
-    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) }
+    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) * (1.0 + 0.05 * self.dl("tb") as f64) }
     /// thưởng theo giai đoạn: [giá trị, loại tiền]
     pub fn st_pay2(&self, v: f64) -> (f64, usize) { let t = self.max_tier(); if t < 4 { ((v * [1.0, 2.0, 4.0, 8.0][t]).round(), 0) } else { ((v / 60.0).round().max(1.0), GT[t]) } }
 
     // ---------- khoáng mạch ----------
-    pub fn mo_cap(&self) -> f64 { 480.0 }
+    pub fn mo_cap(&self) -> f64 { if self.tui > 0 { 1440.0 } else { 480.0 } }
     pub fn mo_slot(&self) -> usize { 3 }
     pub fn dig_p(f: &Fish) -> f64 { (0.6 + f.sv(0) / 120.0) * (1.0 + 0.15 * f.rk() as f64) * f.bd_v().map_or(1.0, |b| vf(&b["x"]).max(1.0)) * f.hm_f("d") * if crate::extras::kfh(f, "bao") { 1.2 } else { 1.0 } }
     pub fn miners(&self) -> Vec<usize> { self.mo.m.iter().filter_map(|id| self.find(id)).filter(|&i| self.fish[i].tier() >= self.mo.t).collect() }
@@ -115,7 +115,7 @@ impl State {
     // ---------- vượt ải ----------
     pub fn ai_n(&self) -> u32 { self.ai }
     pub fn gate(&self, c: u32) -> bool { (c == 18 || c == 33 || c == 42) && self.ai < c * 5 }
-    pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
+    pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; f.tk != "map" && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
     /// thưởng ải c cửa s; sweep: quét lại
     pub fn ai_win(&mut self, c: u32, s: u32, sweep: bool) -> String {
         let t = ai_t(c); let g = GT[t]; let b = s == 4;

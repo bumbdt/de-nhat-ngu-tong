@@ -13,6 +13,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static MOD_ODDS: AtomicU64 = AtomicU64::new(0);
 static MOD_MUT: AtomicU64 = AtomicU64::new(0x3FF0000000000000); // 1.0
 static MOD_ATK: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
+static MOD_HP: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
+pub fn set_hp(v: f64) { MOD_HP.store(v.to_bits(), Ordering::Relaxed); }
+pub fn mod_hp() -> f64 { f64::from_bits(MOD_HP.load(Ordering::Relaxed)) }
 pub fn set_mods(odds: f64, mutm: f64, atk: f64) { MOD_ODDS.store(odds.to_bits(), Ordering::Relaxed); MOD_MUT.store(mutm.to_bits(), Ordering::Relaxed); MOD_ATK.store(atk.to_bits(), Ordering::Relaxed); }
 pub fn mod_odds() -> f64 { f64::from_bits(MOD_ODDS.load(Ordering::Relaxed)) }
 pub fn mod_mut() -> f64 { f64::from_bits(MOD_MUT.load(Ordering::Relaxed)) }
@@ -75,7 +78,9 @@ pub struct Fish {
     #[serde(rename = "skI")] pub sk_i: String, // tuyệt kỹ kế thừa
     pub eq: BTreeMap<String, Equip>, // pháp bảo: "0" phi kiếm, "1" giáp vảy, "2" linh châu
     pub kf: String,                  // công pháp đã học
-    pub o: String,                   // trang phục đang mặc
+    pub o: String,
+    pub mp: u32, pub hq: f64, pub kq: f64, pub ah: Option<u8>, pub aht: f64, // lịch luyện
+    pub hb: u32, pub hh: String, pub ng: u8, // căn cốt, hóa hình                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -264,8 +269,8 @@ impl Fish {
     pub fn bst(&self) -> [f64; 4] {
         let p = self.pw();
         let b = self.bd();
-        let hp = (80.0 + self.sv(1) * 4.0) * p * if self.pn == "hien" { 1.1 } else { 1.0 } * if b == "lon" { 1.3 } else { 1.0 } * self.hm_f("h") * if crate::extras::kfh(self, "bat") { 1.25 } else { 1.0 };
-        let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk();
+        let hp = (80.0 + self.sv(1) * 4.0) * p * if self.pn == "hien" { 1.1 } else { 1.0 } * if b == "lon" { 1.3 } else { 1.0 } * self.hm_f("h") * if crate::extras::kfh(self, "bat") { 1.25 } else { 1.0 } * mod_hp() * (1.0 + 0.22 * self.hb as f64);
+        let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk() * (1.0 + 0.22 * self.hb as f64);
         let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
         [hp, atk, lin, spd]
@@ -315,6 +320,7 @@ impl Fish {
     }
     /// lý do chưa kết đạo lữ được (rỗng = được)
     pub fn why(&self) -> String {
+        if self.tk == "map" { return "Đang lịch luyện".into(); }
         if self.lv < 10 { return format!("Cấp {}/10", self.lv); }
         if self.bd() == "vo" { return "Vô sinh".into(); }
         if self.no_breed() { return "Bị nguyền tuyệt tự".into(); }
