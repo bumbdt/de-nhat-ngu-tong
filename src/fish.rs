@@ -61,6 +61,9 @@ pub struct Fish {
     pub bq: u8,                      // đang bế quan
     pub rb: u8,                      // đã niết bàn
     pub mo: String,                  // loài gốc trước khi dị biến hóa loài
+    pub sk: BTreeMap<String, String>, // tuyệt kỹ chọn theo ô L/R/B
+    #[serde(rename = "skI")] pub sk_i: String, // tuyệt kỹ kế thừa
+    pub eq: BTreeMap<String, Equip>, // pháp bảo: "0" phi kiếm, "1" giáp vảy, "2" linh châu
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -76,6 +79,12 @@ pub struct Fish {
     #[serde(skip)] pub ex: f32,  // vừa vui (tim)
     #[serde(skip)] pub zz: f32,  // đang ngủ
 }
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Equip { pub i: usize, pub r: usize, pub v: f64, pub p: u32 }
+impl Equip { pub fn val(&self) -> f64 { (self.v * (1.0 + 0.12 * self.p as f64)).round() } }
+pub const EQN: [&str; 3] = ["Phi kiếm", "Giáp vảy", "Linh châu"];
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
@@ -215,7 +224,8 @@ impl Fish {
         if self.mu.as_ref().map_or(true, |u| u.v == 0) { return 1.0; }
         self.mu_e("s") * if i == 2 { self.mu_e("v") } else { 1.0 } * if i == 4 { self.mu_e("f") } else { 1.0 }
     }
-    pub fn sv(&self, i: usize) -> f64 { (self.s.get(i).copied().unwrap_or(20.0) * self.mu_s(i)).round() }
+    pub fn eqv(&self, i: usize) -> f64 { self.eq.get(&i.to_string()).map_or(0.0, |e| e.val()) }
+    pub fn sv(&self, i: usize) -> f64 { (self.s.get(i).copied().unwrap_or(20.0) * self.mu_s(i)).round() + match i { 0 => self.eqv(0), 1 => self.eqv(1), 3 => self.eqv(2), _ => 0.0 } }
     pub fn bl(&self) -> usize { let bl = [0.0, 30.0, 100.0, 250.0, 500.0]; let mut n = 0; while n < 4 && self.tm as f64 >= bl[n + 1] { n += 1; } n }
     pub fn worth(&self) -> f64 {
         let bdg = self.bd_v().map_or(1.0, |v| vf(&v["g"]));
@@ -400,6 +410,7 @@ pub struct Egg {
     pub tl: u32,  // truyền thừa tu vi
     pub sinh: bool,
     pub hm: Option<Hm>,
+    #[serde(rename = "skI")] pub sk_i: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -446,6 +457,9 @@ pub fn kid(a: &Fish, b: &Fish) -> Egg {
     }
     let lv = (a.lv.min(b.lv) as f64 * (0.34 + r() * 0.08)).floor() as u32;
     if lv >= 10 { e.tl = lv; }
+    let mut c: Vec<String> = crate::battle::sk_set(a).into_iter().chain(crate::battle::sk_set(b)).filter(|k| crate::battle::sk_slot(k) != "L" && !k.is_empty()).collect();
+    c.sort(); c.dedup();
+    if !c.is_empty() && r() < 0.35 { e.sk_i = any(&c); }
     // dị tướng
     let bdt = t("BD").as_object().unwrap();
     let mut k = String::new();
@@ -485,6 +499,7 @@ pub fn hatch_fish(e: &Egg) -> Fish {
     if !e.le2.is_empty() { f.le2 = e.le2.clone(); }
     if e.tl >= 10 && e.tl > f.lv { f.lv = e.tl; f.cg = e.tl / 10; f.xp = 0.0; }
     if e.hm.is_some() { f.hm = e.hm.clone(); }
+    if !e.sk_i.is_empty() { f.sk_i = e.sk_i.clone(); }
     f.ensure();
     f.joy = 80.0; f.x = 0.5; f.y = 0.7;
     f

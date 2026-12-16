@@ -27,6 +27,11 @@ pub struct State {
     pub mup: f64,     // bảo hiểm dị biến
     pub hdp: f64,     // bảo hiểm Hỗn Độn Trì
     #[serde(rename = "tkOff")] pub tk_off: u8,
+    pub th: u32,            // tầng tháp đã vượt
+    pub team: Vec<String>,  // đội ra trận
+    pub bag: Vec<Equip>,    // kho pháp bảo
+    pub sp2: u8,            // tốc độ trận x2
+    #[serde(rename = "aSk")] pub a_sk: u8, // tự tung tuyệt kỹ
     #[serde(skip)] pub last_st: Option<BTreeMap<String, f64>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -35,7 +40,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -66,6 +71,20 @@ impl State {
     pub fn room(&self) -> bool { self.fish.len() + self.eggs.len() < self.cap }
     pub fn school(&self, k: &str) -> usize { self.fish.iter().filter(|f| f.k == k).count() }
     pub fn find(&self, id: &str) -> Option<usize> { self.fish.iter().position(|f| f.id == id) }
+    /// thưởng có hệ số theo giai đoạn (stPay, phần hạ thạch)
+    pub fn st_pay(&self, v: f64) -> f64 { (v * [1.0, 2.0, 4.0, 8.0][self.max_tier().min(3)]).round() }
+    pub fn team_fish(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| crate::battle::fit(&self.fish[i])).take(3).collect() }
+    /// trang bị đồ tốt nhất trong kho
+    pub fn equip_best(&mut self, fi: usize) {
+        for i in 0..3usize {
+            let best = (0..self.bag.len()).filter(|&j| self.bag[j].i == i).max_by(|a, b| self.bag[*a].v.partial_cmp(&self.bag[*b].v).unwrap());
+            if let Some(j) = best { if self.bag[j].v > self.fish[fi].eqv(i) {
+                let e = self.bag.remove(j);
+                if let Some(old) = self.fish[fi].eq.insert(i.to_string(), e) { self.bag.push(old); }
+            } }
+        }
+    }
+    pub fn unequip(&mut self, fi: usize) { let eq = std::mem::take(&mut self.fish[fi].eq); for (_, e) in eq { self.bag.push(e); } }
 
     /// Thêm kinh nghiệm; trả về thông báo nếu có chuyện lớn
     pub fn add_exp(f: &mut Fish, v: f64) -> Option<String> {
@@ -298,6 +317,22 @@ mod tests {
         assert!(!s.rebirth(0).is_empty()); assert_eq!(s.fish[0].rk(), 1); assert_eq!(s.fish[0].lv, 1);
         for k in 1..7 { let _ = s.dan(0, k); }
         s.st.insert("hatch".into(), 0.0); s.sect_tick(); s.st.insert("hatch".into(), 10.0); s.sect_tick(); assert!(s.lv > 1);
+    }
+    #[test]
+    fn thap_va_tuyet_ky() {
+        use crate::battle::*;
+        for k in t("SK").as_object().unwrap().keys() { let _ = sk_desc(k); let _ = sk_req(k); }
+        let mut wins = 0;
+        for n in [1u32, 5, 10, 30] {
+            let mut team = vec![];
+            for k in ["koi", "rong", "vang"] { let mut f = Fish::new(k); f.lv = 15 + n * 3; f.cg = f.lv / 10; f.hg = 80.0; team.push(f); }
+            let mut b = Battle::new(n, team);
+            let mut steps = 0;
+            while b.end == 0 && steps < 20000 { b.step(0.05, true); steps += 1; }
+            assert!(b.end > 0);
+            if b.end == 1 { wins += 1; }
+        }
+        assert!(wins >= 1);
     }
     #[test]
     fn ket_dao_lu() {
