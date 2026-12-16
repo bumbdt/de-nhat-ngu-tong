@@ -22,6 +22,12 @@ pub struct State {
     pub fk: String,   // mồi đang chọn
     pub t: f64,       // lần lưu cuối (ms)
     pub ver: u32,
+    pub lv: u32,      // tông cấp
+    pub xp: f64,
+    pub mup: f64,     // bảo hiểm dị biến
+    pub hdp: f64,     // bảo hiểm Hỗn Độn Trì
+    #[serde(rename = "tkOff")] pub tk_off: u8,
+    #[serde(skip)] pub last_st: Option<BTreeMap<String, f64>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -29,7 +35,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -84,34 +90,100 @@ impl State {
         msg
     }
 
-    pub fn break_chance(&self, i: usize) -> f64 {
-        let f = &self.fish[i];
-        ((95.0 - 2.5 * f.cg as f64).max(50.0) + if f.joy > 70.0 { 5.0 } else { 0.0 }).min(97.0)
+    /// tỉ lệ vượt thiên kiếp (%)
+    pub fn kp_p(&self, i: usize) -> f64 {
+        let f = &self.fish[i]; let c = f.cg;
+        let base = if c < 2 { vf(&t("CGP")[c as usize]) } else { 92.0 - c as f64 * 0.6 - if c == 18 || c == 33 || c == 42 { 8.0 } else { 0.0 } };
+        (base + f.bl() as f64 * 3.0 + if f.hk > 0 { 14.0 } else { 0.0 }).clamp(5.0, 99.0).round()
     }
-    pub fn breakthrough(&mut self, i: usize) -> String {
-        let cost = brk(self.fish[i].cg);
+    /// đủ điều kiện độ kiếp
+    pub fn kp_ok(&self, i: usize) -> bool {
         let f = &self.fish[i];
-        if !f.full9() { return "Chưa đầy kinh nghiệm.".into(); }
-        if f.cg >= CG_MAX { return "Phi thăng Thập Tam Châu sẽ mở ở bản cập nhật sau.".into(); }
-        if !f.ill.is_empty() { return format!("{} đang bệnh, chưa đột phá được.", f.n); }
-        if self.xu < cost { return format!("Cần {} hạ thạch để đột phá.", fmt_num(cost)); }
-        self.xu -= cost;
-        let ch = self.break_chance(i);
+        f.full9() && f.cg < CG_MAX && f.ill.is_empty() && self.xu >= brk(f.cg)
+    }
+    /// kết quả thiên kiếp
+    pub fn break_up(&mut self, i: usize, ok: bool) -> String {
+        let c = self.fish[i].cg; let cost = brk(c);
+        if ok && self.xu < cost { return String::new(); }
         let f = &mut self.fish[i];
-        if r() * 100.0 < ch {
-            f.cg += 1; f.lv += 1; f.xp = 0.0; f.joy = (f.joy + 20.0).min(100.0); f.ex = 3.0;
-            format!("Đột phá thành công! {} bước vào {}.", f.n, cg_name(f.cg))
+        f.hk = 0;
+        if ok {
+            self.xu -= cost;
+            f.cg = c + 1; f.lv = f.cg * 10; f.xp = 0.0; f.ex = 6.0;
+            for v in f.s.iter_mut() { *v += 2.0; }
+            let n = f.n.clone();
+            self.st_add("tu", 1.0);
+            format!("{} vượt qua thiên kiếp, đạt {}!", n, cg_name(c + 1))
         } else {
-            f.xp *= 0.7; f.ill = "ma".into(); f.ill_t = now_ms();
-            format!("Đột phá thất bại, {} tẩu hỏa nhập ma.", f.n)
+            f.xp *= 0.7; f.joy = (f.joy - 15.0).max(0.0);
+            format!("{} không chịu nổi thiên kiếp, hao 30% kinh nghiệm, tu tiếp rồi thử lại.", f.n)
         }
     }
-
+    /// tông cấp: kinh nghiệm từ các việc đã làm
+    pub fn sect_need(&self) -> f64 { 40.0 + self.lv as f64 * 35.0 }
+    pub fn sect_tick(&mut self) -> Option<String> {
+        let xpk = t("XPK").as_object().unwrap();
+        if let Some(last) = &self.last_st {
+            for (k, v) in xpk { let d = self.st.get(k).copied().unwrap_or(0.0) - last.get(k).copied().unwrap_or(0.0); if d > 0.0 { self.xp += d * vf(v); } }
+        }
+        self.last_st = Some(self.st.clone());
+        let mut msg = None;
+        while self.xp >= self.sect_need() {
+            self.xp -= self.sect_need(); self.lv += 1;
+            let x = (self.lv as f64 * 25.0 * [1.0, 2.0, 4.0, 8.0][self.max_tier().min(3)]).round();
+            self.xu += x; self.ngoc += 2.0;
+            let nw: Vec<&str> = sp_keys().into_iter().filter(|k| sp(k)["src"].is_null() && vi(&sp(k)["lv"]) == self.lv as i64).map(sp_name).collect();
+            msg = Some(format!("Tông môn lên cấp {}, thưởng {} hạ thạch và 2 ngọc.{}", self.lv, fmt_num(x), if nw.is_empty() { String::new() } else { format!(" Mở bán {}.", nw.join(", ")) }));
+        }
+        msg
+    }
+    /// uống đan dược (ngọc)
+    pub fn dan(&mut self, i: usize, k: usize) -> String {
+        let d = &t("DAN")[k]; let c = vf(&d[3]);
+        if self.ngoc < c { return format!("Cần {} ngọc.", c); }
+        self.ngoc -= c;
+        let f = &mut self.fish[i];
+        let mut m = format!("{} uống {}.", f.n, vs(&d[0]));
+        match k {
+            1 => { let v = f.need() - f.xp + 0.01; State::add_exp(f, v); }
+            2 => for v in f.s.iter_mut() { *v += 3.0; },
+            3 => { let l: Vec<&str> = PN_KEYS.iter().copied().filter(|x| *x != f.pn).collect(); f.pn = any(&l).into(); m += &format!(" Tính cách mới: {}.", vs(&t("PN")[&f.pn][0])); }
+            4 => { let l: Vec<&str> = LE_KEYS.iter().copied().filter(|x| *x != f.le).collect(); f.le = any(&l).into(); m += &format!(" Linh căn mới: {}.", vs(&t("LE")[&f.le][0])); }
+            5 => f.hk = 1,
+            6 => { if f.bd() == "yeu" { f.s = f.s.iter().map(|v| (v / 0.7).round()).collect(); } if let Some(g) = f.g.as_mut() { g.bd.clear(); } }
+            _ => {}
+        }
+        m
+    }
+    /// niết bàn trùng sinh: lên một phẩm, tu lại từ cấp 1
+    pub fn rebirth(&mut self, i: usize) -> String {
+        let f = &self.fish[i]; let c = 10.0 + 10.0 * f.rk() as f64;
+        if f.cg <= 4 || f.rk() >= 6 || self.ngoc < c { return String::new(); }
+        self.ngoc -= c;
+        let f = &mut self.fish[i];
+        let n = f.rk() + 1;
+        let s = sp(&f.k);
+        let mut g = f.g.clone().unwrap_or(Gene { r: 0, hu: { let h = &t("HUE")[&f.k]; [vf(&h[0]), vf(&h[1])] }, h: vf(&s["h"]), t: vf(&s["t"]), d: vf(&s["d"]), p: vs(&s["p"]).into(), z: 1.0, nm: String::new(), x: String::new(), bd: String::new() });
+        g.r = n; g.nm = vs(&t("VAR")[n][macroquad::rand::gen_range(0, 4)]).into(); g.z = ((g.z + 0.07) * 100.0).round() / 100.0;
+        f.g = Some(g); f.cg = 0; f.lv = 1; f.xp = 0.0; f.rb = 1; f.bq = 0;
+        for v in f.s.iter_mut() { *v += 10.0; }
+        let msg = format!("{} niết bàn trùng sinh, thành {}!", f.n, rk_name(n));
+        let key = format!("{}{}", f.k, n);
+        self.alb.insert(key, 1);
+        msg
+    }
+    pub fn dragon(&mut self, i: usize) -> String {
+        let f = &self.fish[i];
+        if f.hl > 0 || f.cg <= 8 || f.rk() <= 3 || self.ngoc < 50.0 { return String::new(); }
+        self.ngoc -= 50.0;
+        let f = &mut self.fish[i]; f.hl = 1;
+        format!("{} vượt Long Môn, hóa thành rồng!", f.n)
+    }
     pub fn use_med(&mut self, i: usize, n: usize) -> String {
         let name = vs(&t("MED")[n][0]).to_string();
         if self.med.get(n).copied().unwrap_or(0) == 0 { return format!("Bạn chưa có {}.", name); }
         let ft = self.fish[i].tier();
-        if n < ft { return format!("{} quá yếu, không có tác dụng với {}.", name, self.fish[i].n); }
+        if (n == 0 && self.fish[i].lv >= 10) || (n > 0 && n < ft) { return format!("{} quá yếu, không có tác dụng với {}.", name, self.fish[i].n); }
         self.med[n] -= 1;
         let targets: Vec<usize> = if n > 2 { (0..self.fish.len()).filter(|&j| self.fish[j].tier() <= n).collect() } else { vec![i] };
         for j in targets {
@@ -208,13 +280,24 @@ mod tests {
         assert_eq!(f.lv, 19);
         assert!(f.full9());
         s.xu = 1e9;
-        let mut ok = false;
-        for _ in 0..50 { s.fish[0].ill.clear(); let m = s.breakthrough(0); if m.contains("thành công") { ok = true; break; } }
-        assert!(ok);
+        assert!(s.kp_ok(0));
+        let m = s.break_up(0, true);
+        assert!(m.contains("vượt qua"), "{}", m);
         assert_eq!(s.fish[0].cg, 2);
         let j = serde_json::to_string(&s).unwrap();
         let t: State = serde_json::from_str(&j).unwrap();
         assert_eq!(t.fish[0].cg, 2);
+    }
+    #[test]
+    fn di_bien_va_huyet_mach() {
+        let mut f = Fish::new("koi");
+        for k in t("MU").as_object().unwrap().keys() { let mut g = f.clone(); mu_apply(&mut g, k); assert!(g.mu.is_some()); let _ = g.cp(); let _ = mu_desc(k); }
+        let mut hdp = 0.0; for _ in 0..30 { let k = hd_roll(1, &mut hdp); assert!(hx(&k).is_some()); }
+        f.hm = Some(Hm { k: "long".into(), l: 10 }); assert!(f.hm_f("x") > 1.5);
+        let mut s = State::default(); s.ngoc = 1000.0; s.fish[0].cg = 5; s.fish[0].lv = 55;
+        assert!(!s.rebirth(0).is_empty()); assert_eq!(s.fish[0].rk(), 1); assert_eq!(s.fish[0].lv, 1);
+        for k in 1..7 { let _ = s.dan(0, k); }
+        s.st.insert("hatch".into(), 0.0); s.sect_tick(); s.st.insert("hatch".into(), 10.0); s.sect_tick(); assert!(s.lv > 1);
     }
     #[test]
     fn ket_dao_lu() {

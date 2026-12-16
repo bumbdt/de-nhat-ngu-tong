@@ -54,6 +54,13 @@ pub struct Fish {
     pub cd: f64,                     // hết nghỉ kết đạo lữ (ms)
     pub cdn: BTreeMap<String, f64>,  // hồi chiêu hoạt động chơi (ms)
     pub tk: String,                  // hồ đang ở
+    pub hm: Option<Hm>,              // huyết mạch
+    pub mu: Option<Mu>,              // dị biến
+    pub hk: u8,                      // đã uống Hộ Kiếp Đan
+    pub hl: u8,                      // đã hóa rồng
+    pub bq: u8,                      // đang bế quan
+    pub rb: u8,                      // đã niết bàn
+    pub mo: String,                  // loài gốc trước khi dị biến hóa loài
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -69,6 +76,77 @@ pub struct Fish {
     #[serde(skip)] pub ex: f32,  // vừa vui (tim)
     #[serde(skip)] pub zz: f32,  // đang ngủ
 }
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Hm { pub k: String, pub l: u32 }
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Mu {
+    pub k: String,
+    pub v: u8,
+    #[serde(skip_serializing_if = "String::is_empty")] pub b: String,   // thiên phú
+    #[serde(skip_serializing_if = "String::is_empty")] pub c: String,   // nguyền rủa ("seal" = phong ấn)
+    #[serde(rename = "L")] pub big_l: u32,                               // số tầng phong ấn
+    pub n: u32,                                                          // tầng còn lại
+    pub g: u8,                                                           // đã giải nguyền
+}
+
+// ---- huyết mạch ----
+pub fn hx(k: &str) -> Option<&'static Value> { let v = &t("HX")[k]; if v.is_null() { None } else { Some(v) } }
+pub fn hx_tier(k: &str) -> usize { hx(k).map_or(0, |h| vi(&h[1]) as usize) }
+pub fn hx_inh(k: &str) -> f64 { hx(k).map_or(0.0, |h| h[6].as_f64().unwrap_or(0.2)) }
+pub fn hx_rand(tier: usize) -> String {
+    let l: Vec<String> = t("HX").as_object().unwrap().iter().filter(|(_, v)| vi(&v[1]) as usize == tier).map(|(k, _)| k.clone()).collect();
+    any(&l)
+}
+pub fn hm_cost(l: u32) -> f64 { 6.0 + l as f64 * 4.0 }
+pub fn hx_desc(k: &str, l: u32) -> String {
+    let Some(h) = hx(k) else { return String::new() };
+    let en = t("EN");
+    let mut o: Vec<String> = h[4].as_object().map(|m| m.iter().map(|(e, v)| format!("{} +{}%", vs(&en[e]), (vf(v) * l as f64 * 100.0).round())).collect()).unwrap_or_default();
+    if let Some(kf) = h[5].as_str() { if !kf.is_empty() { o.push(format!("bẩm sinh {}", vs(&t("KF")[kf][0]))); } }
+    o.push(format!("{} truyền cho cá con, {}%", if vi(&h[2]) == 2 { "rất dễ" } else { "có thể" }, (hx_inh(k) * 100.0).round()));
+    cap1(&o.join(", "))
+}
+pub fn cap1(s: &str) -> String { let mut c = s.chars(); match c.next() { Some(f) => f.to_uppercase().collect::<String>() + c.as_str(), None => String::new() } }
+
+// ---- dị biến ----
+pub fn mu_def(k: &str) -> Option<&'static Value> { let v = &t("MU")[k]; if v.is_null() { None } else { Some(v) } }
+pub fn mu_tier(k: &str) -> usize { mu_def(k).map_or(0, |m| vi(&m[1]) as usize) }
+fn ptxt(v: f64) -> String { if v < 1.0 { format!("-{}%", ((1.0 - v) * 100.0).round()) } else if v >= 1.995 { format!("x{}", (v * 10.0).round() / 10.0).replace('.', ",") } else { format!("+{}%", ((v - 1.0) * 100.0).round()) } }
+pub fn eff_txt(e: &[(String, f64)]) -> String {
+    let enx = t("ENX");
+    e.iter().map(|(q, v)| if q == "nb" { "không thể kết đạo lữ".to_string() } else { format!("{} {}", vs(&enx[q]), ptxt(*v)) }).collect::<Vec<_>>().join(", ")
+}
+pub fn mu_base(k: &str, old: bool) -> Vec<(String, f64)> {
+    let Some(m) = mu_def(k) else { return vec![] };
+    let t_ = vi(&m[1]) as usize; let c = vs(&m[4]);
+    let p = vf(&t("MPW")[t_]);
+    let ms: Vec<char> = c.chars().filter(|q| "ahlxd".contains(*q)).collect();
+    let w = if ms.len() < 2 { 1.0 } else if ms.len() < 3 { 0.75 } else { 0.6 };
+    let mut e: Vec<(String, f64)> = ms.iter().map(|q| (q.to_string(), 1.0 + p * w * if *q == 'd' { 1.5 } else { 1.0 })).collect();
+    if !old {
+        if c.contains('s') { e.push(("s".into(), 1.0 + p * 0.5)); }
+        if c.contains('v') { e.push(("v".into(), 1.0 + p)); }
+        if c.contains('f') { e.push(("f".into(), 1.0 + p)); }
+    }
+    e
+}
+pub fn mu_desc(k: &str) -> String {
+    let Some(m) = mu_def(k) else { return String::new() };
+    let t_ = vi(&m[1]) as usize; let c = vs(&m[4]); let kf = vs(&m[5]);
+    let mut l = vec![eff_txt(&mu_base(k, false))];
+    if c.contains('S') { l.push("hóa thành giống dị chủng".into()); }
+    if c.contains('B') { l.push(format!("sinh ra có {} cấp {}", vs(&t("HXT")[(t_ >> 1).min(4)][0]).to_lowercase(), (1 + t_).min(20))); }
+    if !kf.is_empty() { l.push(format!("bẩm sinh {}", vs(&t("KF")[kf][0]))); }
+    format!("{}. {}", vs(&m[3]), cap1(&l.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ")))
+}
+pub fn seal_n(t_: usize) -> &'static str { if t_ < 5 { "Thiên Phong Ấn" } else if t_ < 8 { "Thiên Đạo Phong Ấn" } else { "Hỗn Độn Phong Ấn" } }
+pub fn cub(t_: usize) -> usize { if t_ < 4 { 0 } else if t_ < 7 { 1 } else { 2 } }
+pub fn seal_x(u: &Mu, t_: usize) -> f64 { (15.0 * (u.big_l - u.n + 1) as f64 * (1.0 + t_ as f64 / 2.0)).round() }
+pub fn cu_x(t_: usize) -> f64 { 20.0 * (t_ + 1) as f64 * (cub(t_) + 1) as f64 }
 
 pub fn new_id() -> String {
     const C: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
@@ -109,13 +187,35 @@ impl Fish {
     pub fn bd_v(&self) -> Option<&'static Value> { let b = self.bd(); if b.is_empty() { None } else { Some(&t("BD")[b]) } }
     pub fn bd_bad(&self) -> bool { self.bd_v().map_or(false, |v| !v["bad"].is_null()) }
     pub fn full_name(&self) -> String { format!("{}{}", sp_name(&self.k), self.g.as_ref().map_or(String::new(), |g| format!(" {}", g.nm))) }
-    pub fn stage(&self) -> usize { if self.lv >= 10 { 2 } else if self.lv >= 5 { 1 } else { 0 } }
+    pub fn stage(&self) -> usize { if self.rb > 0 || self.lv >= 10 { 2 } else if self.lv >= 5 { 1 } else { 0 } }
     pub fn tier(&self) -> usize { let mut t = 0; while t < 6 && self.lv >= TL5[t + 1] { t += 1; } t }
     pub fn cap_l(&self) -> u32 { if self.cg > 0 { (self.cg * 10 + 9).min(459) } else { 10 } }
     pub fn need(&self) -> f64 { need_x(self.lv) }
     pub fn full9(&self) -> bool { self.cg > 0 && self.lv == self.cg * 10 + 9 && self.xp >= self.need() }
     pub fn size(&self) -> f32 { (vf(&sp(&self.k)["s"]) as f32) * [0.6, 0.82, 1.1][self.stage()] * self.g.as_ref().map_or(1.0, |g| g.z as f32) }
-    pub fn sv(&self, i: usize) -> f64 { self.s.get(i).copied().unwrap_or(20.0).round() }
+    /// hệ số dị biến (muE): khóa a, h, l, x, d, s, v, f, nb
+    pub fn mu_e(&self, q: &str) -> f64 {
+        let Some(u) = &self.mu else { return 1.0 };
+        if mu_def(&u.k).is_none() { return 1.0; }
+        let sp = if u.c == "seal" && u.big_l > 0 { 0.15 + 0.85 * (u.big_l - u.n) as f64 / u.big_l as f64 } else { 1.0 };
+        let mut m = 1.0;
+        for (k, v) in mu_base(&u.k, u.v == 0) { if k == q { m *= if v > 1.0 { 1.0 + (v - 1.0) * sp } else { v }; } }
+        if let Some(b) = t("TPB")[&u.b].as_array() { if let Some(v) = b[2][q].as_f64() { m *= v; } }
+        if let Some(c) = t("NGR")[&u.c].as_array() { if let Some(v) = c[3][q].as_f64() { m *= v; } }
+        m
+    }
+    pub fn no_breed(&self) -> bool { self.mu.as_ref().map_or(false, |u| t("NGR")[&u.c].as_array().map_or(false, |c| !c[3]["nb"].is_null())) }
+    /// hệ số huyết mạch theo thần thú: long=x, ho=a, vu=h, tuoc=l, lan=d
+    pub fn hm_f(&self, q: &str) -> f64 {
+        let mut m = 1.0;
+        if let Some(h) = &self.hm { if let Some(d) = hx(&h.k) { if let Some(v) = d[4][q].as_f64() { m *= 1.0 + v * h.l as f64; } } }
+        m * self.mu_e(q)
+    }
+    pub fn mu_s(&self, i: usize) -> f64 {
+        if self.mu.as_ref().map_or(true, |u| u.v == 0) { return 1.0; }
+        self.mu_e("s") * if i == 2 { self.mu_e("v") } else { 1.0 } * if i == 4 { self.mu_e("f") } else { 1.0 }
+    }
+    pub fn sv(&self, i: usize) -> f64 { (self.s.get(i).copied().unwrap_or(20.0) * self.mu_s(i)).round() }
     pub fn bl(&self) -> usize { let bl = [0.0, 30.0, 100.0, 250.0, 500.0]; let mut n = 0; while n < 4 && self.tm as f64 >= bl[n + 1] { n += 1; } n }
     pub fn worth(&self) -> f64 {
         let bdg = self.bd_v().map_or(1.0, |v| vf(&v["g"]));
@@ -124,7 +224,7 @@ impl Fish {
     /// tên cảnh giới chi tiết (kyOf)
     pub fn realm(&self) -> String {
         let c = self.cg; let q = self.lv % 10;
-        if c == 0 { return cg_name(0).into(); }
+        if c == 0 { return if self.rb > 0 { format!("Trùng sinh, cấp {}", self.lv) } else { cg_name(0).into() }; }
         let n12 = 1 + q * 11 / 9;
         if c == 32 { return format!("Thượng Thần {} Đồ Đằng", n12); }
         if c == 33 { return format!("{} {} Thiên Mệnh", if self.pn == "hung" { "Ma Thần" } else if self.pn == "minh" || self.pn == "hien" { "Tiên Vương" } else { "Đại Đế" }, n12); }
@@ -137,14 +237,14 @@ impl Fish {
     }
     // ---- chiến lực (bst, cp) ----
     pub fn pw(&self) -> f64 {
-        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()]
+        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()] * if self.hl > 0 { 1.5 } else { 1.0 }
     }
     pub fn bst(&self) -> [f64; 4] {
         let p = self.pw();
         let b = self.bd();
-        let hp = (80.0 + self.sv(1) * 4.0) * p * if self.pn == "hien" { 1.1 } else { 1.0 } * if b == "lon" { 1.3 } else { 1.0 };
-        let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 };
-        let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 };
+        let hp = (80.0 + self.sv(1) * 4.0) * p * if self.pn == "hien" { 1.1 } else { 1.0 } * if b == "lon" { 1.3 } else { 1.0 } * self.hm_f("h");
+        let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a");
+        let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
         [hp, atk, lin, spd]
     }
@@ -155,7 +255,7 @@ impl Fish {
         0.45 * if school > 2 { 1.15 } else { 1.0 } * if self.joy > 70.0 { 1.25 } else { 1.0 } * (1.0 + 0.02 * decor as f64)
             * self.lv as f64 * (1.0 + self.sv(5) / 300.0) * if self.pn == "minh" { 1.3 } else { 1.0 }
             * if self.tk == "con" { 1.5 } else { 1.0 } * if self.bd() == "song" { 1.2 } else { 1.0 }
-            * if self.hg < 25.0 { 0.6 } else { 1.0 }
+            * if self.hg < 25.0 { 0.6 } else { 1.0 } * self.hm_f("x") * if self.bq > 0 { 3.0 } else { 1.0 }
     }
     /// đồ ăn quá cấp: không ăn; kém 2 bậc trở lên: chỉ ăn khi quá đói
     pub fn can_eat(&self, k: &str) -> bool {
@@ -195,6 +295,7 @@ impl Fish {
     pub fn why(&self) -> String {
         if self.lv < 10 { return format!("Cấp {}/10", self.lv); }
         if self.bd() == "vo" { return "Vô sinh".into(); }
+        if self.no_breed() { return "Bị nguyền tuyệt tự".into(); }
         if !self.ill.is_empty() { return "Đang bệnh".into(); }
         if self.hg < 25.0 { return "Đang đói".into(); }
         if self.cd > now_ms() { return format!("Nghỉ {} giây", ((self.cd - now_ms()) / 1000.0).ceil()); }
@@ -298,6 +399,7 @@ pub struct Egg {
     pub p: String,
     pub tl: u32,  // truyền thừa tu vi
     pub sinh: bool,
+    pub hm: Option<Hm>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -332,6 +434,10 @@ pub fn kid(a: &Fish, b: &Fish) -> Egg {
     let mut e = breed_genes(a, b);
     let bad = kin(a, b);
     e.pa = vec![a.id.clone(), b.id.clone()];
+    // huyết mạch: con thừa hưởng từ cha mẹ có huyết mạch cao hơn trước
+    let mut ps: Vec<&Fish> = [a, b].into_iter().filter(|x| x.hm.as_ref().map_or(false, |h| hx(&h.k).is_some())).collect();
+    ps.sort_by_key(|x| std::cmp::Reverse(hx_tier(&x.hm.as_ref().unwrap().k)));
+    for p in ps { let h = p.hm.as_ref().unwrap(); if r() < hx_inh(&h.k) { let d = hx(&h.k).unwrap(); e.hm = Some(Hm { k: h.k.clone(), l: ((h.l as f64 * if vi(&d[2]) == 2 { 0.6 } else { 0.3 }).floor() as u32).max(1) }); break; } }
     // ngũ hành
     match le_rel(a, b) {
         "sinh" => { e.le = if vs(&t("SINH")[&a.le]) == b.le { b.le.clone() } else { a.le.clone() }; e.sinh = true; }
@@ -359,6 +465,7 @@ pub fn kid(a: &Fish, b: &Fish) -> Egg {
         "ti" => g.z = (g.z * 0.55 * 100.0).round() / 100.0,
         "tai" => e.s = e.s.iter().map(|v| (v * 1.25).round()).collect(),
         "yeu" => e.s = e.s.iter().map(|v| (v * 0.7).round()).collect(),
+        "huyet" => { let tt = { let p = &t("HDO")[1]; let w: Vec<f64> = (0..5).map(|i| vf(&p[i])).collect(); let mut q = r() * w.iter().sum::<f64>(); let mut i = 0; while i < 4 { q -= w[i]; if q < 0.0 { break; } i += 1; } i }; e.hm = Some(Hm { k: hx_rand(tt), l: 3 }); }
         "chung" => {
             let keys: Vec<&str> = sp_keys().into_iter().filter(|x| *x != a.k && *x != b.k && vs(&sp(x)["src"]) != "sk" && vs(&sp(x)["src"]) != "mu").collect();
             e.k = any(&keys).to_string();
@@ -377,7 +484,64 @@ pub fn hatch_fish(e: &Egg) -> Fish {
     if e.s.len() == 6 { f.s = e.s.clone(); f.pn = e.pn.clone(); f.le = e.le.clone(); f.pa = e.pa.clone(); } else { f.s.clear(); }
     if !e.le2.is_empty() { f.le2 = e.le2.clone(); }
     if e.tl >= 10 && e.tl > f.lv { f.lv = e.tl; f.cg = e.tl / 10; f.xp = 0.0; }
+    if e.hm.is_some() { f.hm = e.hm.clone(); }
     f.ensure();
     f.joy = 80.0; f.x = 0.5; f.y = 0.7;
     f
+}
+
+/// tỉ lệ dị biến khi nở (%), tổng các bậc
+pub fn mu_pt(mup: f64) -> f64 { t("MUP").as_array().map_or(0.0, |a| a.iter().map(vf).sum::<f64>()) * (1.0 + 0.03 * mup.min(100.0)) }
+
+/// tung dị biến cho cá vừa nở; trả về bậc (-1 nếu không)
+pub fn mu_roll(f: &mut Fish, e: &Egg, parents_mu: usize, mup: &mut f64) -> i32 {
+    let m = (1.0 + 0.03 * mup.min(100.0)) * (1.0 + 0.3 * parents_mu as f64) * if e.sinh { 1.5 } else { 1.0 };
+    let mut q = r() * 100.0; let mut tt: i32 = -1;
+    for i in (0..10).rev() { let p = vf(&t("MUP")[i]) * m; if q < p { tt = i as i32; break; } q -= p; }
+    if tt < 0 { *mup += 1.0; return -1; }
+    *mup = 0.0;
+    let l: Vec<String> = t("MU").as_object().unwrap().iter().filter(|(_, v)| vi(&v[1]) == tt as i64).map(|(k, _)| k.clone()).collect();
+    mu_apply(f, &any(&l));
+    tt
+}
+pub fn mu_apply(f: &mut Fish, k: &str) {
+    let Some(u) = mu_def(k) else { return };
+    let t_ = vi(&u[1]) as usize; let c = vs(&u[4]).to_string();
+    let mut mu = Mu { k: k.into(), v: 2, ..Default::default() };
+    // thiên phú hoặc nguyền rủa
+    if r() < [0.2, 0.2, 0.22, 0.25, 0.28, 0.32, 0.36, 0.4, 0.45, 0.5][t_] {
+        if t_ >= 3 && r() < 0.45 + 0.04 * t_ as f64 { mu.c = "seal".into(); mu.big_l = t_ as u32; mu.n = t_ as u32; }
+        else { let l: Vec<String> = t("NGR").as_object().unwrap().iter().filter(|(_, v)| vi(&v[1]) as usize == cub(t_)).map(|(k, _)| k.clone()).collect(); mu.c = any(&l); }
+    } else {
+        let mut s = if t_ <= 3 { 0 } else if t_ <= 6 { 1 } else { 2 };
+        if s > 0 && r() < 0.2 { s -= 1; }
+        let l: Vec<String> = t("TPB").as_object().unwrap().iter().filter(|(_, v)| vi(&v[1]) == s).map(|(k, _)| k.clone()).collect();
+        mu.b = any(&l);
+    }
+    f.mu = Some(mu);
+    if c.contains('S') {
+        let mt = vi(&t("MSP")[t_]);
+        let l: Vec<&str> = sp_keys().into_iter().filter(|x| vs(&sp(x)["src"]) == "mu" && vi(&sp(x)["mt"]) == mt && *x != f.k).collect();
+        if !l.is_empty() {
+            let o = f.k.clone(); let n = any(&l).to_string(); let p = sp(&n);
+            f.mo = o.clone(); f.k = n.clone();
+            if let Some(g) = f.g.as_mut() { g.h = vf(&p["h"]); g.t = vf(&p["t"]); g.d = vf(&p["d"]); g.p = vs(&p["p"]).into(); let h = &t("HUE")[&n]; g.hu = [vf(&h[0]), vf(&h[1])]; }
+            if f.n == sp_name(&o) { f.n = sp_name(&n).into(); }
+        }
+    }
+    if c.contains('B') {
+        let q = (t_ >> 1).min(4); let l = (1 + t_ as u32).min(20);
+        if f.hm.as_ref().map_or(true, |h| hx(&h.k).is_none() || hx_tier(&h.k) <= q) { let old = f.hm.as_ref().map_or(0, |h| h.l); f.hm = Some(Hm { k: hx_rand(q), l: l.max(old) }); }
+    }
+}
+/// rút huyết mạch ở Hỗn Độn Trì (q: 0 thường, 1 thượng phẩm), có bảo hiểm sau 10 lần
+pub fn hd_roll(q: usize, hdp: &mut f64) -> String {
+    let g2 = if q > 0 { 3 } else { 2 };
+    *hdp += 1.0;
+    let p = &t("HDO")[q]; let w: Vec<f64> = (0..5).map(|i| vf(&p[i])).collect();
+    let mut x = r() * w.iter().sum::<f64>(); let mut tt = 0;
+    while tt < 4 { x -= w[tt]; if x < 0.0 { break; } tt += 1; }
+    if *hdp >= 10.0 { tt = tt.max(g2); }
+    if tt >= g2 { *hdp = 0.0; }
+    hx_rand(tt)
 }
