@@ -8,6 +8,8 @@ mod deba;
 mod ponds;
 #[path = "final.rs"] mod final_;
 mod more;
+mod sound;
+use sound::sfx;
 use more::*;
 mod draw;
 mod fish;
@@ -81,6 +83,7 @@ fn button(g: &Gfx, inp: &Input, x: f32, y: f32, w: f32, h: f32, label: &str, on:
     }
     let hit = on && inp.click.map_or(false, |c| c.x >= x && c.x <= x + w && c.y >= y && c.y <= y + h);
     if on { note_btn(x, y, w, h, label, hit); }
+    if hit { sfx("tap"); }
     hit
 }
 fn clicked(inp: &Input, x: f32, y: f32, w: f32, h: f32) -> bool { let hit = inp.click.map_or(false, |c| c.x >= x && c.x <= x + w && c.y >= y && c.y <= y + h); note_btn(x, y, w, h, "(thẻ)", hit); hit }
@@ -159,7 +162,7 @@ struct Kp { id: String, n: u32, i: u32, t: f32, ok: bool, fl: f32, w: bool, a: f
 
 impl App {
     fn tank(&self) -> Rect { Rect::new(0.0, 56.0, self.g.lw, self.g.lh - 56.0 - 124.0) }
-    fn say(&mut self, s: impl Into<String>) { self.toast = (s.into(), 3.2); }
+    fn say(&mut self, s: impl Into<String>) { let s = s.into(); if s.contains("lên cấp") || s.contains("Tông môn lên") { sfx("lv"); } self.toast = (s, 3.2); }
     fn fish_pos(&self, f: &Fish) -> Vec2 { let r = self.tank(); vec2(r.x + f.x * r.w, r.y + f.y * r.h) }
     fn scale(&self) -> f32 { 1.25 * (self.g.lw.min(self.tank().h * 0.95) / 420.0).clamp(0.85, 1.4) }
     fn fsize(&self, f: &Fish) -> f32 { f.size() * self.scale() * match f.tk.as_str() { "lon" => 0.74, "con" => 1.2, _ => 1.0 } }
@@ -421,6 +424,7 @@ impl App {
         if self.coins.iter().any(|k| vec2(k.x, k.y).distance(c) < 30.0) {
             let mut got = 0.0; let mut n = 0.0;
             self.coins.retain(|k| { if vec2(k.x, k.y).distance(c) < 40.0 { got += k.v; n += 1.0; false } else { true } });
+            if n > 0.0 { sfx("coin"); }
             self.st.xu += got; self.st.st_add("coin", n);
             self.pops.push(Pop { x: c.x, y: c.y - 12.0, s: format!("+{}", fmt_num(got)), c: hex("#a8f0d0"), t: 1.0 });
             return;
@@ -458,6 +462,7 @@ impl App {
         if fo_tier(&k).is_some() && !self.st.fish.iter().any(|f| f.can_eat(&k)) { return self.say(format!("Cá ở đây chưa ăn được {}, hãy chọn mồi đúng giai đoạn.", vs(&fo(&k)["n"]).to_lowercase())); }
         self.st.add_l(-c0, g0);
         self.food.push(Pellet { x: c.x.clamp(16.0, tank.w - 16.0), y: c.y.max(tank.y + 8.0), k, t: 0.0, floor: false });
+        sfx("drop");
     }
 
     fn kiep(&mut self, i: usize) {
@@ -474,11 +479,11 @@ impl App {
         k.t -= dt;
         if k.t > 0.0 { return None; }
         if k.i < k.n {
-            k.i += 1; k.t = 0.55; k.fl = 1.0;
+            k.i += 1; k.t = 0.55; k.fl = 1.0; sfx("thunder");
             let x0 = (r() as f32 - 0.5) * 120.0;
             k.bolt = (0..10).map(|j| if j == 9 { 0.0 } else { x0 * (1.0 - j as f32 / 9.0) + (r() as f32 - 0.5) * 44.0 }).collect();
             None
-        } else if !k.w { k.w = true; k.t = 0.8; None }
+        } else if !k.w { k.w = true; k.t = 0.8; sfx(if k.ok { "lv" } else { "lose" }); None }
         else {
             let ok = k.ok; self.kp = None; self.kp_wait = 2.5;
             let m = self.st.break_up(i, ok);
@@ -523,6 +528,7 @@ impl App {
         let mt = mu_roll(&mut f, &e, pm, &mut mup);
         self.st.mup = mup;
         let n = f.rk();
+        sfx(if n >= 3 || f.mu.is_some() { "rare" } else { "magic" });
         let id = format!("{}{}", f.k, n);
         let nw = !self.st.alb.contains_key(&id);
         if nw { self.st.alb.insert(id, 1); self.st.xu += gift(n); }
@@ -1346,7 +1352,7 @@ impl App {
             ("Tu luyện và chiến đấu", vec![("Lịch luyện", Panel::Hunt), ("Vượt ải", Panel::Pass), ("Thí Luyện Tháp", Panel::Tower), ("Cảnh giới", Panel::Realms), ("Động phủ", Panel::DongPhu), ("Nghiên cứu", Panel::Ng), ("Bảng chiến lực", Panel::Rank)]),
             ("Đế Bá nghiệp", vec![("Đế Bá", Panel::DeBa), ("Thủy quân", Panel::Army(0)), ("Chinh phạt", Panel::Worlds), ("Kỳ ngộ", Panel::Tde)]),
             ("Sưu tầm", vec![("Phi Thăng Bảng", Panel::Ptb), ("Đồ giám", Panel::Dex), ("Trợ thủ", Panel::Ban), ("Nền bể", Panel::Nen)]),
-            ("Khác", vec![("Sao lưu, mã quà", Panel::Luu), ("Hướng dẫn", Panel::Help)]),
+            ("Khác", vec![("Sao lưu, mã quà", Panel::Luu), ("Hướng dẫn", Panel::Help), ("Âm thanh", Panel::Act)]),
         ]
     }
     /// trạng thái nhỏ dưới tên ô (có quà, đã đầy…)
@@ -1356,6 +1362,7 @@ impl App {
             "Đào khoáng" => { let (v, _) = self.st.mo_now(); if v >= RT[self.st.mo.t] * 60.0 { "Có khoáng để thu".into() } else { String::new() } }
             "Dược viên" => { let n = self.st.vuon.iter().filter(|p| p.t.is_some() && p.e <= now_ms()).count(); if n > 0 { format!("{} ô chín", n) } else { String::new() } }
             "Thám hiểm" => { let n = self.st.fish.iter().filter(|f| f.tk == "xa" && f.back <= now_ms()).count(); if n > 0 { format!("{} con đã về", n) } else { String::new() } }
+            "Âm thanh" => if self.st.mute > 0 { "Đang tắt".into() } else { "Đang bật".into() },
             "Lịch luyện" => { let n = self.st.hunters(); if n > 0 { format!("{} con đang đánh", n) } else { String::new() } }
             "Sự kiện" => { let l = self.st.evd.n; if self.st.evd.d != crate::extras::today() || l < 5 { "Còn lượt vớt".into() } else { String::new() } }
             _ => String::new(),
@@ -1374,8 +1381,8 @@ impl App {
                 self.g.text(n, bx + 12.0, by + 22.0, 14.5, if lock.is_some() { DIM } else { INK });
                 let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
                 if !sub.is_empty() { self.g.text(&sub, bx + 12.0, by + 41.0, 11.0, if lock.is_some() { DIM } else { hex("#8fe0ac") }); }
-                if lock.is_none() && !bd.is_empty() { self.g.circ(bx + cw - 12.0, by + 12.0, 5.0, hex("#ff7a5e")); }
-                if clicked(&self.inp, bx, by, cw, 52.0) { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.open(p.clone()) } }
+                if lock.is_none() && !bd.is_empty() && *n != "Âm thanh" { self.g.circ(bx + cw - 12.0, by + 12.0, 5.0, hex("#ff7a5e")); }
+                if clicked(&self.inp, bx, by, cw, 52.0) { if *n == "Âm thanh" { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); sfx("tap"); self.st.save(); } else { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.open(p.clone()) } } }
             }
             y += ((items.len() + 1) / 2) as f32 * 58.0 + 6.0;
         }
@@ -1473,6 +1480,7 @@ impl App {
         let Some(b) = self.bt.as_mut() else { return };
         b.done = true;
         let n = b.n; let win = b.end == 1;
+        sfx(if win { "win" } else { "lose" });
         if let Some(i) = b.mb {
             let ids: Vec<String> = b.u.iter().filter(|u| !u.foe).map(|u| u.f.id.clone()).collect();
             let msg = if win { let m = self.st.mb_loot(i, &ids); format!("Hạ được {}! Nhận {}.", MP[i].boss, m) } else { "Thua rồi. Rèn pháp bảo ở Luyện khí, cho cá ra map cày thêm cấp rồi quay lại.".into() };
@@ -2949,7 +2957,7 @@ impl App {
     }
     fn burst(&mut self, x: f32, y: f32, c: Color, n: usize, sp: f32) { for _ in 0..n { let a = r() as f32 * 6.283; let v = sp * (0.3 + r() as f32 * 0.7); self.parts.push(Part { x, y, vx: a.cos() * v, vy: a.sin() * v, t: 0.5 + r() as f32 * 0.6, r: 1.4 + r() as f32 * 2.4, c }); } }
     fn orb_hit(&mut self, oi: usize) {
-        let o = self.orbs.remove(oi);
+        let o = self.orbs.remove(oi); sfx(if o.2 { "rare" } else { "magic" });
         if !o.2 {
             for f in self.st.fish.iter_mut() { if !away(f) && State::home(f) == self.cur && !f.full9() { let v = need_x(f.lv) * (0.015 + r() * 0.015); State::add_exp(f, v); } }
             let (v, gg) = self.st.st_pay2(15.0); self.st.add_l(v, gg); self.st.st_add("orb", 1.0);
@@ -2964,7 +2972,7 @@ impl App {
     }
     fn hurt(&mut self, n: f32) {
         let Some(m) = self.mon.as_mut() else { return };
-        m.hp -= n; m.hit = 0.25; let (x, y, tk) = (m.x, m.y, m.tk.clone());
+        m.hp -= n; m.hit = 0.25; sfx("hit"); let (x, y, tk) = (m.x, m.y, m.tk.clone());
         if tk == self.cur { self.pops.push(Pop { x: x + (r() as f32 - 0.5) * 30.0, y: y - 26.0, s: format!("-{}", n), c: WHITE, t: 0.6 }); }
         if self.mon.as_ref().unwrap().hp <= 0.0 { self.mon = None; let s = self.st.mon_kill(&tk); self.burst(x, y, hex("#ff9a6a"), 36, 260.0); self.say(s); self.st.save(); }
     }
@@ -3396,7 +3404,9 @@ async fn main() {
     macroquad::rand::srand(now_ms() as u64);
     let font = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans.ttf")).unwrap();
     let title = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSerif-Bold.ttf")).unwrap();
+    sound::init().await;
     let (mut st, loaded) = State::load();
+    sound::set_on(st.mute == 0 && (std::env::var("NGU_BOT").is_err() || std::env::var("NGU_SOUND").is_ok()));
     let away = if loaded { st.away() } else { None };
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, font, title }, st, inp: Input::default(), panel: Panel::None,
