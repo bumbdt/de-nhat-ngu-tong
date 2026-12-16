@@ -1,0 +1,63 @@
+// Gọi sang Java trên Android: thư mục lưu game và tự cập nhật.
+// Trên máy tính các hàm này không làm gì (để chạy thử).
+
+#[cfg(target_os = "android")]
+mod imp {
+    use macroquad::miniquad::native::android::{attach_jni_env, ndk_sys, ndk_utils, ACTIVITY};
+    use std::ffi::CString;
+
+    /// Mỗi lần gọi mở một khung tham chiếu cục bộ rồi giải phóng, tránh tràn bảng tham chiếu JNI
+    unsafe fn with_env<T>(f: impl FnOnce(*mut ndk_sys::JNIEnv) -> T) -> T {
+        let env = attach_jni_env();
+        (**env).PushLocalFrame.unwrap()(env, 32);
+        let r = f(env);
+        (**env).PopLocalFrame.unwrap()(env, std::ptr::null_mut());
+        r
+    }
+    unsafe fn jstr(env: *mut ndk_sys::JNIEnv, s: &str) -> ndk_sys::jobject {
+        let c = CString::new(s).unwrap_or_default();
+        (**env).NewStringUTF.unwrap()(env, c.as_ptr())
+    }
+    unsafe fn rstr(env: *mut ndk_sys::JNIEnv, o: ndk_sys::jobject) -> String {
+        if o.is_null() { return String::new(); }
+        ndk_utils::get_utf_str!(env, o)
+    }
+
+    pub fn files_dir() -> Option<String> {
+        let s = unsafe { with_env(|env| { let o = ndk_utils::call_object_method!(env, ACTIVITY, "ngFilesDir", "()Ljava/lang/String;"); rstr(env, o) }) };
+        if s.is_empty() { None } else { Some(s) }
+    }
+    pub fn version_code() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngVersionCode", "()I")) } }
+    pub fn check_update(url: &str) { unsafe { with_env(|env| { let u = jstr(env, url); ndk_utils::call_void_method!(env, ACTIVITY, "ngCheckUpdate", "(Ljava/lang/String;)V", u) }) } }
+    pub fn check_state() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngCheckState", "()I")) } }
+    pub fn version_text() -> String { unsafe { with_env(|env| { let o = ndk_utils::call_object_method!(env, ACTIVITY, "ngVersionText", "()Ljava/lang/String;"); rstr(env, o) }) } }
+    pub fn can_install() -> bool { unsafe { with_env(|env| ndk_utils::call_bool_method!(env, ACTIVITY, "ngCanInstall", "()Z") != 0) } }
+    pub fn open_install_settings() { unsafe { with_env(|env| ndk_utils::call_void_method!(env, ACTIVITY, "ngOpenInstallSettings", "()V")) } }
+    pub fn download(url: &str, name: &str) -> bool {
+        unsafe { with_env(|env| { let u = jstr(env, url); let n = jstr(env, name); ndk_utils::call_bool_method!(env, ACTIVITY, "ngDownload", "(Ljava/lang/String;Ljava/lang/String;)Z", u, n) != 0 }) }
+    }
+    pub fn download_progress() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngDownloadProgress", "()I")) } }
+    pub fn install() -> bool { unsafe { with_env(|env| ndk_utils::call_bool_method!(env, ACTIVITY, "ngInstall", "()Z") != 0) } }
+    pub fn open_url(url: &str) { unsafe { with_env(|env| { let u = jstr(env, url); ndk_utils::call_void_method!(env, ACTIVITY, "ngOpenUrl", "(Ljava/lang/String;)V", u) }) } }
+}
+
+#[cfg(not(target_os = "android"))]
+mod imp {
+    // NGU_FAKE_UPDATE=1 để giả lập có bản mới khi chạy thử trên máy tính
+    fn fake() -> bool { std::env::var("NGU_FAKE_UPDATE").is_ok() }
+    pub fn files_dir() -> Option<String> { None }
+    pub fn version_code() -> i32 { 1 }
+    pub fn check_update(_url: &str) {}
+    pub fn check_state() -> i32 { if fake() { 2 } else { 0 } }
+    pub fn version_text() -> String {
+        if fake() { r#"{"code":99,"name":"9.9.9","apk":"https://example.invalid/a.apk","notes":"Bản thử: thêm lai giống cá, Dược viên và Đan phòng."}"#.into() } else { String::new() }
+    }
+    pub fn can_install() -> bool { true }
+    pub fn open_install_settings() {}
+    pub fn download(_url: &str, _name: &str) -> bool { false }
+    pub fn download_progress() -> i32 { -1 }
+    pub fn install() -> bool { false }
+    pub fn open_url(_url: &str) {}
+}
+
+pub use imp::*;

@@ -1,0 +1,39 @@
+[package]
+name = "de_nhat_ngu_tong"
+version = "0.2.0"
+edition = "2021"
+
+[dependencies]
+macroquad = { version = "0.4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[package.metadata.android]
+package_name = "vn.denhatngutong.game"
+label = "Đệ Nhất Ngư Tông"
+version_code = 2
+version_name = "0.2.0"
+fullscreen = false
+android_version = 33
+target_sdk_version = 33
+min_sdk_version = 24
+build_targets = ["aarch64-linux-android", "armv7-linux-androideabi"]
+res = "android_res"
+icon = "@mipmap/ic_launcher"
+
+[package.metadata.android.activity_attributes]
+"android:screenOrientation" = "userPortrait"
+"android:exported" = "true"
+
+[[package.metadata.android.permission]]
+name = "android.permission.INTERNET"
+
+[[package.metadata.android.permission]]
+name = "android.permission.REQUEST_INSTALL_PACKAGES"

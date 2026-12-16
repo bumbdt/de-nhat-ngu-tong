@@ -1,0 +1,50 @@
+# Đệ Nhất Ngư Tông — bản Rust
+
+Game nuôi cá tu tiên viết bằng Rust + macroquad, đóng gói thành APK Android.
+
+## Đợt 1 có gì
+- Bể cá với 13 loài, vẽ bằng code (bơi, vẫy đuôi, hoa văn)
+- Cho ăn 13 loại mồi theo 4 giai đoạn (Phàm, Linh, Thánh, Hoàng)
+- Đói, vui, bệnh (đầy bụng, nấm da, tẩu hỏa nhập ma), thuốc
+- Cá nhả hạ thạch, chạm để nhặt
+- Lau bể
+- Tu luyện tự động, 18 cảnh giới Hạ giới (Khấu Cung → Tiên Đế), đột phá có tỉ lệ thất bại
+- Thương hội: mua cá, mồi, thuốc, mở rộng bể (tối đa 20 con)
+- Nhiệm vụ, tiến độ khi vắng mặt (tối đa 8 tiếng), tự lưu trên máy
+
+## Tự cập nhật (từ 0.2.0)
+Khi mở game, game đọc `version.json` ở nhánh `update` của repo này:
+`https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/version.json`
+
+    {"code": 2, "name": "0.2.0", "apk": "<link APK>", "notes": "<ghi chú>"}
+
+Nếu `code` lớn hơn versionCode đang cài, game hiện nút Cập nhật, tải APK bằng DownloadManager
+rồi mở trình cài của Android (`java/updater_inject.java`, `src/platform.rs`).
+Phát hành bản mới: tăng `version` và `version_code` trong `Cargo.toml`, build APK, rồi đưa APK + `version.json` lên nhánh `update`.
+APK phải ký cùng khóa với bản cũ thì mới cài đè được (khóa không nằm trong repo).
+
+## Chạy trên máy tính
+    cargo run --release
+
+## Build APK
+Cần: Rust, `rustup target add aarch64-linux-android armv7-linux-androideabi`,
+`cargo install cargo-quad-apk`, Android SDK (platforms;android-33, build-tools;30.0.3 — bản có `dx`),
+NDK 25.2.9519653, Java.
+
+cargo-quad-apk 0.1.4 viết cho NDK và Java đời cũ, nên với NDK r25 và Java mới cần thêm vài lối tắt:
+- Trong `$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin`: tạo `aarch64-linux-android-{ar,ranlib,strip,readelf}`
+  và `arm-linux-androideabi-{...}` trỏ tới `llvm-*`; tạo `*-ld` là script gọi `ld.lld "$@" -L<thư mục libunwind.a của kiến trúc đó>`.
+- Script `java` giả: khi gọi `java -verbose` thì in `[Opened /đường/dẫn/rt.jar]` (rt.jar trỏ tới android.jar);
+  script `javac` đổi `-source 1.7 -target 1.7` thành 8.
+- `Cargo.lock` để `version = 3`.
+
+Rồi:
+
+    export ANDROID_HOME=... NDK_HOME=...
+    cp debug.keystore ~/.android/debug.keystore   # khóa ký giữ riêng, không đưa lên repo
+    cargo quad-apk build --release
+
+APK ra ở `target/android-artifacts/release/apk/`.
+
+## Lưu game
+Android: `/data/data/vn.denhatngutong.game/files/save.json`. Máy tính: `save_denhatngutong.json` cạnh file chạy.
