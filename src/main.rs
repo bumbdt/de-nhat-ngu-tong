@@ -128,6 +128,7 @@ struct App {
     toast: (String, f32),
     t: f32,
     sec: f32,
+    unl: Vec<(&'static str, Panel)>, feed_t: f32,
     lu: Option<Result<(String, usize, f64), String>>, lu_t: f32, race: Option<Race>, xa_k: usize, mon: Option<Mon>, mon_t: f32, pet_t: [f32; 4], pet_x: [f32; 4],
     ask: Option<Ask>, db_n: String, db_p: String, egui_ok: bool,
     cau: Option<CauG>, cau_msg: String, bub: Option<BubG>,
@@ -216,6 +217,10 @@ impl App {
             if let Some(m) = self.st.sect_tick() { msgs.push(m); }
             self.st.new_day(); self.st.push_mods();
             for m in self.st.settle() { msgs.push(m); }
+            // tính năng mới mở khóa
+            let mc = self.st.max_cg(); let mut nw = vec![];
+            for (_, it) in self.act_items() { for (n, p) in it { if let Some(c) = unl_of(n) { if mc >= c && !self.st.unk.iter().any(|x| x == n) { self.st.unk.push(n.to_string()); nw.push((n, p)); } } } }
+            if self.st.unk_init { self.unl.extend(nw); } else { self.st.unk_init = true; }
             for m in self.st.hunt_tick(1.0) { if !m.is_empty() { msgs.push(m); } }
             self.hs += 1; if self.hs % 4 == 0 { let n0 = self.st.hunters(); self.st.auto_send(); if self.st.hunters() > n0 { if let Some(f) = self.st.fish.iter().rev().find(|f| f.tk == "map") { msgs.push(format!("{} tự đi lịch luyện ở {}", f.n, MP[f.mp as usize].n)); } } }
         }
@@ -409,6 +414,7 @@ impl App {
         let Some(c) = self.inp.click else { return };
         if !tank.contains(c) { return; }
         if c.y < 92.0 && TK.iter().filter(|t| self.st.own(t.0)).count() > 1 { return; }
+        if !self.unl.is_empty() { return; }
         if self.st.tut.map_or(false, |t| (t as usize) < TUT.len()) && c.y > self.g.lh - 400.0 { return; }
         if matches!(self.upd, Upd::Avail(_)) && c.y < 102.0 && (c.x - self.g.lw / 2.0).abs() < 150.0 { return; }
         // nhặt linh thạch
@@ -535,6 +541,10 @@ impl App {
         let g = &self.g;
         let tank = self.tank();
         g.scene(tank.x, tank.y, tank.w, tank.h, self.t, &bg_pal(&self.st.bg));
+        // đồ trang trí
+        if self.cur != "ap" {
+            for (k, _) in self.st.de.iter() { let q = &t("DE")[k.as_str()]; if q.is_null() { continue; } let dx = vf(&q["x"]) as f32; let dy = q["y"].as_f64().unwrap_or(0.92) as f32; draw_decor(g, k, tank.x + dx * tank.w, tank.y + dy * tank.h, self.t); }
+        }
         for p in &self.food {
             let c = hex(vs(&fo(&p.k)["m"]));
             g.circ(p.x, p.y, 4.2, mix(c, BLACK, 0.3)); g.circ(p.x - 0.8, p.y - 0.8, 3.2, c);
@@ -651,6 +661,17 @@ impl App {
             let lab = format!("Có bản mới {} · Cập nhật", info.name);
             let w = g.tw(&lab, 13.0) + 40.0;
             if button(g, &self.inp, g.lw / 2.0 - w / 2.0, 64.0, w, 34.0, &lab, true, true) && self.panel == Panel::None { self.open(Panel::Update); }
+        }
+        if !self.unl.is_empty() && self.panel == Panel::None && self.st.tut.map_or(true, |t| t as usize >= TUT.len()) {
+            let g = &self.g; let n = self.unl.len().min(5); let h = 96.0 + n as f32 * 48.0; let y = 120.0;
+            g.rrect(14.0, y, g.lw - 28.0, h, 12.0, Color::new(0.08, 0.12, 0.13, 0.97)); g.rrect(14.0, y, g.lw - 28.0, 3.0, 2.0, GOLD);
+            g.text("Tính năng mới mở khóa", 28.0, y + 28.0, 17.0, GOLD);
+            g.text(&format!("Cá của bạn đã đạt {}", cg_name(self.st.max_cg())), 28.0, y + 48.0, 12.0, DIM);
+            let mut go = None;
+            for (j, (nm, p)) in self.unl.iter().take(5).enumerate() { let by = y + 60.0 + j as f32 * 48.0; g.text(nm, 28.0, by + 25.0, 15.0, INK); if button(g, &self.inp, g.lw - 132.0, by + 4.0, 104.0, 36.0, "Bắt đầu", true, true) { go = Some(p.clone()); } }
+            let later = button(g, &self.inp, 28.0, y + h - 40.0, g.lw - 56.0, 32.0, "Để sau", true, false);
+            if let Some(p) = go { self.unl.clear(); self.open(p); self.inp.click = None; } else if later { self.unl.clear(); self.inp.click = None; }
+            if self.inp.click.map_or(false, |c| c.y > y && c.y < y + h) { self.inp.click = None; }
         }
         if let (Some(ti), Panel::None) = (self.st.tut, &self.panel) { if (ti as usize) < TUT.len() {
             let g = &self.g; let (tt, d) = TUT[ti as usize];
@@ -996,6 +1017,10 @@ impl App {
                     self.st.xu -= c; self.st.cap += 1; self.st.st_add("expand", 1.0); self.say(format!("Bể giờ chứa được {} chỗ.", self.st.cap)); self.st.save();
                 }
                 y += 92.0;
+                self.g.rrect(x, y, w, 56.0, 10.0, CARD);
+                self.g.text("Máy cho ăn", x + 12.0, y + 22.0, 15.0, INK); self.g.text("Tự thả mồi đúng giai đoạn ở mọi hồ khi cá đói", x + 12.0, y + 42.0, 11.5, DIM);
+                if button(&self.g, &self.inp, x + w - 106.0, y + 10.0, 98.0, 36.0, if self.st.feeder > 0 { "Đã có" } else { "400" }, self.st.feeder == 0 && self.st.xu >= 400.0, false) { self.st.xu -= 400.0; self.st.feeder = 1; self.say("Đã lắp máy cho ăn."); self.st.save(); }
+                y += 64.0;
                 self.g.text("Các hồ", x, y + 16.0, 16.0, GOLD); y += 24.0;
                 for (k, c, n, d) in TS {
                     let own = self.st.own(k);
@@ -1314,51 +1339,45 @@ impl App {
     }
 
     // ---------------- hoạt động ----------------
+    fn act_items(&self) -> Vec<(&'static str, Vec<(&'static str, Panel)>)> {
+        vec![
+            ("Nhiệm vụ và kỳ ngộ", vec![("Nhiệm vụ", Panel::Quest), ("Thành tựu", Panel::Ach), ("Thỉnh cầu", Panel::Don), ("Linh Tuyền", Panel::Cau(0)), ("Thám hiểm", Panel::Xa), ("Sự kiện", Panel::Event), ("Đèn thần", Panel::Den), ("Đua cá", Panel::Dua)]),
+            ("Tài nguyên", vec![("Đào khoáng", Panel::Mine), ("Dược viên", Panel::Garden), ("Đan phòng", Panel::Alchemy), ("Thương hội", Panel::Trade), ("Tiền trang", Panel::Bank), ("Khu chợ", Panel::Market(0)), ("Túi đồ", Panel::Tui(0)), ("Vòng quay", Panel::Wheel)]),
+            ("Tu luyện và chiến đấu", vec![("Lịch luyện", Panel::Hunt), ("Vượt ải", Panel::Pass), ("Thí Luyện Tháp", Panel::Tower), ("Cảnh giới", Panel::Realms), ("Động phủ", Panel::DongPhu), ("Nghiên cứu", Panel::Ng), ("Bảng chiến lực", Panel::Rank)]),
+            ("Đế Bá nghiệp", vec![("Đế Bá", Panel::DeBa), ("Thủy quân", Panel::Army(0)), ("Chinh phạt", Panel::Worlds), ("Kỳ ngộ", Panel::Tde)]),
+            ("Sưu tầm", vec![("Phi Thăng Bảng", Panel::Ptb), ("Đồ giám", Panel::Dex), ("Trợ thủ", Panel::Ban), ("Nền bể", Panel::Nen)]),
+            ("Khác", vec![("Sao lưu, mã quà", Panel::Luu), ("Hướng dẫn", Panel::Help)]),
+        ]
+    }
+    /// trạng thái nhỏ dưới tên ô (có quà, đã đầy…)
+    fn act_badge(&self, n: &str) -> String {
+        match n {
+            "Nhiệm vụ" => { let c = self.st.claims(); if c > 0 { format!("{} quà chưa nhận", c) } else { String::new() } }
+            "Đào khoáng" => { let (v, _) = self.st.mo_now(); if v >= RT[self.st.mo.t] * 60.0 { "Có khoáng để thu".into() } else { String::new() } }
+            "Dược viên" => { let n = self.st.vuon.iter().filter(|p| p.t.is_some() && p.e <= now_ms()).count(); if n > 0 { format!("{} ô chín", n) } else { String::new() } }
+            "Thám hiểm" => { let n = self.st.fish.iter().filter(|f| f.tk == "xa" && f.back <= now_ms()).count(); if n > 0 { format!("{} con đã về", n) } else { String::new() } }
+            "Lịch luyện" => { let n = self.st.hunters(); if n > 0 { format!("{} con đang đánh", n) } else { String::new() } }
+            "Sự kiện" => { let l = self.st.evd.n; if self.st.evd.d != crate::extras::today() || l < 5 { "Còn lượt vớt".into() } else { String::new() } }
+            _ => String::new(),
+        }
+    }
     fn act_page(&mut self, x: f32, y0: f32, w: f32) -> f32 {
-        let mut y = y0;
-        let cl = self.st.claims();
-        let items: [(&str, &str, Panel); 32] = [
-            ("Thỉnh cầu các tông môn", "Tông môn khác xin rước đệ tử, trả lễ hậu hơn tiễn xuống núi.", Panel::Don),
-            ("Đua cá", "Phí 50 hạ thạch, bấm thật nhanh nút Bơi để về nhất.", Panel::Dua),
-            ("Thám hiểm", "Cử tối đa 3 cá đi tìm kho báu, hết giờ đón về nhận quà.", Panel::Xa),
-            ("Đèn thần", "Xoa đèn gọi một con cá ngẫu nhiên, 10 lượt chắc chắn ra Thánh phẩm.", Panel::Den),
-            ("Nghiên cứu", "Nâng cấp lâu dài: lễ tạ, đào khoáng, độ kiếp, kết đạo lữ.", Panel::Ng),
-            ("Trợ thủ", "Ốc, rùa, mực, cua sống trong bể và tự làm việc.", Panel::Ban),
-            ("Nền bể", "Đổi phong cảnh bể.", Panel::Nen),
-            ("Sao lưu và mã quà", "Chép mã tiến trình để giữ hoặc chuyển máy, khôi phục từ bản web. Nhập mã quà.", Panel::Luu),
-            ("Linh Tuyền chiêu mộ", "Thả câu ở ao, sông, biển. Tung linh võng đúng lúc để chiêu mộ tán tu, có loài chỉ câu được ở đây.", Panel::Cau(0)),
-            ("Sự kiện", "Mỗi ngày một sự kiện gọi về hai loài hiếm. Vớt bong bóng báu lấy điểm, đổi linh noãn và quà.", Panel::Event),
-            ("Đồ giám", "Các loài và giống bạn đã có, nơi tìm từng loài.", Panel::Dex),
-            ("Phi Thăng Bảng", "Đệ tử đã phi thăng và Tiên duyên của tông môn.", Panel::Ptb),
-            ("Cảnh giới", "Toàn bộ 45 cảnh giới, cấp và chi phí độ kiếp.", Panel::Realms),
-            ("Đế Bá", "Thức tỉnh làm Đế, chọn thiên phú, nâng tiên ao bằng bản nguyên.", Panel::DeBa),
-            ("Thủy quân", "Chiêu binh bốn quân đoàn, luyện binh, rèn binh khí, cử cá làm chủ tướng.", Panel::Army(0)),
-            ("Chinh phạt vị diện", "Đem thủy quân đánh 10 vị diện, đoán ý địch mà chọn chiến thuật. Ra bản nguyên, linh thạch, ngọc.", Panel::Worlds),
-            ("Kỳ ngộ", "Chuyện lạ bên tiên ao, chọn cách xử trí để nhận thưởng.", Panel::Tde),
-            ("Lịch luyện", "Cho cá ra map tự đánh quái, tắt game vẫn đánh tối đa 8 giờ. Ra kinh nghiệm, linh thạch, vật liệu, pháp bảo. Có boss.", Panel::Hunt),
-            ("Động phủ", "Xây công trình cộng thêm vĩnh viễn cho cả đàn, mua danh hiệu, Túi Càn Khôn.", Panel::DongPhu),
-            ("Vòng quay thiên mệnh", "20 ngọc một lượt, có thể trúng linh noãn Tiên phẩm.", Panel::Wheel),
-            ("Nhiệm vụ", if cl > 0 { "Có quà chưa nhận! Điểm danh mỗi ngày và làm nhiệm vụ ngày để nhận linh thạch, ngọc." } else { "Điểm danh mỗi ngày và làm nhiệm vụ ngày để nhận linh thạch, ngọc." }, Panel::Quest),
-            ("Thành tựu", "Nhận ngọc khi đạt các mốc.", Panel::Ach),
-            ("Khu chợ", "Phù lục, trận pháp, công pháp, trang phục, trang trí, linh noãn, phường thị giảm giá.", Panel::Market(0)),
-            ("Đào khoáng", "Đào tay hoặc cử cá làm thợ mỏ, tắt game vẫn đào. Ra linh thạch và khoáng thạch.", Panel::Mine),
-            ("Vượt ải", "Đánh qua từng cửa ải của mỗi cảnh giới. Ra linh thạch, yêu đan, pháp bảo. Phá ải cuối mới phi thăng được giới trên.", Panel::Pass),
-            ("Dược viên", "Gieo hạt, tưới cây, thu thảo dược để luyện đan.", Panel::Garden),
-            ("Đan phòng", "Luyện đan hồi phục, tu vi đan, phá cảnh đan, thối thể đan.", Panel::Alchemy),
-            ("Thương hội", "Mua bán vật liệu, giá đổi mỗi 30 phút.", Panel::Trade),
-            ("Tiền trang", "Đổi linh thạch giữa các giới.", Panel::Bank),
-            ("Thí Luyện Tháp", "Chọn tối đa 3 cá trưởng thành đánh quái từng tầng, 10 tầng gặp một trùm. Thắng được hạ thạch, ngọc, pháp bảo.", Panel::Tower),
-            ("Bảng chiến lực", "Xếp hạng đệ tử theo chiến lực.", Panel::Rank),
-            ("Túi đồ", "Pháp bảo, đan dược, vật liệu đang có.", Panel::Tui(0)),
-        ];
-        for (n, d, p) in items {
-            let lines = self.g.wrap(d, 12.5, w - 24.0);
-            let h = 34.0 + lines.len() as f32 * 16.0;
-            self.g.rrect(x, y, w, h, 10.0, CARD);
-            self.g.text(n, x + 12.0, y + 22.0, 16.0, GOLD);
-            for (j, l) in lines.iter().enumerate() { self.g.text(l, x + 12.0, y + 40.0 + j as f32 * 16.0, 12.5, DIM); }
-            if clicked(&self.inp, x, y, w, h) { self.open(p); }
-            y += h + 8.0;
+        let mut y = y0; let mc = self.st.max_cg();
+        let cw = (w - 10.0) / 2.0;
+        for (gn, items) in self.act_items() {
+            self.g.text(gn, x, y + 16.0, 15.0, GOLD); y += 24.0;
+            for (j, (n, p)) in items.iter().enumerate() {
+                let bx = x + (j % 2) as f32 * (cw + 10.0); let by = y + (j / 2) as f32 * 58.0;
+                let lock = unl_of(n).filter(|&c| mc < c);
+                let bd = self.act_badge(n);
+                self.g.rrect(bx, by, cw, 52.0, 10.0, if lock.is_some() { Color::new(0.1, 0.1, 0.12, 0.5) } else { CARD });
+                self.g.text(n, bx + 12.0, by + 22.0, 14.5, if lock.is_some() { DIM } else { INK });
+                let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
+                if !sub.is_empty() { self.g.text(&sub, bx + 12.0, by + 41.0, 11.0, if lock.is_some() { DIM } else { hex("#8fe0ac") }); }
+                if lock.is_none() && !bd.is_empty() { self.g.circ(bx + cw - 12.0, by + 12.0, 5.0, hex("#ff7a5e")); }
+                if clicked(&self.inp, bx, by, cw, 52.0) { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.open(p.clone()) } }
+            }
+            y += ((items.len() + 1) / 2) as f32 * 58.0 + 6.0;
         }
         y - y0
     }
@@ -2952,6 +2971,19 @@ impl App {
     /// trợ thủ và thủy quái
     fn pet_mon_tick(&mut self, dt: f32) {
         let tank = self.tank();
+        // máy cho ăn
+        self.feed_t -= dt;
+        if self.st.feeder > 0 && self.feed_t < 0.0 {
+            self.feed_t = 6.0;
+            for t in ["chinh", "lon", "con"] {
+                if !self.st.own(t) { continue; }
+                let h = (0..self.st.fish.len()).filter(|&i| { let f = &self.st.fish[i]; !away(f) && State::home(f) == t && f.hg < 45.0 }).min_by(|a, b| self.st.fish[*a].hg.partial_cmp(&self.st.fish[*b].hg).unwrap());
+                let Some(fi) = h else { continue };
+                let k = ["cam", "coc", "lthao", "ntuy", "tlo", "dtin", "hdon"][self.st.fish[fi].tier().min(6)];
+                if t == self.cur { if self.food.len() < 3 { self.food.push(Pellet { x: tank.w * (0.2 + r() as f32 * 0.6), y: tank.y + 8.0, k: k.into(), t: 0.0, floor: false }); } }
+                else { let f = &mut self.st.fish[fi]; f.hg = (f.hg + 25.0).min(100.0); self.st.st_add("fed", 1.0); }
+            }
+        }
         for (j, p) in PT.iter().enumerate() {
             if !self.st.pet(p.0) { continue; }
             let tx = if p.0 == "muc" { self.mon.as_ref().filter(|m| m.tk == self.cur).map(|m| m.x) } else { None }.unwrap_or(tank.w * (0.5 + 0.42 * (self.t * 0.05 + j as f32 * 1.7).sin()));
@@ -3326,6 +3358,39 @@ fn draw_pet(g: &Gfx, k: &str, x: f32, y: f32, d: f32, t: f32) {
     }
 }
 
+/// tính năng mở khóa theo cảnh giới (như bản web)
+fn unl_of(n: &str) -> Option<u32> {
+    match n { "Lịch luyện" | "Vượt ải" | "Đan phòng" | "Thương hội" | "Cảnh giới" => Some(1), "Thí Luyện Tháp" | "Động phủ" | "Thám hiểm" | "Sự kiện" | "Đèn thần" => Some(2),
+        "Nghiên cứu" | "Tiền trang" | "Trợ thủ" | "Bảng chiến lực" | "Nền bể" => Some(3), "Kỳ ngộ" | "Chinh phạt" | "Thủy quân" | "Đế Bá" => Some(5), _ => None }
+}
+/// đồ trang trí trong bể
+fn draw_decor(g: &Gfx, k: &str, x: f32, y: f32, t: f32) {
+    let c = |s: &str| hex(s);
+    match k {
+        "rong" => { for i in 0..4 { let bx = x + i as f32 * 7.0 - 10.0; let mut px = bx; let mut py = y; for j in 0..8 { let nx = bx + (t * 1.2 + j as f32 * 0.6 + i as f32).sin() * 4.0; let ny = py - 9.0; g.line(px, py, nx, ny, 3.0 - j as f32 * 0.25, c("#3f8a4a")); px = nx; py = ny; } } }
+        "da" => { for (dx, r) in [(-14.0, 11.0), (2.0, 14.0), (16.0, 9.0), (-4.0, 8.0)] { g.ell(x + dx, y - r * 0.6, r, r * 0.7, 0.0, c("#7a7466")); g.ell(x + dx - r * 0.3, y - r * 0.8, r * 0.4, r * 0.25, 0.0, c("#9a9484")); } }
+        "sao" => { for i in 0..5 { let a = i as f32 * 1.2566 - 1.57; g.tri(vec2(x, y - 6.0), vec2(x + a.cos() * 14.0, y - 6.0 + a.sin() * 9.0), vec2(x + (a + 0.6).cos() * 5.0, y - 6.0 + (a + 0.6).sin() * 4.0), c("#ff8a5e")); } g.circ(x, y - 6.0, 4.0, c("#ffb08a")); }
+        "so" => { g.ell(x, y - 8.0, 16.0, 9.0, 0.0, c("#e8d8c8")); for i in 0..5 { g.line(x, y - 2.0, x - 14.0 + i as f32 * 7.0, y - 14.0, 1.0, c("#b8a898")); } g.circ(x + 3.0, y - 12.0, 4.0 + (t * 2.0).sin(), c("#fff8f0")); }
+        "san" => { for (dx, h, col) in [(-10.0, 40.0, "#ff6a7a"), (0.0, 56.0, "#ff8a6a"), (12.0, 34.0, "#e85a8a")] { g.line(x + dx, y, x + dx, y - h, 5.0, c(col)); g.line(x + dx, y - h * 0.5, x + dx - 9.0, y - h * 0.8, 4.0, c(col)); g.line(x + dx, y - h * 0.6, x + dx + 9.0, y - h * 0.9, 4.0, c(col)); } }
+        "neo" => { g.line(x, y - 50.0, x, y - 6.0, 5.0, c("#6a6e78")); g.ring(x, y - 54.0, 6.0, 3.0, c("#6a6e78")); g.line(x - 16.0, y - 40.0, x + 16.0, y - 40.0, 4.0, c("#6a6e78")); g.line(x - 20.0, y - 14.0, x, y - 4.0, 5.0, c("#6a6e78")); g.line(x + 20.0, y - 14.0, x, y - 4.0, 5.0, c("#6a6e78")); }
+        "sui" => { g.rect(x - 8.0, y - 14.0, 16.0, 14.0, c("#5a6a74")); for i in 0..4 { let p = ((t * 0.8 + i as f32 * 0.25) % 1.0) as f32; g.ring(x + (p * 9.0 + i as f32).sin() * 4.0, y - 16.0 - p * 120.0, 2.0 + p * 3.0, 1.0, Color::new(0.9, 1.0, 1.0, 0.5 * (1.0 - p))); } }
+        "ruong" => { g.rect(x - 18.0, y - 22.0, 36.0, 22.0, c("#7a4a20")); g.ell(x, y - 22.0, 18.0, 8.0, 0.0, c("#8a5a28")); g.rect(x - 18.0, y - 16.0, 36.0, 3.0, c("#e0b14f")); g.rect(x - 3.0, y - 18.0, 6.0, 8.0, c("#ffd84a")); g.circ(x, y - 26.0, 6.0 + (t * 3.0).sin() * 2.0, Color::new(1.0, 0.9, 0.4, 0.25)); }
+        "cau" => { for i in 0..9 { let a = 3.1416 + i as f32 * 0.3927; g.circ(x + a.cos() * 40.0, y + a.sin() * 30.0, 7.0, c("#8a8478")); } g.rect(x - 46.0, y - 4.0, 10.0, 6.0, c("#8a8478")); g.rect(x + 36.0, y - 4.0, 10.0, 6.0, c("#8a8478")); }
+        "den" => { g.line(x, y - 30.0, x, y - 6.0, 1.0, c("#8a8a8a")); g.circ(x, y, 22.0, Color::new(1.0, 0.92, 0.6, 0.12 + 0.05 * (t * 2.0).sin())); g.ell(x, y, 9.0, 11.0, 0.0, c("#ffe7a0")); g.rect(x - 6.0, y - 13.0, 12.0, 4.0, c("#8a6a30")); }
+        "sua" => { let yy = y + (t * 0.8).sin() * 8.0; g.circ(x, yy, 16.0, Color::new(0.7, 0.6, 1.0, 0.15)); g.ell(x, yy, 12.0, 9.0, 0.0, Color::new(0.8, 0.7, 1.0, 0.6)); for i in 0..5 { g.line(x - 8.0 + i as f32 * 4.0, yy + 5.0, x - 8.0 + i as f32 * 4.0 + (t * 3.0 + i as f32).sin() * 3.0, yy + 22.0, 1.5, Color::new(0.8, 0.7, 1.0, 0.5)); } }
+        "thap" => { for i in 0..4 { let w = 26.0 - i as f32 * 5.0; g.rect(x - w / 2.0, y - 18.0 * (i + 1) as f32, w, 16.0, c("#7a7060")); g.tri(vec2(x - w / 2.0 - 4.0, y - 18.0 * (i + 1) as f32), vec2(x + w / 2.0 + 4.0, y - 18.0 * (i + 1) as f32), vec2(x, y - 18.0 * (i + 1) as f32 - 5.0), c("#5a5040")); } }
+        "tau" => { g.tri(vec2(x - 60.0, y - 30.0), vec2(x + 50.0, y - 20.0), vec2(x + 40.0, y), c("#4a3a2a")); g.tri(vec2(x - 60.0, y - 30.0), vec2(x + 40.0, y), vec2(x - 50.0, y), c("#5a4630")); g.line(x - 10.0, y - 26.0, x - 30.0, y - 90.0, 4.0, c("#4a3a2a")); g.tri(vec2(x - 28.0, y - 84.0), vec2(x - 14.0, y - 40.0), vec2(x + 10.0, y - 70.0), Color::new(0.85, 0.8, 0.7, 0.35)); }
+        "chau" => { g.circ(x, y, 22.0 + (t * 2.0).sin() * 3.0, Color::new(0.6, 0.9, 1.0, 0.15)); g.circ(x, y, 11.0, c("#a8e8ff")); g.circ(x - 3.0, y - 3.0, 4.0, WHITE); }
+        "sen" => { g.ell(x, y - 4.0, 26.0, 6.0, 0.0, c("#3f8a5a")); for i in 0..6 { let a = i as f32 * 0.5 - 1.25; g.ell(x + a.sin() * 8.0, y - 14.0, 5.0, 12.0, a * 0.6, c("#ffb0c8")); } g.circ(x, y - 12.0, 4.0, c("#ffe27a")); }
+        "mon" => { g.rect(x - 34.0, y - 60.0, 10.0, 60.0, c("#c84a3a")); g.rect(x + 24.0, y - 60.0, 10.0, 60.0, c("#c84a3a")); g.rect(x - 42.0, y - 68.0, 84.0, 10.0, c("#a83a2a")); g.rect(x - 36.0, y - 52.0, 72.0, 5.0, c("#a83a2a")); g.circ(x, y - 30.0, 14.0, Color::new(1.0, 0.85, 0.4, 0.12 + 0.06 * (t * 2.0).sin())); }
+        "cay" => { g.line(x, y + 20.0, x, y - 60.0, 9.0, c("#6a4a30")); for (dx, dy, r) in [(0.0, -80.0, 34.0), (-26.0, -60.0, 22.0), (26.0, -62.0, 22.0)] { g.circ(x + dx, y + dy, r, c("#3f8a5a")); g.circ(x + dx - r * 0.2, y + dy - r * 0.3, r * 0.4, c("#6fb07a")); } for i in 0..6 { let a = t * 0.5 + i as f32; g.circ(x + a.cos() * 40.0, y - 70.0 + a.sin() * 24.0, 2.0, Color::new(1.0, 1.0, 0.7, 0.7)); } }
+        "nui" => { g.tri(vec2(x - 50.0, y), vec2(x + 50.0, y), vec2(x, y - 70.0), c("#c9a23f")); g.tri(vec2(x - 14.0, y - 50.0), vec2(x + 14.0, y - 50.0), vec2(x, y - 70.0), c("#ffe27a")); g.circ(x, y - 40.0, 30.0, Color::new(1.0, 0.85, 0.3, 0.08)); }
+        "quang" => { for i in 0..3 { let yy = y + i as f32 * 10.0; let cl = [Color::new(0.4, 1.0, 0.7, 0.12), Color::new(0.6, 0.6, 1.0, 0.1), Color::new(1.0, 0.6, 0.9, 0.08)][i]; for j in 0..20 { let px = x - 200.0 + j as f32 * 20.0; g.line(px, yy + (t * 0.7 + j as f32 * 0.4 + i as f32).sin() * 8.0, px + 20.0, yy + (t * 0.7 + (j + 1) as f32 * 0.4 + i as f32).sin() * 8.0, 14.0, cl); } } }
+        "cung" => { g.rect(x - 50.0, y - 30.0, 100.0, 30.0, c("#d8c8a0")); g.tri(vec2(x - 60.0, y - 30.0), vec2(x + 60.0, y - 30.0), vec2(x, y - 58.0), c("#3f8a8a")); g.rect(x - 8.0, y - 22.0, 16.0, 22.0, c("#6a4a30")); for i in 0..4 { g.rect(x - 44.0 + i as f32 * 28.0, y - 28.0, 6.0, 28.0, c("#f0e0b8")); } g.circ(x, y - 64.0, 5.0, c("#ffd84a")); }
+        _ => {}
+    }
+}
+
 #[macroquad::main(conf)]
 async fn main() {
     macroquad::rand::srand(now_ms() as u64);
@@ -3336,7 +3401,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, font, title }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, content_h: 0.0, food: vec![], coins: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, kp: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(),
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -3398,7 +3463,7 @@ async fn main() {
         }
         if let Some(sh) = &shot {
             if let Ok(p) = std::env::var("NGU_PANEL") {
-                if frames == 2 { let id = app.st.fish[0].id.clone(); app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Food, "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "breed" => Panel::Breed, "stats" => { app.itab = 1; Panel::Info(id) } , "tu" => { app.itab = 2; Panel::Info(id) }, "hatched" => Panel::Hatched(id), "tower" => Panel::Tower, "fight" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.start_fight(); Panel::Fight }, "act" => Panel::Act, "don" => Panel::Don, "dua" => Panel::Dua, "xa" => { let n = app.st.fish.len(); app.st.fish[n - 1].lv = 20; app.st.fish[n - 1].hg = 80.0; app.st.xa_send(n - 1, 1); Panel::Xa }, "den" => { app.st.ngoc = 100.0; Panel::Den }, "ng" => Panel::Ng, "ban" => { app.st.xu = 1e5; app.st.ngoc = 100.0; for k in ["oc", "rua", "muc", "cua"] { app.st.buy_pet(k); } Panel::Ban }, "nen" => Panel::Nen, "mon" => { app.mon_t = 0.5; app.st.xu = 1e5; app.st.ngoc = 100.0; for k in ["oc", "rua", "muc", "cua"] { app.st.buy_pet(k); } app.st.set_bg("dem"); app.st.tut = Some(99); Panel::None }, "luu" => Panel::Luu, "ask" => { app.itab = 0; let id = app.st.fish[0].id.clone(); let n = app.st.fish[0].n.clone(); app.ask_open(AskK::Fish(id.clone()), format!("Đặt tên mới cho {}", n), "Tiểu Long Nữ".into()); Panel::Info(id) }, "cau" => { app.cau = Some(CauG { n: 1, hits: 1, ph: 0.6, z: 0.4, zw: 0.18 }); Panel::Cau(0) }, "event" => Panel::Event, "bubble" => { app.bub = Some(BubG { t: 20.0, s: 0, b: vec![], n: 0.0, fx: vec![], end: false }); Panel::Bubble }, "dex" => Panel::Dex, "ptb" => { app.st.fish[0].cg = 20; app.st.fish[0].lv = 205; let _ = app.st.ascend(0); Panel::Ptb }, "realms" => Panel::Realms, "tui" => { app.st.put("khoang", 0, 5); app.st.put("hon", 1, 2); Panel::Tui(2) }, "ponds" => { app.st.xu = 1e6; app.st.buy_tank("con"); app.st.buy_tank("lon"); app.st.buy_tank("ap"); app.st.fish[0].hh = "tuong".into(); app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.st.tut = Some(99); let tk = app.tank(); app.orbs.push((tk.x + 120.0, tk.y + 200.0, false, 0.0)); app.orbs.push((tk.x + 280.0, tk.y + 260.0, true, 1.0)); let id = app.st.fish[1].id.clone(); app.play = Some((id, 0, 20.0, vec2(tk.x + 200.0, tk.y + 150.0), vec2(60.0, 0.0), 0, 0.0)); Panel::None }, "tut" => { app.st.tut = Some(1); Panel::None }, "hh" => { app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.itab = 1; app.st.xu = 1e6; app.st.ngoc = 100.0; Panel::Info(app.st.fish[0].id.clone()) }, "deba" => { app.st.db = Some(Db { n: DB_N[0].into(), p: DB_P[0].into(), tp: "sat".into() }); app.st.bn = 50.0; Panel::DeBa }, "deba0" => Panel::DeBa, "army" => { app.st.qd_fix(); app.st.qd[0].n = 120.0; app.st.qd[0].g = app.st.fish[0].id.clone(); Panel::Army(0) }, "worlds" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.st.wd[0].s = 5; app.st.wd[0].c = "ve".into(); app.st.cong = now_ms() - 3.6e6; Panel::Worlds }, "war" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.war = app.st.war_start(0); Panel::War }, "tde" => { app.st.td_new(); Panel::Tde }, "hunt" => Panel::Hunt, "hmap" => { let i = app.st.fish.len() - 1; app.st.send(i, 0); Panel::HMap(0) }, "dp" => Panel::DongPhu, "wheel" => Panel::Wheel, "bag" => Panel::Bag, "quest" => Panel::Quest, "ach" => Panel::Ach, "market" => Panel::Market(6), "phu" => Panel::Market(0), "mine" => Panel::Mine, "garden" => Panel::Garden, "alchemy" => Panel::Alchemy, "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass }, "trade" => Panel::Trade, "bank" => Panel::Bank, "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace }, "none" => Panel::None, _ => Panel::Info(id) }; }
+                if frames == 2 { let id = app.st.fish[0].id.clone(); app.panel = match p.as_str() { "shop" => Panel::Shop(0), "food" => Panel::Food, "list" => Panel::List, "help" => Panel::Help, "update" => Panel::Update, "breed" => Panel::Breed, "stats" => { app.itab = 1; Panel::Info(id) } , "tu" => { app.itab = 2; Panel::Info(id) }, "hatched" => Panel::Hatched(id), "tower" => Panel::Tower, "fight" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.start_fight(); Panel::Fight }, "act" => Panel::Act, "deco" => { for k in ["da","sao","so","san","neo","sui","ruong","den","sua","thap","chau","sen","cay"] { app.st.de.insert(k.into(), 1); } app.st.tut = Some(99); Panel::None }, "deco2" => { for k in ["cau","tau","mon","nui","quang","cung"] { app.st.de.insert(k.into(), 1); } app.st.tut = Some(99); Panel::None }, "unl" => { app.st.tut = Some(99); app.unl = vec![("Lịch luyện", Panel::Hunt), ("Vượt ải", Panel::Pass), ("Thương hội", Panel::Trade)]; Panel::None }, "don" => Panel::Don, "dua" => Panel::Dua, "xa" => { let n = app.st.fish.len(); app.st.fish[n - 1].lv = 20; app.st.fish[n - 1].hg = 80.0; app.st.xa_send(n - 1, 1); Panel::Xa }, "den" => { app.st.ngoc = 100.0; Panel::Den }, "ng" => Panel::Ng, "ban" => { app.st.xu = 1e5; app.st.ngoc = 100.0; for k in ["oc", "rua", "muc", "cua"] { app.st.buy_pet(k); } Panel::Ban }, "nen" => Panel::Nen, "mon" => { app.mon_t = 0.5; app.st.xu = 1e5; app.st.ngoc = 100.0; for k in ["oc", "rua", "muc", "cua"] { app.st.buy_pet(k); } app.st.set_bg("dem"); app.st.tut = Some(99); Panel::None }, "luu" => Panel::Luu, "ask" => { app.itab = 0; let id = app.st.fish[0].id.clone(); let n = app.st.fish[0].n.clone(); app.ask_open(AskK::Fish(id.clone()), format!("Đặt tên mới cho {}", n), "Tiểu Long Nữ".into()); Panel::Info(id) }, "cau" => { app.cau = Some(CauG { n: 1, hits: 1, ph: 0.6, z: 0.4, zw: 0.18 }); Panel::Cau(0) }, "event" => Panel::Event, "bubble" => { app.bub = Some(BubG { t: 20.0, s: 0, b: vec![], n: 0.0, fx: vec![], end: false }); Panel::Bubble }, "dex" => Panel::Dex, "ptb" => { app.st.fish[0].cg = 20; app.st.fish[0].lv = 205; let _ = app.st.ascend(0); Panel::Ptb }, "realms" => Panel::Realms, "tui" => { app.st.put("khoang", 0, 5); app.st.put("hon", 1, 2); Panel::Tui(2) }, "ponds" => { app.st.xu = 1e6; app.st.buy_tank("con"); app.st.buy_tank("lon"); app.st.buy_tank("ap"); app.st.fish[0].hh = "tuong".into(); app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.st.tut = Some(99); let tk = app.tank(); app.orbs.push((tk.x + 120.0, tk.y + 200.0, false, 0.0)); app.orbs.push((tk.x + 280.0, tk.y + 260.0, true, 1.0)); let id = app.st.fish[1].id.clone(); app.play = Some((id, 0, 20.0, vec2(tk.x + 200.0, tk.y + 150.0), vec2(60.0, 0.0), 0, 0.0)); Panel::None }, "tut" => { app.st.tut = Some(1); Panel::None }, "hh" => { app.st.fish[0].lv = 60; app.st.fish[0].cg = 6; app.itab = 1; app.st.xu = 1e6; app.st.ngoc = 100.0; Panel::Info(app.st.fish[0].id.clone()) }, "deba" => { app.st.db = Some(Db { n: DB_N[0].into(), p: DB_P[0].into(), tp: "sat".into() }); app.st.bn = 50.0; Panel::DeBa }, "deba0" => Panel::DeBa, "army" => { app.st.qd_fix(); app.st.qd[0].n = 120.0; app.st.qd[0].g = app.st.fish[0].id.clone(); Panel::Army(0) }, "worlds" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.st.wd[0].s = 5; app.st.wd[0].c = "ve".into(); app.st.cong = now_ms() - 3.6e6; Panel::Worlds }, "war" => { app.st.qd_fix(); app.st.qd[0].n = 200.0; app.war = app.st.war_start(0); Panel::War }, "tde" => { app.st.td_new(); Panel::Tde }, "hunt" => Panel::Hunt, "hmap" => { let i = app.st.fish.len() - 1; app.st.send(i, 0); Panel::HMap(0) }, "dp" => Panel::DongPhu, "wheel" => Panel::Wheel, "bag" => Panel::Bag, "quest" => Panel::Quest, "ach" => Panel::Ach, "market" => Panel::Market(6), "phu" => Panel::Market(0), "mine" => Panel::Mine, "garden" => Panel::Garden, "alchemy" => Panel::Alchemy, "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass }, "trade" => Panel::Trade, "bank" => Panel::Bank, "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace }, "none" => Panel::None, _ => Panel::Info(id) }; }
             }
             if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); break; }
         }
