@@ -1,6 +1,6 @@
 {
- "code": 13,
- "name": "1.0.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.0.0.apk",
- "notes": "Bản đầy đủ. Mới: Linh Tuyền chiêu mộ, Sự kiện hằng ngày với trò vớt bong bóng báu, Đồ giám, Phi thăng và Phi Thăng Bảng (Tiên duyên tăng sức cả tông môn), bảng Cảnh giới, Túi đồ."
+ "code": 14,
+ "name": "1.0.1",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.0.1.apk",
+ "notes": "Sửa lỗi: bấm nút ở phần dưới các bảng (như Rút huyết mạch) bị mở nhầm bảng Chọn mồi. Sửa lỗi số cá vượt quá sức chứa các hồ khi linh noãn nở ở Ôn dưỡng trì."
 }
