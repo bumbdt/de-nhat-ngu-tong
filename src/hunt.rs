@@ -107,7 +107,7 @@ impl State {
         if self.hunters() >= self.h_max() { return; }
         for fi in 0..self.fish.len() {
             let f = &self.fish[fi];
-            if f.ah.unwrap_or(0) > 0 && f.tk != "map" && !f.full9() && f.bq == 0 && now_ms() > f.aht && f.ill.is_empty() {
+            if f.ah.unwrap_or(0) > 0 && !crate::more::away(f) && !f.full9() && f.bq == 0 && now_ms() > f.aht && f.ill.is_empty() {
                 let b = self.best_map(f);
                 if f.cp() / mob_cp(b) >= 0.5 { self.send(fi, b); return; }
             }

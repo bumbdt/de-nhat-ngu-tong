@@ -79,3 +79,100 @@ fn drop_path(v: &mut serde_json::Value, path: &str) -> bool {
         None => cur.as_object_mut().map_or(false, |m| m.remove(&last).is_some()),
     }
 }
+
+// ================= thỉnh cầu, nghiên cứu, đèn thần, thám hiểm, trợ thủ, nền bể, thủy quái =================
+use crate::fish::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Order { pub k: String, pub r: usize, pub x: f64, pub n: f64, pub t: f64 }
+pub const RS: [(&str, &str, &str); 4] = [("qc", "Danh tiếng", "Lễ tạ khi tiễn đệ tử xuống núi +10% mỗi bậc"), ("dd", "Địa chất", "Đào khoáng nhanh hơn 8% mỗi bậc"), ("mt", "Hộ kiếp", "Tỉ lệ vượt thiên kiếp +2% mỗi bậc"), ("dt", "Di truyền", "Kết đạo lữ dễ ra cá hiếm hơn")];
+pub const RC5: [f64; 5] = [300.0, 900.0, 2500.0, 7000.0, 18000.0];
+pub const LAMP: [f64; 7] = [40.0, 32.0, 17.0, 7.0, 3.0, 0.9, 0.1];
+pub const XA: [(&str, f64, f64, f64); 3] = [("Rạn san hô", 5.0, 100.0, 1.0), ("Xác tàu cổ", 20.0, 450.0, 3.0), ("Vực thẳm", 60.0, 1500.0, 8.0)];
+/// trợ thủ: tên, việc, giá hạ thạch, giá ngọc (Tôm Vệ Sinh bỏ vì bể không cần dọn)
+pub const PT: [(&str, &str, &str, f64, f64); 4] = [("oc", "Ốc Thợ Mỏ", "Thêm một suất đào khoáng", 800.0, 0.0), ("rua", "Rùa Y Sĩ", "Cứ 40 giây chữa cá bệnh hoặc cho con đói nhất ăn", 3000.0, 0.0), ("muc", "Mực Hộ Vệ", "Tự đánh thủy quái xâm nhập", 0.0, 20.0), ("cua", "Cua Thợ Ngọc", "Cứ 10 phút chơi đào được 1 ngọc", 0.0, 30.0)];
+/// nền bể: tên, giá ngọc, nước trên, nước dưới, núi 1, núi 2, cát 1, cát 2
+pub const BG: [(&str, &str, f64, [&str; 6]); 5] = [
+    ("", "Bích Hải", 0.0, ["#123f47", "#06222a", "#1d5a5f", "#0f3a40", "#5a5238", "#2e2a1d"]),
+    ("hoang", "Hoàng hôn", 8.0, ["#6f4450", "#1d1826", "#8a5a58", "#45303f", "#9a7a5a", "#2e221f"]),
+    ("rung", "Cổ lâm", 8.0, ["#33583f", "#0e211b", "#4b7350", "#22422f", "#7d7a50", "#23241a"]),
+    ("dem", "Dạ nguyệt", 15.0, ["#121f40", "#050915", "#1d3157", "#0d1830", "#5a6274", "#14161f"]),
+    ("tien", "Tiên cảnh", 25.0, ["#6f6f9c", "#272a4a", "#9290b8", "#51517f", "#a39ba8", "#34313f"]),
+];
+pub fn bg_pal(k: &str) -> [&'static str; 6] { BG.iter().find(|b| b.0 == k).map_or(BG[0].3, |b| b.3) }
+
+/// cá đang đi xa (lịch luyện, thám hiểm)
+pub fn away(f: &Fish) -> bool { f.tk == "map" || f.tk == "xa" }
+
+impl State {
+    pub fn rs(&self, k: &str) -> u32 { self.rs.get(k).copied().unwrap_or(0) }
+    pub fn research(&mut self, k: &str) -> bool { let l = self.rs(k) as usize; if l >= 5 || self.xu < RC5[l] { return false; } self.xu -= RC5[l]; self.rs.insert(k.into(), l as u32 + 1); true }
+    fn new_order(&self) -> Order {
+        let mt = self.max_tier();
+        let ks: Vec<&str> = sp_keys().into_iter().filter(|k| { let s = vs(&sp(k)["src"]); crate::extras::spt(k) <= mt && s != "sk" && s != "mu" && (s != "cau" || (0..7).any(|n| self.alb.contains_key(&format!("{}{}", k, n)))) }).collect();
+        let k = if ks.is_empty() { "bay" } else { any(&ks) };
+        let q = r(); let rr = if q < 0.68 { 0 } else if q < 0.93 { 1 } else { 2 };
+        Order { k: k.into(), r: rr, x: (vf(&sp(k)["c"]) * wm(rr) * 1.7 * 1.6 / 10.0).round() * 10.0, n: (rr * 2 + 1) as f64, t: 0.0 }
+    }
+    pub fn fill_orders(&mut self) { while self.od.len() < 3 { let o = self.new_order(); self.od.push(o); } for i in 0..self.od.len() { if self.od[i].t > 0.0 && self.od[i].t <= now_ms() { self.od[i] = self.new_order(); } } }
+    pub fn od_match(&self, i: usize) -> Option<usize> {
+        let o = &self.od[i]; if o.t > now_ms() { return None; }
+        (0..self.fish.len()).filter(|&j| { let f = &self.fish[j]; f.k == o.k && f.rk() >= o.r && f.stage() > 1 && f.ill.is_empty() && !away(f) }).min_by(|a, b| self.fish[*a].worth().partial_cmp(&self.fish[*b].worth()).unwrap())
+    }
+    pub fn deliver(&mut self, i: usize) -> Option<String> {
+        let fi = self.od_match(i)?; if self.fish.len() < 2 { return None; }
+        let o = self.od[i].clone(); let n = self.fish[fi].n.clone();
+        self.unequip(fi); let f = self.fish.remove(fi); self.team.retain(|x| *x != f.id); for q in self.qd.iter_mut() { if q.g == f.id { q.g.clear(); } }
+        let (v, g) = self.st_pay2(o.x); self.add_l(v, g); self.ngoc += o.n; self.st_add("don", 1.0);
+        self.od[i] = Order { t: now_ms() + 60000.0, ..o };
+        Some(format!("{} theo tông môn bạn đi, nhận {} {} và {} ngọc.", n, fmt_num(v), crate::economy::CU[g], o.n))
+    }
+    pub fn od_skip(&mut self, i: usize) { self.od[i].t = now_ms() + 120000.0; }
+    /// đèn thần: trả về số phẩm, linh noãn được thêm (nở ngay)
+    pub fn lamp(&mut self) -> Option<usize> {
+        if self.ngoc < 10.0 || !self.room() || !self.fish_room() { return None; }
+        self.ngoc -= 10.0; self.pity += 1;
+        let mut q = r() * 100.0; let mut n = 0; while n < 6 { q -= LAMP[n]; if q < 0.0 { break; } n += 1; }
+        if self.pity >= 10 && n < 2 { n = 2; } if n > 1 { self.pity = 0; }
+        let ks: Vec<&str> = sp_keys().into_iter().filter(|k| { let s = vs(&sp(k)["src"]); s != "sk" && s != "mu" }).collect();
+        let k = any(&ks).to_string(); self.egg1(&k, n, "đèn thần"); if let Some(e) = self.eggs.last_mut() { e.t = 0.0; }
+        Some(n)
+    }
+    pub fn xa_out(&self) -> usize { self.fish.iter().filter(|f| f.tk == "xa").count() }
+    pub fn xa_send(&mut self, fi: usize, z: usize) -> bool {
+        let f = &self.fish[fi];
+        if self.xa_out() >= 3 || away(f) || f.stage() < 2 || !f.ill.is_empty() || f.hg < 25.0 || self.fish.len() - self.xa_out() < 2 { return false; }
+        let id = f.id.clone(); self.team.retain(|x| *x != id);
+        let f = &mut self.fish[fi]; f.home = State::home(f).to_string(); f.tk = "xa".into(); f.xa = z as u32; f.back = now_ms() + XA[z].1 * 60000.0; true
+    }
+    pub fn xa_back(&mut self, fi: usize) -> Option<String> {
+        let f = &self.fish[fi]; if f.tk != "xa" || f.back > now_ms() { return None; }
+        let x = XA[(f.xa as usize).min(2)]; let m = 1.0 + f.rk() as f64 * 0.4 + f.cg as f64 * 0.15;
+        let (v, g) = self.st_pay2((x.2 * m).round()); self.add_l(v, g); let n = (x.3 * m).round(); self.ngoc += n;
+        let mut t = format!("{} {} và {} ngọc", fmt_num(v), crate::economy::CU[g], n);
+        if r() < 0.35 { let tt = self.max_tier(); self.med[tt] += 1; t += &format!(", 1 {}", vs(&crate::data::t("MED")[tt][0])); }
+        let h = self.fish[fi].home.clone(); let to = if !h.is_empty() && self.place_ok(&h) { h } else { self.place().unwrap_or("chinh").to_string() };
+        let f = &mut self.fish[fi]; f.tk = to; f.hg = f.hg.min(40.0); f.tm += 5.0; self.st_add("xa", 1.0);
+        Some(format!("{} mang về {}", self.fish[fi].n, t))
+    }
+    pub fn buy_pet(&mut self, k: &str) -> bool {
+        let Some(p) = PT.iter().find(|p| p.0 == k) else { return false };
+        if self.pets.contains_key(k) || self.xu < p.3 || self.ngoc < p.4 { return false; }
+        self.xu -= p.3; self.ngoc -= p.4; self.pets.insert(k.into(), 1); true
+    }
+    pub fn pet(&self, k: &str) -> bool { self.pets.contains_key(k) }
+    pub fn set_bg(&mut self, k: &str) -> bool {
+        let Some(b) = BG.iter().find(|b| b.0 == k) else { return false };
+        if !k.is_empty() && !self.bgs.contains_key(k) { if self.ngoc < b.2 { return false; } self.ngoc -= b.2; self.bgs.insert(k.into(), 1); }
+        self.bg = k.into(); true
+    }
+    /// đánh bại thủy quái
+    pub fn mon_kill(&mut self, tk: &str) -> String {
+        self.st_add("kill", 1.0); let t = self.max_tier(); self.put("yd", t, 2);
+        for f in self.fish.iter_mut() { if !away(f) && State::home(f) == tk { let v = need_x(f.lv) * 0.03; State::add_exp(f, v); } }
+        let (v, g) = self.st_pay2(40.0 + self.lv as f64 * 6.0); self.add_l(v, g); self.ngoc += 2.0;
+        format!("Đuổi được thủy quái, thưởng {} {}, 2 ngọc và yêu đan", fmt_num(v), crate::economy::CU[g])
+    }
+}

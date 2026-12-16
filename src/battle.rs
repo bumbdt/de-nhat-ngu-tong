@@ -115,7 +115,7 @@ pub fn foes(n: u32) -> Vec<Unit> {
         unit(f, [170.0 * m, 17.0 * p * if boss { 1.5 } else { 1.0 }, 14.0 * p, 48.0 + n as f64 * 0.6], true, boss)
     }).collect()
 }
-pub fn fit(f: &Fish) -> bool { f.tk != "map" && f.stage() > 1 && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }
+pub fn fit(f: &Fish) -> bool { !crate::more::away(f) && f.stage() > 1 && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }
 
 impl Battle {
     pub fn new(n: u32, team: Vec<Fish>) -> Battle {

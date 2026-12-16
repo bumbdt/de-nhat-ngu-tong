@@ -314,13 +314,14 @@ impl Gfx {
     }
 
     // ---------------- cảnh ----------------
-    pub fn scene(&self, x: f32, y: f32, w: f32, h: f32, t: f32) {
+    pub fn scene(&self, x: f32, y: f32, w: f32, h: f32, t: f32, pal: &[&str; 6]) {
         let s = self.s;
-        let top = hex("#123f47"); let bot = hex("#06222a");
+        let top = hex(pal[0]); let bot = hex(pal[1]);
+        let (m1, m3) = (hex(pal[2]), hex(pal[3])); let m2 = Color::new((m1.r + m3.r) / 2.0, (m1.g + m3.g) / 2.0, (m1.b + m3.b) / 2.0, 1.0);
         let v = |px: f32, py: f32, c: Color| Vertex::new(px * s, py * s, 0.0, 0.0, 0.0, c);
         draw_mesh(&Mesh { vertices: vec![v(x, y, top), v(x + w, y, top), v(x + w, y + h, bot), v(x, y + h, bot)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
         // núi thủy mặc xa
-        for (layer, (col, amp, base)) in [(hex("#1d5a5f"), 0.16f32, 0.55f32), (hex("#174a50"), 0.12, 0.66), (hex("#0f3a40"), 0.09, 0.76)].iter().enumerate() {
+        for (layer, (col, amp, base)) in [(m1, 0.16f32, 0.55f32), (m2, 0.12, 0.66), (m3, 0.09, 0.76)].iter().enumerate() {
             let mut vs = vec![]; let mut ids: Vec<u16> = vec![];
             let n = 30;
             for i in 0..=n {
@@ -343,7 +344,7 @@ impl Gfx {
         }
         // đáy cát
         let fy = y + h * 0.88;
-        let sa = hex("#5a5238"); let sb = hex("#2e2a1d");
+        let sa = hex(pal[4]); let sb = hex(pal[5]);
         draw_mesh(&Mesh { vertices: vec![v(x, fy, sa), v(x + w, fy, sa), v(x + w, y + h, sb), v(x, y + h, sb)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
         for i in 0..40 { let q = (i as f32 * 0.6180339).fract(); let r = (i as f32 * 0.4142).fract(); self.circ(x + q * w, fy + 3.0 + r * (h * 0.11), 1.2 + r * 1.5, Color::new(0.85, 0.8, 0.6, 0.25)); }
         // đá

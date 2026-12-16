@@ -16,6 +16,8 @@ static MOD_ATK: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
 static MOD_HP: AtomicU64 = AtomicU64::new(0x3FF0000000000000);
 pub fn set_hp(v: f64) { MOD_HP.store(v.to_bits(), Ordering::Relaxed); }
 static MOD_TDU: AtomicU64 = AtomicU64::new(0);
+static MOD_QC: AtomicU64 = AtomicU64::new(0);
+pub fn set_qc(v: u32) { MOD_QC.store(v as u64, Ordering::Relaxed); }
 pub fn set_tdu(v: u32) { MOD_TDU.store(v as u64, Ordering::Relaxed); }
 pub fn mod_tdu() -> f64 { MOD_TDU.load(Ordering::Relaxed) as f64 }
 pub fn mod_hp() -> f64 { f64::from_bits(MOD_HP.load(Ordering::Relaxed)) }
@@ -83,7 +85,8 @@ pub struct Fish {
     pub kf: String,                  // công pháp đã học
     pub o: String,
     pub mp: u32, pub hq: f64, pub kq: f64, pub ah: Option<u8>, pub aht: f64, // lịch luyện
-    pub hb: u32, pub hh: String, pub ng: u8, // căn cốt, hóa hình                   // trang phục đang mặc
+    pub hb: u32, pub hh: String, pub ng: u8, // căn cốt, hóa hình
+    pub xa: u32, pub back: f64, pub home: String, // thám hiểm                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -249,7 +252,7 @@ impl Fish {
     pub fn bl(&self) -> usize { let bl = [0.0, 30.0, 100.0, 250.0, 500.0]; let mut n = 0; while n < 4 && self.tm as f64 >= bl[n + 1] { n += 1; } n }
     pub fn worth(&self) -> f64 {
         let bdg = self.bd_v().map_or(1.0, |v| vf(&v["g"]));
-        (vf(&sp(&self.k)["c"]) * wm(self.rk()) * [0.4, 0.9, 1.7][self.stage()] * if self.ill.is_empty() { 1.0 } else { 0.5 } * bdg * (1.0 + 0.3 * self.cg as f64)).round()
+        (vf(&sp(&self.k)["c"]) * wm(self.rk()) * [0.4, 0.9, 1.7][self.stage()] * if self.ill.is_empty() { 1.0 } else { 0.5 } * bdg * (1.0 + 0.3 * self.cg as f64) * (1.0 + 0.1 * MOD_QC.load(Ordering::Relaxed) as f64)).round()
     }
     /// tên cảnh giới chi tiết (kyOf)
     pub fn realm(&self) -> String {
@@ -324,6 +327,7 @@ impl Fish {
     /// lý do chưa kết đạo lữ được (rỗng = được)
     pub fn why(&self) -> String {
         if self.tk == "map" { return "Đang lịch luyện".into(); }
+        if self.tk == "xa" { return "Đang thám hiểm".into(); }
         if self.lv < 10 { return format!("Cấp {}/10", self.lv); }
         if self.bd() == "vo" { return "Vô sinh".into(); }
         if self.no_breed() { return "Bị nguyền tuyệt tự".into(); }

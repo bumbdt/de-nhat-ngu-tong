@@ -30,8 +30,8 @@ pub fn today() -> String {
     format!("{}-{}-{}", if m <= 2 { y + 1 } else { y }, m, d)
 }
 /// nhiệm vụ ngày chưa có tính năng thì bỏ (lau rêu, linh tuyền, thỉnh cầu)
-const DQ_SKIP: [&str; 2] = ["wipe", "don"];
-const ACH_SKIP: [&str; 3] = ["wipe", "kill", "don"];
+const DQ_SKIP: [&str; 1] = ["wipe"];
+const ACH_SKIP: [&str; 1] = ["wipe"];
 pub fn ach_ok(k: &str) -> bool { !ACH_SKIP.contains(&k) }
 
 // ---- phù lục ----

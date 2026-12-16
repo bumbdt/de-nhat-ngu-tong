@@ -28,7 +28,7 @@ pub const TUT: [(&str, &str); 7] = [
 impl State {
     pub fn own(&self, t: &str) -> bool { t == "chinh" || self.tanks.get(t).copied().unwrap_or(0) > 0 }
     pub fn cap_t(&self, t: &str) -> usize { if t == "chinh" { self.cap } else { self.tanks.get(t).copied().unwrap_or(0) as usize } }
-    pub fn home(f: &Fish) -> &str { if f.tk.is_empty() || f.tk == "map" || f.tk == "ap" { "chinh" } else { f.tk.as_str() } }
+    pub fn home(f: &Fish) -> &str { if f.tk == "xa" && !f.home.is_empty() && f.home != "xa" { f.home.as_str() } else if f.tk.is_empty() || f.tk == "map" || f.tk == "ap" || f.tk == "xa" { "chinh" } else { f.tk.as_str() } }
     pub fn cnt(&self, t: &str) -> usize { if t == "ap" { self.eggs.len() } else { self.fish.iter().filter(|f| f.tk != "map" && State::home(f) == t).count() + self.fish.iter().filter(|f| f.tk == "map" && t == "chinh").count() } }
     pub fn egg_t(&self) -> &'static str { if self.own("ap") { "ap" } else { "chinh" } }
     pub fn place_ok(&self, t: &str) -> bool { self.free(t) }
@@ -39,7 +39,7 @@ impl State {
     pub fn settle(&mut self) -> Vec<String> {
         let mut out = vec![];
         for i in 0..self.fish.len() {
-            if self.fish[i].tk == "map" { continue; }
+            if crate::more::away(&self.fish[i]) { continue; }
             let h = State::home(&self.fish[i]).to_string();
             if self.fish[i].tk != h { self.fish[i].tk = h.clone(); }
             let grown = h == "con" && self.fish[i].stage() > 1;

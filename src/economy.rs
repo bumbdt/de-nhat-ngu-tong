@@ -56,10 +56,10 @@ impl State {
 
     // ---------- khoáng mạch ----------
     pub fn mo_cap(&self) -> f64 { if self.tui > 0 { 1440.0 } else { 480.0 } }
-    pub fn mo_slot(&self) -> usize { 3 }
+    pub fn mo_slot(&self) -> usize { if self.pet("oc") { 4 } else { 3 } }
     pub fn dig_p(f: &Fish) -> f64 { (0.6 + f.sv(0) / 120.0) * (1.0 + 0.15 * f.rk() as f64) * f.bd_v().map_or(1.0, |b| vf(&b["x"]).max(1.0)) * f.hm_f("d") * if crate::extras::kfh(f, "bao") { 1.2 } else { 1.0 } }
     pub fn miners(&self) -> Vec<usize> { self.mo.m.iter().filter_map(|id| self.find(id)).filter(|&i| self.fish[i].tier() >= self.mo.t).collect() }
-    pub fn mo_rate(&self) -> f64 { RT[self.mo.t] * self.miners().iter().map(|&i| State::dig_p(&self.fish[i])).sum::<f64>() * self.gain_x() * (1.0 + self.tr_v("mach")) }
+    pub fn mo_rate(&self) -> f64 { RT[self.mo.t] * self.miners().iter().map(|&i| State::dig_p(&self.fish[i])).sum::<f64>() * self.gain_x() * (1.0 + self.tr_v("mach")) * (1.0 + 0.08 * self.rs("dd") as f64) }
     pub fn mo_now(&self) -> (f64, f64) {
         let m = ((now_ms() - self.mo.ts) / 60000.0).clamp(0.0, self.mo_cap());
         (self.mo.v + self.mo_rate() * m, self.mo.o + self.miners().len() as f64 * m / 2.0)
@@ -115,7 +115,7 @@ impl State {
     // ---------- vượt ải ----------
     pub fn ai_n(&self) -> u32 { self.ai }
     pub fn gate(&self, c: u32) -> bool { (c == 18 || c == 33 || c == 42) && self.ai < c * 5 }
-    pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; f.tk != "map" && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
+    pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; !crate::more::away(f) && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
     /// thưởng ải c cửa s; sweep: quét lại
     pub fn ai_win(&mut self, c: u32, s: u32, sweep: bool) -> String {
         let t = ai_t(c); let g = GT[t]; let b = s == 4;
