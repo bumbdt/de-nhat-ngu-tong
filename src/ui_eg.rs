@@ -133,19 +133,8 @@ impl App {
             }
             unsafe { get_internal_gl().quad_gl.scissor(None); }
         }
-        // thân bảng kiểu cũ
-        if let Some((clip, o, w)) = self.legacy.take() {
-            if self.ask.is_none() {
-                let s = self.g.s;
-                unsafe { get_internal_gl().quad_gl.scissor(Some(((clip.min.x * s) as i32, (clip.min.y * s) as i32, (clip.width() * s) as i32, (clip.height() * s) as i32))); }
-                let saved = self.inp.click;
-                if let Some(c) = self.inp.click { if !clip.contains(eg::pos2(c.x, c.y)) { self.inp.click = None; } }
-                let h = self.legacy_body(o.x, o.y, w);
-                self.content_h = h + 8.0;
-                self.inp.click = saved;
-                unsafe { get_internal_gl().quad_gl.scissor(None); }
-            }
-        }
+        // phần vẽ kiểu cũ trong bảng
+        if self.ask.is_none() { self.run_legs(); } else { self.legs.clear(); }
         if let Some((done, cancel, _)) = ask_res { self.ask_finish(done, cancel); }
     }
 
@@ -195,12 +184,10 @@ impl App {
                         Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
+                        Panel::Bag => self.e_bag(ui), Panel::Tower => self.e_tower(ui), Panel::Pass => self.e_pass(ui), Panel::Garden => self.e_garden(ui), Panel::Alchemy => self.e_alchemy(ui), Panel::Trade => self.e_trade(ui), Panel::Mine => self.e_mine(ui),
+                        Panel::Shop(t) => self.e_shop(ui, t), Panel::List => self.e_list(ui), Panel::Breed => self.e_breed(ui), Panel::Hatched(id) => self.e_hatched(ui, &id),
                         Panel::Rank => self.e_rank(ui), Panel::Dex => self.e_dex(ui), Panel::Decide(i) => self.e_decide(ui, i), Panel::Tde => self.e_tde(ui), Panel::Xa => self.e_xa(ui),
-                        _ => {
-                            let w = ui.available_width(); let h = self.content_h.max(60.0);
-                            let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
-                            self.legacy = Some((ui.clip_rect(), r.min, w));
-                        }
+                        _ => self.leg(ui, LegK::Body),
                     }
                     ui.add_space(16.0);
                 });
@@ -220,7 +207,7 @@ impl App {
         let mc = self.st.max_cg();
         for (gn, items) in self.act_items() {
             h2(ui, gn);
-            let cw = (ui.available_width() - 8.0) / 2.0;
+            let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
             for pair in items.chunks(2) {
                 ui.horizontal(|ui| {
                     for (n, p) in pair {
@@ -588,7 +575,7 @@ impl App {
             let l: Vec<&str> = ks.iter().copied().filter(|k| vs(&sp(k)["src"]) == s).collect();
             if l.is_empty() { continue; }
             h2(ui, tt);
-            let cw = (ui.available_width() - 8.0) / 2.0;
+            let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
             for pair in l.chunks(2) {
                 ui.horizontal(|ui| { for k in pair {
                     let has = self.st.dex_n(k) > 0;
@@ -647,7 +634,7 @@ impl App {
         ui.horizontal(|ui| { for (i, z) in XA.iter().enumerate() { let r = ui.add(eg::Button::new(RichText::new(format!("{}\n{} phút", z.0, z.1)).size(12.5)).selected(i == self.xa_k).min_size(eg::vec2(bw, 44.0))); reg(&r, z.0, true); if r.clicked() { self.xa_k = i; } } });
         h2(ui, "Chọn cá");
         let l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| !away(&self.st.fish[i])).collect();
-        let cw = (ui.available_width() - 8.0) / 2.0; let mut pick = None;
+        let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let mut pick = None;
         for pair in l.chunks(2) {
             ui.horizontal(|ui| { for &fi in pair {
                 let f = self.st.fish[fi].clone();
@@ -661,6 +648,363 @@ impl App {
             } });
         }
         if let Some(fi) = pick { let z = self.xa_k; if self.st.xa_send(fi, z) { sfx("tap"); self.say(format!("{} lên đường tới {}", self.st.fish[fi].n, XA[z].0)); self.st.save(); } }
+    }
+
+
+    // ---------------- ô vẽ kiểu cũ nhúng trong bảng egui ----------------
+    /// chừa chỗ cho một phần vẽ bằng macroquad (cảnh động, lò rèn…), vẽ sau khi egui vẽ xong
+    fn leg(&mut self, ui: &mut eg::Ui, k: LegK) {
+        let id = format!("{:?}{:?}", k, self.panel); let w = ui.available_width(); let h = self.leg_h.get(&id).copied().unwrap_or(80.0).max(20.0);
+        let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
+        self.legs.push((ui.clip_rect(), r.min, w, k));
+    }
+    pub fn run_legs(&mut self) {
+        let legs = std::mem::take(&mut self.legs); let s = self.g.s;
+        for (clip, o, w, k) in legs {
+            unsafe { get_internal_gl().quad_gl.scissor(Some(((clip.min.x * s) as i32, (clip.min.y * s) as i32, (clip.width() * s) as i32, (clip.height() * s) as i32))); }
+            let saved = self.inp.click;
+            if let Some(c) = self.inp.click { if !clip.contains(eg::pos2(c.x, c.y)) { self.inp.click = None; } }
+            let id = format!("{:?}{:?}", k, self.panel);
+            let h = match k { LegK::Forge(t) => self.forge_ui(t, o.x, o.y, w), LegK::Rock => self.mine_rock(o.x, o.y, w), LegK::Body => self.legacy_body(o.x, o.y, w) };
+            self.leg_h.insert(id, h + 6.0);
+            if self.inp.click.is_none() || saved.is_none() { self.inp.click = saved; } else { self.inp.click = saved; }
+            unsafe { get_internal_gl().quad_gl.scissor(None); }
+        }
+    }
+    /// ô chip phẩm
+    fn rk_chip(ui: &mut eg::Ui, n: usize) { eg::Frame::NONE.fill(c32(rk_color(n))).corner_radius(6).inner_margin(eg::Margin::symmetric(6, 1)).show(ui, |ui| ui.label(RichText::new(rk_name(n)).size(11.0).color(Color32::from_rgb(20, 15, 25)))); }
+    /// ô cá chọn được (thẻ); trả về true khi chạm
+    fn fish_tile(&mut self, ui: &mut eg::Ui, f: &Fish, w: f32, sub: &str, ok: bool, sel: bool) -> bool {
+        let r = eg::Frame::NONE.fill(if sel { Color32::from_rgb(140, 107, 46) } else { C_CARD }).corner_radius(9).inner_margin(6).show(ui, |ui| { ui.set_width(w - 12.0); ui.horizontal(|ui| {
+            self.eg_fish(ui, f, 44.0, 38.0, if ok { 1.0 } else { 0.4 });
+            ui.vertical(|ui| { ui.label(RichText::new(&f.n).size(13.0).color(if ok { C_INK } else { C_DIM })); if ok && sub.is_empty() { App::rk_chip(ui, f.rk()); } else { ui.label(RichText::new(sub).size(11.5).color(if ok { C_GOLD } else { C_DIM })); } });
+        }); }).response.interact(eg::Sense::click());
+        if ok { reg(&r, &f.n, true); }
+        let c = ok && r.clicked(); if c { sfx("tap"); } c
+    }
+
+    fn e_shop(&mut self, ui: &mut eg::Ui, tab: u8) {
+        self.e_wallet(ui);
+        match tab {
+            0 => {
+                let full = !self.st.fish_room(); let ml = self.st.lv;
+                let mut keys: Vec<&str> = sp_keys().into_iter().filter(|k| sp(k)["src"].is_null() || vs(&sp(k)["src"]).is_empty()).collect();
+                keys.sort_by(|a, b| vf(&sp(a)["c"]).partial_cmp(&vf(&sp(b)["c"])).unwrap());
+                for k in keys {
+                    let s = sp(k); let need = vf(&s["lv"]) as u32; let unlocked = ml >= need; let c = vf(&s["c"]);
+                    let hit = card(ui, |ui| { let mut hit = false; ui.horizontal(|ui| {
+                        let tmp = Fish { k: k.into(), lv: 10, ..Default::default() }; self.eg_fish(ui, &tmp, 64.0, 44.0, if unlocked { 1.0 } else { 0.35 });
+                        ui.vertical(|ui| { ui.set_width(ui.available_width() - 100.0); ui.label(RichText::new(vs(&s["n"])).size(15.0)); note(ui, &if unlocked { format!("Giá trị {}", fmt_num(c)) } else { format!("Cần tông cấp {}", need) }); });
+                        ui.with_layout(eg::Layout::right_to_left(eg::Align::Center), |ui| { hit = btn(ui, &if full { "Hồ đầy".to_string() } else { fmt_num(c) }, !full && unlocked && self.st.xu >= c, 90.0); });
+                    }); hit });
+                    if hit { self.st.xu -= c; let f = Fish::new(k); self.st.alb.entry(format!("{}0", k)).or_insert(1); self.say(format!("{} gia nhập tông môn, đặt tên {}.", vs(&s["n"]), f.n)); self.st.fish.push(f); let ni = self.st.fish.len() - 1; self.st.put_new(ni); self.st.save(); }
+                }
+            }
+            1 => {
+                let med = t("MED");
+                for n in 0..4usize {
+                    let m = &med[n]; let c = vf(&m[1]); let ok = n <= self.st.max_tier();
+                    if row(ui, &format!("{} (có {})", vs(&m[0]), self.st.med[n]), vs(&m[2]), &if ok { fmt_num(c) } else { "Chưa mở".into() }, ok && self.st.xu >= c) { self.st.xu -= c; self.st.med[n] += 1; self.say(format!("Đã mua {}.", vs(&m[0]))); self.st.save(); }
+                }
+                note(ui, "Muốn dùng thuốc, chạm vào con cá trong bể hoặc trong Đệ tử.");
+            }
+            3 => {
+                let tt = self.st.max_tier(); let g = GT[tt];
+                note(ui, &format!("Đồ giai đoạn {} (theo cá mạnh nhất). Rương có: linh thạch, pháp bảo, đan dược, vật liệu.", TN[tt]));
+                let c1 = U[tt] * 14.0; let c2 = 6.0 + tt as f64 * 5.0;
+                if wide(ui, &format!("Mở Rương {}, {} {}", TN[tt], fmt_num(c1), CU[g]), self.st.bal(g) >= c1, false) { self.st.pay_l(c1, g); let m = self.st.chest(tt, false); self.say(format!("Mở rương được {}", m)); self.st.save(); }
+                if wide(ui, &format!("Mở Rương {} thượng hạng, {} ngọc", TN[tt], c2), self.st.ngoc >= c2, true) { self.st.ngoc -= c2; let m = self.st.chest(tt, true); self.say(format!("Mở rương được {}", m)); self.st.save(); }
+                self.leg(ui, LegK::Forge(tt));
+            }
+            _ => {
+                let c = self.st.expand_cost();
+                let d = if self.st.cap >= 24 { "Nội môn đã rộng tối đa (24 chỗ)".to_string() } else { format!("Sức chứa Nội môn {} → {} chỗ", self.st.cap, self.st.cap + 1) };
+                if row(ui, "Mở rộng Nội môn", &d, &fmt_num(c), self.st.cap < 24 && self.st.xu >= c) { self.st.xu -= c; self.st.cap += 1; self.st.st_add("expand", 1.0); self.say(format!("Nội môn giờ chứa được {} chỗ.", self.st.cap)); self.st.save(); }
+                if row(ui, "Máy cho ăn", "Tự thả mồi đúng giai đoạn ở mọi hồ khi cá đói", if self.st.feeder > 0 { "Đã có" } else { "400" }, self.st.feeder == 0 && self.st.xu >= 400.0) { self.st.xu -= 400.0; self.st.feeder = 1; self.say("Đã lắp máy cho ăn."); self.st.save(); }
+                h2(ui, "Các hồ");
+                for (k, c, n, d) in TS {
+                    let own = self.st.own(k);
+                    if row(ui, &format!("{} ({} chỗ)", tk_name(k), if own { self.st.cap_t(k) as u32 } else { n }), d, &if own { "Đã có".into() } else { fmt_num(c) }, !own && self.st.xu >= c) { if self.st.buy_tank(k) { self.say(format!("Đã mở {}. Chạm thẻ hồ trên bể để chuyển qua lại.", tk_name(k))); self.st.save(); } }
+                }
+                if self.st.own("lon") && wide(ui, &format!("Mở rộng Ngoại môn thêm 10 chỗ, 2.500 (đang {}/50)", self.st.cap_t("lon")), self.st.cap_t("lon") < 50 && self.st.xu >= 2500.0, false) { self.st.grow_lon(); self.st.save(); }
+            }
+        }
+    }
+    fn e_list(&mut self, ui: &mut eg::Ui) {
+        let mut open = None;
+        for i in 0..self.st.fish.len() {
+            let f = self.st.fish[i].clone(); let (md, _, bad) = f.mood();
+            let r = eg::Frame::NONE.fill(C_CARD).corner_radius(10).inner_margin(eg::Margin::symmetric(8, 6)).show(ui, |ui| { ui.set_width(ui.available_width()); ui.horizontal(|ui| {
+                self.eg_fish(ui, &f, 70.0, 50.0, if f.ill.is_empty() { 1.0 } else { 0.7 });
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(format!("{} · {}", f.n, sp_name(&f.k))).size(14.5));
+                    ui.horizontal(|ui| { App::rk_chip(ui, f.rk()); ui.label(RichText::new(format!("Cấp {} · {}", f.lv, cg_name(f.cg))).color(C_GOLD).size(12.5)); });
+                    let where_ = if f.tk == "map" { " · đang lịch luyện".to_string() } else if f.tk == "xa" { " · đang thám hiểm".into() } else if self.st.own("lon") || self.st.own("con") { format!(" · {}", tk_name(State::home(&f))) } else { String::new() };
+                    ui.label(RichText::new(format!("{}{}", md, where_)).size(12.0).color(if bad { C_RED } else { C_GREEN }));
+                });
+            }); }).response.interact(eg::Sense::click());
+            reg(&r, &f.n, true);
+            if r.clicked() { sfx("tap"); open = Some(f.id.clone()); }
+        }
+        if let Some(id) = open { self.itab = 0; self.open(Panel::Info(id)); }
+    }
+    fn e_breed(&mut self, ui: &mut eg::Ui) {
+        if !self.bmsg.is_empty() { ui.label(RichText::new(&self.bmsg).color(C_GOLD).size(14.5)); }
+        let mut hatch_i = None;
+        for (i, e) in self.st.eggs.iter().enumerate() {
+            let left = ((e.t - now_ms()) / 1000.0).ceil();
+            if row(ui, &format!("Linh noãn của {}", e.p), "", &if left > 0.0 { format!("{} giây", left) } else { "Nở".into() }, left <= 0.0) { hatch_i = Some(i); }
+        }
+        if let Some(i) = hatch_i { self.hatch(i); return; }
+        note(ui, "Chọn 2 con cá từ cấp 10. Cha mẹ càng hiếm, con càng dễ hiếm, nhưng càng khó thành. Khác loài thì khó thành hơn nhưng dễ ra dị tướng. Hai linh căn tương sinh thì con mang hành được sinh ra; tương khắc có thể ra song linh căn.");
+        let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let mut toggle = None;
+        let ids: Vec<usize> = (0..self.st.fish.len()).collect();
+        for pair in ids.chunks(2) {
+            ui.horizontal(|ui| { for &i in pair {
+                let f = self.st.fish[i].clone(); let why = f.why(); let sel = self.pick.contains(&f.id);
+                if self.fish_tile(ui, &f, cw, &why, why.is_empty(), sel) { toggle = Some(f.id.clone()); }
+            } });
+        }
+        if let Some(id) = toggle { if let Some(p) = self.pick.iter().position(|x| *x == id) { self.pick.remove(p); } else { self.pick.push(id); if self.pick.len() > 2 { self.pick.remove(0); } } }
+        let pair: Vec<usize> = self.pick.iter().filter_map(|id| self.st.find(id)).collect();
+        let two = pair.len() == 2;
+        if two {
+            let (a, b) = (&self.st.fish[pair[0]], &self.st.fish[pair[1]]);
+            let rel = le_rel(a, b);
+            let mut line = format!("Thành công {}% · Dị tướng {}% · Con khoảng cấp {} đến {}", succ(a, b), format!("{}", mut_p(a, b)).replace('.', ","), ((a.lv.min(b.lv) as f64) * 0.34).floor().max(1.0), ((a.lv.min(b.lv) as f64) * 0.42).floor());
+            if rel == "sinh" { line += " · Ngũ hành tương sinh"; } else if rel == "khac" { line += " · Tương khắc: có thể ra song linh căn"; }
+            if kin(a, b) { line += " · Huyết duyên quá gần: khó thành, dễ ra dị tướng xấu"; }
+            txt(ui, &line);
+            let od = odds(a, b); let colw = (ui.available_width() - 6.0 * 3.0) / 7.0;
+            ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 3.0; for n in 0..7 {
+                let v = od[n];
+                eg::Frame::NONE.fill(c32(alpha(rk_color(n), 0.25))).corner_radius(6).inner_margin(2).show(ui, |ui| { ui.set_width(colw - 4.0); ui.vertical_centered(|ui| { ui.label(RichText::new(rk_name(n).replace(" phẩm", "")).size(10.5)); ui.label(RichText::new(if v < 1.0 { format!("{:.2}%", v).replace('.', ",") } else { format!("{}%", v.round()) }).size(11.0).color(C_GOLD)); }); });
+            } });
+        }
+        let c = if two { price(&self.st.fish[pair[0]], &self.st.fish[pair[1]]) } else { 0.0 };
+        let room = self.st.room();
+        let lab = if !two { "Chọn 2 con cá".to_string() } else if !room { "Hết chỗ cho linh noãn".to_string() } else if self.st.xu < c { format!("Cần {} hạ thạch", fmt_num(c)) } else { format!("Kết đạo lữ, {} hạ thạch", fmt_num(c)) };
+        if wide(ui, &lab, two && room && self.st.xu >= c, two) { self.do_breed(pair[0], pair[1], c); }
+        note(ui, &format!("Đồ giám: {}/{} giống", self.st.alb.len(), sp_keys().len() * 7));
+    }
+    fn e_hatched(&mut self, ui: &mut eg::Ui, id: &str) {
+        let Some(i) = self.st.find(id) else { self.panel = Panel::None; return };
+        let f = self.st.fish[i].clone(); let n = f.rk();
+        let w = ui.available_width();
+        self.eg_draw(ui, w, 150.0, Box::new({ let k = f.k.clone(); let lk = look(&f); let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.5).min(46.0) * 0.85; let c = rk_color(n);
+            move |g: &Gfx, t: f32, o: eg::Pos2| { g.circ(o.x + w / 2.0, o.y + 72.0, 66.0, alpha(c, 0.18 + 0.03 * (t * 3.0).sin())); g.fish(&k, &lk, o.x + w / 2.0, o.y + 72.0, sz, 1.0, t * 0.8, 0.0, 1.0); } }));
+        ui.vertical_centered(|ui| { App::rk_chip(ui, n); });
+        if let Some(b) = f.bd_v() { ui.label(RichText::new(format!("Dị tướng: {}", vs(&b["n"]))).color(if f.bd_bad() { C_RED } else { Color32::from_rgb(140, 200, 255) })); txt(ui, &format!("{}.", vs(&b["d"]))); }
+        if let Some(u) = &f.mu { if let Some(m) = mu_def(&u.k) {
+            ui.label(RichText::new(format!("Dị biến {}: {}", vs(&t("MUT")[vi(&m[1]) as usize][0]).to_lowercase(), vs(&m[0]))).color(c32(hex(vs(&m[2])))).strong());
+            txt(ui, &format!("{}.{}", mu_desc(&u.k), if f.mo.is_empty() { String::new() } else { format!(" Linh noãn {} đã hóa thành {}!", sp_name(&f.mo), sp_name(&f.k)) }));
+        } }
+        if let Some(h) = &f.hm { if let Some(d) = hx(&h.k) { ui.label(RichText::new(format!("Mang huyết mạch {} cấp {}.", vs(&d[0]), h.l)).color(c32(hex(vs(&t("HXT")[hx_tier(&h.k)][1]))))); } }
+        let pn = vs(&t("PN")[&f.pn][0]).to_lowercase();
+        let mut s = format!("Cỡ {}%, {}, linh căn {}. Giá bán gấp {} lần.", (f.g.as_ref().map_or(1.0, |g| g.z) * 100.0).round(), pn, vs(&t("LE")[&f.le][0]), wm(n));
+        if !f.le2.is_empty() { s += &format!(" Song linh căn {} và {}.", vs(&t("LE")[&f.le][0]), vs(&t("LE")[&f.le2][0])); }
+        if f.lv >= 10 { s += &format!(" Truyền thừa tu vi: nở ra đã cấp {}, {}.", f.lv, cg_name(f.cg)); }
+        txt(ui, &s);
+        if !self.bmsg.is_empty() { ui.label(RichText::new(&self.bmsg).color(C_GOLD)); }
+        let bw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
+        ui.horizontal(|ui| {
+            if btn(ui, "Kết đạo lữ tiếp", true, bw) { self.bmsg.clear(); self.open(Panel::Breed); }
+            if btn(ui, "Thả vào bể", true, bw) { self.bmsg.clear(); self.panel = Panel::None; }
+        });
+    }
+
+
+    fn e_stage(&self, ui: &mut eg::Ui) {
+        let tt = self.stg;
+        note(ui, &if tt > self.st.max_tier() { format!("Giai đoạn {}: chưa mở, {}.", TN[tt], need_t(tt).to_lowercase()) } else { format!("Giai đoạn {}: {}. Dùng {}.", TN[tt], vs(&t("TR")[tt]), CU[GT[tt]]) });
+    }
+    /// lưới chọn đội cá (tối đa 3); ok(f) quyết định cá được chọn
+    fn e_team(&mut self, ui: &mut eg::Ui, ok: fn(&Fish) -> bool, why: fn(&Fish) -> String) {
+        let mut l: Vec<usize> = (0..self.st.fish.len()).collect();
+        l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap());
+        let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let mut toggle = None;
+        for pair in l.chunks(2) {
+            ui.horizontal(|ui| { for &i in pair {
+                let f = self.st.fish[i].clone(); let o = ok(&f);
+                let sub = if o { format!("{} · {}", vs(&t("LE")[&f.le][0]), fmt_num(f.cp())) } else { why(&f) };
+                if self.fish_tile(ui, &f, cw, &sub, o, self.st.team.contains(&f.id)) { toggle = Some(f.id.clone()); }
+            } });
+        }
+        if let Some(id) = toggle {
+            let s = &mut self.st; s.team.retain(|i| s.fish.iter().any(|f| f.id == *i && ok(f)));
+            if let Some(p) = s.team.iter().position(|x| *x == id) { s.team.remove(p); } else { s.team.push(id); if s.team.len() > 3 { s.team.remove(0); } }
+            self.st.save();
+        }
+    }
+    fn e_bag(&mut self, ui: &mut eg::Ui) {
+        note(ui, "Pháp bảo rơi từ tháp, boss và lịch luyện. Vào Đệ tử, mục Chỉ số để trang bị, cường hóa.");
+        h2(ui, "Thương hội bày bán");
+        note(ui, "Hàng đổi mỗi 30 phút. Muốn đồ tốt hơn thì đánh boss lịch luyện hoặc tự rèn.");
+        let tt = self.st.max_tier(); let mut buy = None;
+        for (id, e) in self.st.th_off(tt) {
+            let c = eq_x(&e) * 3.0; let g = GT[e.r]; let had = self.st.thb.contains_key(&id);
+            if row(ui, &format!("{} +{}", EQN[e.i], e.v), &rk_name(e.r), &if had { "Đã mua".into() } else { format!("{} {}", fmt_num(c), CU[g]) }, !had && self.st.bal(g) >= c) { buy = Some((id, e, c)); }
+        }
+        if let Some((id, e, c)) = buy { let sl = id.split('-').next().unwrap_or("").to_string(); self.st.thb.retain(|k, _| k.split('-').next() == Some(sl.as_str())); self.st.pay_l(c, GT[e.r]); self.st.thb.insert(id, 1); self.say(format!("Mua được {} {}", EQN[e.i], rk_name(e.r))); self.st.bag.push(e); self.st.save(); }
+        h2(ui, &format!("Kho của bạn ({})", self.st.bag.len()));
+        if self.st.bag.is_empty() { txt(ui, "Kho đang trống"); return; }
+        let mut idx: Vec<usize> = (0..self.st.bag.len()).collect();
+        idx.sort_by(|a, b| { let (p, q) = (&self.st.bag[*a], &self.st.bag[*b]); (q.r, q.v as i64).cmp(&(p.r, p.v as i64)) });
+        let mut sell = None;
+        for &j in idx.iter().take(40) {
+            let e = &self.st.bag[j];
+            if row(ui, &format!("{}{} · +{}", EQN[e.i], if e.p > 0 { format!(" +{}", e.p) } else { String::new() }, e.val()), &rk_name(e.r), &format!("Bán {} {}", fmt_num(eq_x(e)), CU[GT[e.r]]), true) { sell = Some(j); }
+        }
+        if let Some(j) = sell { let e = self.st.bag.remove(j); self.st.add_l(eq_x(&e), GT[e.r]); self.st.st_add("ban", 1.0); self.st.save(); }
+    }
+    fn e_tower(&mut self, ui: &mut eg::Ui) {
+        let n = self.st.th + 1;
+        note(ui, &format!("Đã vượt {} tầng. Chọn tối đa 3 cá trưởng thành, khỏe, không đói. Cứ 10 tầng gặp một trùm. Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thủy, Thủy khắc Hỏa, Hỏa khắc Kim.", self.st.th));
+        let fo = foes(n);
+        card(ui, |ui| { ui.label(RichText::new(format!("Tầng {}", n)).color(C_GOLD).size(16.0).family(eg::FontFamily::Name("serif".into()))); txt(ui, &fo.iter().map(|u| format!("{} ({})", sp_name(&u.f.k), vs(&t("LE")[&u.f.le][0]))).collect::<Vec<_>>().join(", ")); });
+        self.e_team(ui, fit, |f| if f.stage() < 2 { "Chưa trưởng thành".into() } else if f.bq > 0 { "Đang bế quan".into() } else { "Đói hoặc bệnh".into() });
+        let team = self.st.team_fish();
+        if wide(ui, &if team.is_empty() { "Chọn cá ra trận".to_string() } else { format!("Đánh tầng {}", n) }, !team.is_empty(), true) { self.start_fight(); }
+    }
+    fn e_pass(&mut self, ui: &mut eg::Ui) {
+        if !self.amsg.is_empty() { ui.label(RichText::new(&self.amsg).color(C_GOLD).size(14.0)); }
+        self.e_wallet(ui);
+        let n = self.st.ai; let c = ai_c(n).min(45); let team = self.st.team_a();
+        if n < 225 {
+            let s = n % 5; let fo = ai_foes(c, s);
+            let mine: f64 = team.iter().map(|&i| self.st.fish[i].cp()).sum();
+            card(ui, |ui| {
+                ui.label(RichText::new(format!("Ải {}, cửa {}", cg_name(c), s + 1)).color(C_GOLD).size(17.0).family(eg::FontFamily::Name("serif".into())));
+                txt(ui, &format!("{}, linh căn {}. Chiến lực địch {}, đội bạn {}.", if s == 4 { "Yêu vương".to_string() } else { format!("{} yêu thú", fo.len()) }, { let mut e: Vec<&str> = fo.iter().map(|u| vs(&t("LE")[&u.f.le][0])).collect(); e.dedup(); e.join(", ") }, fmt_num(fo.iter().map(cp_u).sum()), fmt_num(mine)));
+            });
+            if wide(ui, if team.is_empty() { "Chọn cá ra trận bên dưới" } else { "Xông ải" }, !team.is_empty(), true) { self.start_ai(c, s); return; }
+        } else { ui.label(RichText::new("Đã vượt hết mọi cửa ải.").color(C_GOLD)); }
+        if n > 0 {
+            let pc = ai_c(n.saturating_sub(1)); let ps = (n - 1) % 5;
+            note(ui, &format!("Quét lại cửa {} ải {} đã qua:", ps + 1, cg_name(pc)));
+            let bw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let mut q = 0;
+            ui.horizontal(|ui| { for cnt in [1, 10] { if btn(ui, &format!("Quét {} lần", cnt), !team.is_empty(), bw) { q = cnt; } } });
+            if q > 0 {
+                let mut done = 0; let mut last = String::new();
+                for _ in 0..q { let tm = self.st.team_a(); if tm.is_empty() { break; } for i in tm { self.st.fish[i].hg -= 4.0; } last = self.st.ai_win(pc, ps, true); done += 1; }
+                self.amsg = if done > 0 { format!("Quét {} lần: lần cuối được {}.", done, last) } else { "Đội đói hoặc bệnh, cho ăn rồi quét tiếp.".into() };
+                self.st.save();
+            }
+        }
+        note(ui, "Đội ra trận (tối đa 3, cá không bệnh, không đói, không bế quan):");
+        self.e_team(ui, |f| f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0, |f| if f.bq > 0 { "Đang bế quan".into() } else { "Đói hoặc bệnh".into() });
+    }
+    fn e_garden(&mut self, ui: &mut eg::Ui) {
+        self.e_wallet(ui); self.e_stage(ui);
+        let tt = self.stg; let lock = tt > self.st.max_tier(); let g = GT[tt]; let seed = State::seed_x(tt);
+        txt(ui, &format!("{}: chín sau {} phút, mỗi ô 3 đến 5 cây. Đang có {}. Tưới nước để chín nhanh hơn.", HN[tt], GM[tt].to_string().replace('.', ","), self.st.has("thao", tt)));
+        let emp = self.st.vuon.iter().filter(|p| p.t.is_none()).count();
+        let ripe = self.st.vuon.iter().filter(|p| p.t.is_some() && p.e <= now_ms()).count();
+        let bw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let (mut sow, mut reap) = (false, false);
+        ui.horizontal(|ui| {
+            sow = btn(ui, &if lock { need_t(tt) } else { format!("Gieo hết {} ô, {} {}", emp, fmt_num(seed * emp as f64), CU[g]) }, !lock && emp > 0 && self.st.bal(g) >= seed, bw);
+            reap = btn(ui, &format!("Thu hoạch ({})", ripe), ripe > 0, bw);
+        });
+        if sow { for i in 0..self.st.vuon.len() { if self.st.vuon[i].t.is_none() && self.st.pay_l(seed, g) { self.st.plant(i, tt); } } self.st.save(); }
+        if reap {
+            let mut got = std::collections::BTreeMap::new();
+            for i in 0..self.st.vuon.len() { if self.st.vuon[i].t.is_some() && self.st.vuon[i].e <= now_ms() { let (k, n) = self.st.reap(i); *got.entry(k).or_insert(0) += n; } }
+            self.say(format!("Thu được {}", got.iter().map(|(k, n)| format!("{} {}", n, HN[*k])).collect::<Vec<_>>().join(", "))); self.st.save();
+        }
+        let cw = (ui.available_width() - 2.0 * ui.spacing().item_spacing.x) / 3.0 - 1.0; let mut act = None;
+        let plots = self.st.vuon.clone();
+        for (ri, ch) in plots.chunks(3).enumerate() {
+            ui.horizontal(|ui| { for (j, p) in ch.iter().enumerate() {
+                let i = ri * 3 + j;
+                let (lab, sub, ok) = match p.t {
+                    None => ("Ô trống".to_string(), if lock { String::new() } else { format!("{} {}", fmt_num(seed), CU[g]) }, false),
+                    Some(k) => { let left = p.e - now_ms(); if left <= 0.0 { (HN[k].to_string(), "Chín, chạm để thu".into(), true) } else { (HN[k].to_string(), format!("{}{}", if p.w > 0 { "" } else { "Tưới · " }, mmss(left)), false) } }
+                };
+                let r = eg::Frame::NONE.fill(if ok { Color32::from_rgb(55, 90, 50) } else { C_CARD }).corner_radius(10).inner_margin(4).show(ui, |ui| { ui.set_width(cw - 8.0); ui.vertical_centered(|ui| {
+                    let gp = p.t.map(|_| (1.0 - (p.e - now_ms()) / p.d).clamp(0.0, 1.0) as f32); let k = p.t.unwrap_or(0); let ww = cw - 8.0;
+                    self.eg_draw(ui, ww, 48.0, Box::new(move |g: &Gfx, _t: f32, o: eg::Pos2| {
+                        let (bx, by) = (o.x, o.y - 2.0);
+                        if let Some(gp) = gp { let hh = 10.0 + gp * 26.0; let cx = bx + ww / 2.0; g.line(cx, by + 46.0, cx, by + 46.0 - hh, 3.0, hex("#5fb85a")); g.ell(cx - 7.0, by + 46.0 - hh * 0.6, 7.0, 3.5, -0.5, hex("#7bd94a")); g.ell(cx + 7.0, by + 46.0 - hh * 0.8, 7.0, 3.5, 0.5, hex("#7bd94a")); if gp >= 1.0 { g.circ(cx, by + 46.0 - hh, 5.0, [hex("#9fe0a0"), hex("#e0485a"), hex("#ff9fc0"), hex("#ffd84a"), hex("#ff6a3a"), hex("#c88aff"), hex("#ffffff")][k]); } }
+                        g.rect(bx + 8.0, by + 46.0, ww - 16.0, 6.0, hex("#5a4a30"));
+                    }));
+                    ui.label(RichText::new(&lab).size(12.0)); ui.label(RichText::new(&sub).size(10.5).color(C_DIM));
+                }); }).response.interact(eg::Sense::click());
+                reg(&r, &format!("o{}", i), true);
+                if r.clicked() { sfx("tap"); act = Some(i); }
+            } });
+        }
+        if let Some(i) = act {
+            let p = self.st.vuon[i].clone();
+            match p.t {
+                None => { if lock { self.say(need_t(tt)); } else if self.st.pay_l(seed, g) { self.st.plant(i, tt); } else { self.say(format!("Không đủ {}", CU[g])); } }
+                Some(_) if p.e <= now_ms() => { let (k, n) = self.st.reap(i); self.say(format!("Thu được {} {}", n, HN[k])); }
+                Some(_) => if p.w == 0 { self.st.water(i); },
+            }
+            self.st.save();
+        }
+        let px = self.st.plot_x();
+        if self.st.vuon.len() < 12 && wide(ui, &format!("Mở thêm ô đất, {} hạ thạch", fmt_num(px)), self.st.xu >= px, false) { self.st.xu -= px; self.st.vuon.push(Default::default()); self.st.save(); }
+    }
+    fn e_alchemy(&mut self, ui: &mut eg::Ui) {
+        self.e_wallet(ui); self.e_stage(ui);
+        let tt = self.stg;
+        note(ui, "Thảo dược trồng ở Dược viên, yêu đan rơi khi vượt ải, khoáng thạch đào ở Khoáng mạch. Luyện: giữ lửa khéo tay ra tới 4 viên. Nhanh: ra 1 viên.");
+        for i in 0..4 {
+            let need = RCP[i].2.iter().map(|(k, n)| format!("{} {}/{}", good_name(k, tt), self.st.has(k, tt), n)).collect::<Vec<_>>().join(", ");
+            let ok = self.st.rc_ok(i, tt);
+            let (mut a, mut b) = (false, false);
+            card(ui, |ui| { ui.horizontal(|ui| {
+                ui.vertical(|ui| { ui.set_width(ui.available_width() - 100.0); ui.label(RichText::new(rcp_name(i, tt)).size(15.0)); note(ui, &format!("{}. Đang có {}.", rcp_desc(i, tt), self.st.rc_n(i, tt))); ui.label(RichText::new(&need).size(12.0).color(if ok { C_GREEN } else { C_RED })); });
+                ui.vertical(|ui| { a = btn(ui, "Luyện", ok, 90.0); b = btn(ui, "Nhanh", ok, 90.0); });
+            }); });
+            if a { self.st.rc_pay(i, tt); self.st.save(); self.lo = Some(Lo { i, t: tt, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); self.open(Panel::Furnace); return; }
+            if b { self.st.rc_pay(i, tt); self.st.rc_give(i, tt, 1); self.st.st_add("lo", 1.0); self.st.st_add("dan", 1.0); self.say(format!("Luyện được 1 {}", rcp_name(i, tt))); self.st.save(); }
+        }
+    }
+    fn e_trade(&mut self, ui: &mut eg::Ui) {
+        self.e_wallet(ui); self.e_stage(ui);
+        let tt = self.stg; let g = GT[tt]; let lock = tt > self.st.max_tier();
+        note(ui, &format!("Thương lái bốn phương mua bán vật liệu. Giá đổi mỗi 30 phút: mua lúc rẻ, bán lúc đắt. Còn {} phút tới đợt giá mới.", ((1.8e6 - now_ms() % 1.8e6) / 60000.0).ceil()));
+        for (k, _) in GOODS {
+            let p = (State::g_px(k, tt, 0) * 100.0).round(); let up = State::g_px(k, tt, 0) > State::g_px(k, tt, 1);
+            let n = self.st.has(k, tt); let (mut a, mut b) = (false, false);
+            card(ui, |ui| { ui.horizontal(|ui| {
+                ui.vertical(|ui| { ui.set_width(ui.available_width() - 100.0); ui.label(RichText::new(good_name(k, tt)).size(15.0));
+                    ui.label(RichText::new(format!("Giá {}%, {}. Có {}.", p, if up { "đang tăng" } else { "đang giảm" }, n)).size(12.0).color(if p > 105.0 { C_GREEN } else if p < 90.0 { C_RED } else { C_DIM }));
+                    note(ui, &format!("Bán {} · Mua {} {}", fmt_num(State::sel_x(k, tt)), fmt_num(State::buy_x(k, tt)), CU[g])); });
+                ui.vertical(|ui| { a = btn(ui, "Bán hết", n > 0, 90.0); b = btn(ui, "Mua 5", !lock && self.st.bal(g) >= State::buy_x(k, tt) * 5.0, 90.0); });
+            }); });
+            if a { let v = State::sel_x(k, tt) * n as f64; self.st.put(k, tt, -n); self.st.add_l(v, g); self.st.st_add("ban", n as f64); self.say(format!("Bán được {} {}", fmt_num(v), CU[g])); self.st.save(); }
+            if b { self.st.pay_l(State::buy_x(k, tt) * 5.0, g); self.st.put(k, tt, 5); self.st.save(); }
+        }
+    }
+    fn e_mine(&mut self, ui: &mut eg::Ui) {
+        self.e_wallet(ui); self.e_stage(ui);
+        let tt = self.stg; let lock = tt > self.st.max_tier();
+        self.leg(ui, LegK::Rock);
+        if tt == self.st.mo.t {
+            let (v, o) = self.st.mo_now();
+            txt(ui, &format!("Cá thợ mỏ đang đào ở {}: mỗi phút {:.1} {}. Tích tối đa 8 giờ, tắt game vẫn đào.", MN[tt], self.st.mo_rate(), CU[GT[tt]]));
+            if wide(ui, &format!("Thu {} {}", fmt_num(v.floor()), CU[GT[tt]]), v >= 1.0 || o >= 1.0, true) { let m = self.st.mo_take(); self.say(m); self.st.save(); }
+        } else {
+            txt(ui, &format!("Đội thợ đang ở {}.", MN[self.st.mo.t]));
+            if wide(ui, "Chuyển cả đội sang mỏ này", !lock, false) { let _ = self.st.mo_take(); self.st.mo.t = tt; self.st.mo.v = 0.0; self.st.mo.o = 0.0; self.st.mo.ts = now_ms(); self.st.save(); }
+        }
+        let miners = self.st.miners();
+        h2(ui, &format!("Đội thợ {}/{} (cá từ giai đoạn {})", miners.len(), self.st.mo_slot(), TN[self.st.mo.t]));
+        let mut l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| self.st.fish[i].tier() >= self.st.mo.t).collect();
+        l.sort_by(|a, b| State::dig_p(&self.st.fish[*b]).partial_cmp(&State::dig_p(&self.st.fish[*a])).unwrap());
+        let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let mut tog = None;
+        for pair in l.chunks(2) { ui.horizontal(|ui| { for &i in pair {
+            let f = self.st.fish[i].clone();
+            if self.fish_tile(ui, &f, cw, &format!("sức đào {:.1}", State::dig_p(&f)), true, miners.contains(&i)) { tog = Some(f.id.clone()); }
+        } }); }
+        if let Some(id) = tog {
+            let _ = self.st.mo_take();
+            let mut l: Vec<String> = self.st.miners().iter().map(|&i| self.st.fish[i].id.clone()).collect();
+            if let Some(p) = l.iter().position(|x| *x == id) { l.remove(p); } else { l.push(id); let sl = self.st.mo_slot(); if l.len() > sl { l.remove(0); } }
+            self.st.mo.m = l; self.st.save();
+        }
     }
 
     // ---------------- hộp nhập chữ ----------------

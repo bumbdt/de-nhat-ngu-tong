@@ -115,6 +115,7 @@ struct Ask { k: AskK, title: String, text: String, opened: bool }
 struct RaceP { f: Fish, x: f32, b: f32, v: f32, s: f32 }
 struct Race { ps: Vec<RaceP>, w: f32, end: Vec<usize>, done: String }
 struct Mon { tk: String, x: f32, y: f32, hp: f32, max: f32, t: f32, c: f32, hit: f32, d: f32 }
+#[derive(Debug, Clone, Copy)] enum LegK { Body, Forge(usize), Rock }
 struct Part { x: f32, y: f32, vx: f32, vy: f32, t: f32, r: f32, c: Color }
 struct Mob { f: Fish, x: f32, y: f32, hp: f32, ph: f32, die: f32 }
 struct HScene { i: usize, mons: Vec<Mob>, fx: Vec<(f32, f32, String, f32, Color)>, h: std::collections::HashMap<String, (f32, f32)>, t: f64 }
@@ -135,7 +136,7 @@ struct App {
     sec: f32,
     unl: Vec<(&'static str, Panel)>, feed_t: f32, rings: Vec<(f32, f32, f32, Color)>, pillars: Vec<(f32, f32, Color)>,
     lu: Option<Result<(String, usize, f64), String>>, lu_t: f32, race: Option<Race>, xa_k: usize, mon: Option<Mon>, mon_t: f32, pet_t: [f32; 4], pet_x: [f32; 4],
-    ov: Vec<(egui_macroquad::egui::Rect, ui_eg::Ov)>, legacy: Option<(egui_macroquad::egui::Rect, egui_macroquad::egui::Pos2, f32)>,
+    ov: Vec<(egui_macroquad::egui::Rect, ui_eg::Ov)>, legs: Vec<(egui_macroquad::egui::Rect, egui_macroquad::egui::Pos2, f32, LegK)>, leg_h: std::collections::HashMap<String, f32>,
     ask: Option<Ask>, db_n: String, db_p: String, egui_ok: bool,
     cau: Option<CauG>, cau_msg: String, bub: Option<BubG>,
     cur: String, orbs: Vec<(f32, f32, bool, f32)>, orb_t: f32, parts: Vec<Part>, play: Option<(String, u8, f32, Vec2, Vec2, u32, f32)>,
@@ -941,6 +942,25 @@ impl App {
             Panel::None => 0.0,
         }
     }
+    fn do_breed(&mut self, ia: usize, ib: usize, c: f64) {
+            let ps = succ(&self.st.fish[ia], &self.st.fish[ib]);
+            self.st.xu -= c;
+            let ok = r() * 100.0 < ps;
+            let hms = self.st.hatch_ms(); let bp = 1.0 + self.st.bon("p"); let al = 1.0 + 0.05 * self.st.dl("al") as f64;
+            let mut tw = false;
+            let (na, nb) = (self.st.fish[ia].n.clone(), self.st.fish[ib].n.clone());
+            if ok {
+                self.st.st_add("lai", 1.0);
+                let mut e = kid(&self.st.fish[ia], &self.st.fish[ib]); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb);
+                self.st.eggs.push(e);
+                let (a, b) = (&self.st.fish[ia], &self.st.fish[ib]);
+                tw = r() < (a.sv(4) + b.sv(4)) / 700.0 + if a.pn == "tinh" || b.pn == "tinh" { 0.06 } else { 0.0 } && self.st.room();
+                if tw { let mut e = kid(a, b); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb); self.st.eggs.push(e); }
+            }
+            for j in [ia, ib] { let f = &mut self.st.fish[j]; f.cd = now_ms() + rest_ms(f, ok) / bp / al; if ok { f.ex = 5.0; } else { f.joy = (f.joy - 8.0).max(0.0); } }
+            self.bmsg = if ok { if tw { "Sinh đôi! Được 2 viên linh noãn.".into() } else { "Kết đạo lữ thành công, đã có linh noãn. Linh noãn nở sau 60 giây.".into() } } else { format!("{} và {} kết đạo lữ thất bại, nghỉ một lúc rồi thử lại.", na, nb) };
+            self.pick.clear(); self.st.save(); self.scroll = 0.0;
+    }
     fn mini(&self, f: &Fish, x: f32, y: f32, size: f32) {
         let lk = look(f);
         self.g.fish(&f.k, &lk, x, y, size, 1.0, self.t + f.x * 10.0, 0.0, if f.ill.is_empty() { 1.0 } else { 0.7 });
@@ -1619,10 +1639,7 @@ impl App {
         let txt = if tt > self.st.max_tier() { format!("Giai đoạn {}: chưa mở, {}.", TN[tt], need_t(tt).to_lowercase()) } else { format!("Giai đoạn {}: {}. Dùng {}.", TN[tt], vs(&t("TR")[tt]), CU[GT[tt]]) };
         self.g.para(&txt, x, y, 12.5, w, DIM) + 6.0
     }
-    fn mine(&mut self, x: f32, y0: f32, w: f32) -> f32 {
-        let mut y = y0;
-        y += self.wallet(x, y, w);
-        y += self.stage_note(x, y, w);
+    fn mine_rock(&mut self, x: f32, y: f32, w: f32) -> f32 {
         let tt = self.stg; let lock = tt > self.st.max_tier();
         // vách đá
         let h = w * 0.56;
@@ -1655,7 +1672,14 @@ impl App {
                 self.ore = Some(Ore { t: tt, hp: 10.0, mx: 10.0, hit: 0.0, hi: r() < 0.12, fx: vec![(x + w / 2.0, y + h * 0.3, 0.0, 0.0, 1.2, m)] });
             }
         }
-        y += h + 10.0;
+        h + 10.0
+    }
+    fn mine(&mut self, x: f32, y0: f32, w: f32) -> f32 {
+        let mut y = y0;
+        y += self.wallet(x, y, w);
+        y += self.stage_note(x, y, w);
+        let tt = self.stg; let lock = tt > self.st.max_tier();
+        y += self.mine_rock(x, y, w);
         // thợ mỏ
         let here = tt == self.st.mo.t;
         if here {
@@ -3123,26 +3147,7 @@ impl App {
         let c = if two { price(&self.st.fish[pair[0]], &self.st.fish[pair[1]]) } else { 0.0 };
         let room = self.st.room();
         let lab = if !two { "Chọn 2 con cá".to_string() } else if !room { "Bể hết chỗ cho linh noãn, hãy nới bể".to_string() } else if self.st.xu < c { format!("Cần {} hạ thạch", fmt_num(c)) } else { format!("Kết đạo lữ, {} hạ thạch", fmt_num(c)) };
-        if button(&self.g, &self.inp, x, y, w, 46.0, &lab, two && room && self.st.xu >= c, two) {
-            let (ia, ib) = (pair[0], pair[1]);
-            let ps = succ(&self.st.fish[ia], &self.st.fish[ib]);
-            self.st.xu -= c;
-            let ok = r() * 100.0 < ps;
-            let hms = self.st.hatch_ms(); let bp = 1.0 + self.st.bon("p"); let al = 1.0 + 0.05 * self.st.dl("al") as f64;
-            let mut tw = false;
-            let (na, nb) = (self.st.fish[ia].n.clone(), self.st.fish[ib].n.clone());
-            if ok {
-                self.st.st_add("lai", 1.0);
-                let mut e = kid(&self.st.fish[ia], &self.st.fish[ib]); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb);
-                self.st.eggs.push(e);
-                let (a, b) = (&self.st.fish[ia], &self.st.fish[ib]);
-                tw = r() < (a.sv(4) + b.sv(4)) / 700.0 + if a.pn == "tinh" || b.pn == "tinh" { 0.06 } else { 0.0 } && self.st.room();
-                if tw { let mut e = kid(a, b); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb); self.st.eggs.push(e); }
-            }
-            for j in [ia, ib] { let f = &mut self.st.fish[j]; f.cd = now_ms() + rest_ms(f, ok) / bp / al; if ok { f.ex = 5.0; } else { f.joy = (f.joy - 8.0).max(0.0); } }
-            self.bmsg = if ok { if tw { "Sinh đôi! Được 2 viên linh noãn.".into() } else { "Kết đạo lữ thành công, đã có linh noãn. Linh noãn nở sau 60 giây.".into() } } else { format!("{} và {} kết đạo lữ thất bại, nghỉ một lúc rồi thử lại.", na, nb) };
-            self.pick.clear(); self.st.save(); self.scroll = 0.0;
-        }
+        if button(&self.g, &self.inp, x, y, w, 46.0, &lab, two && room && self.st.xu >= c, two) { self.do_breed(pair[0], pair[1], c); }
         y += 56.0;
         self.g.text(&format!("Đồ giám: {}/{} giống", self.st.alb.len(), sp_keys().len() * 7), x, y + 14.0, 13.0, DIM);
         y += 24.0;
@@ -3381,7 +3386,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, font, title }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, content_h: 0.0, food: vec![], coins: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legacy: None, ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], leg_h: Default::default(), ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, kp: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(),
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
