@@ -1,1 +1,1 @@
-Giao diện mới dùng egui: mọi bảng có khung, thẻ và cuộn mới (vuốt mượt hơn). 17 bảng làm lại hoàn toàn: Hoạt động, Nhiệm vụ, Thành tựu, Khu chợ, Túi đồ, Chọn mồi, Tiền trang, Động phủ, Cảnh giới, Nghiên cứu, Trợ thủ, Nền bể, Thỉnh cầu, Phi Thăng Bảng, Sao lưu, Cách chơi, Cập nhật. Các bảng còn lại sẽ làm lại dần.
+Làm lại bằng giao diện mới thêm 5 bảng: Bảng chiến lực, Đồ giám, Định đoạt vị diện, Kỳ ngộ, Thám hiểm.
