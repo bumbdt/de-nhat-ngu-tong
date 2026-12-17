@@ -144,6 +144,8 @@ struct App {
     hs: u32, lkh: bool, hsc: Option<HScene>, wh: Wheel,
     save_t: f32,
     sell_confirm: Option<(String, f32)>,
+    /// cuộn bảng: vị trí đã lưu theo từng bảng, vận tốc trượt, đang kéo, bảng của khung trước
+    sv: std::collections::HashMap<String, f32>, svel: f32, sdrag: bool, slast: String,
     pick: Vec<String>,  // cá chọn để kết đạo lữ
     itab: u8,
     ft: usize,          // tab giai đoạn mồi
@@ -539,7 +541,7 @@ impl App {
 
     fn hatch(&mut self, i: usize) {
         if i >= self.st.eggs.len() || self.st.eggs[i].t > now_ms() { return; }
-        if !self.st.fish_room() { self.say("Hết chỗ cho cá con, hãy tiễn bớt đệ tử hoặc mua thêm hồ ở Cửa hàng, mục Bể."); return; }
+        if !self.st.fish_room() { self.say("Hết chỗ cho cá con. Chọn một đệ tử để tiễn xuống núi, hoặc mua thêm hồ ở Cửa hàng, mục Bể."); self.open(Panel::List); return; }
         let e = self.st.eggs.remove(i);
         let mut f = hatch_fish(&e);
         let pm = e.pa.iter().filter(|id| self.st.find(id).map_or(false, |j| self.st.fish[j].mu.is_some())).count();
@@ -1298,8 +1300,7 @@ impl App {
                 let lab = if confirm { format!("Chạm lần nữa để tiễn {}", f.n) } else { format!("Tiễn xuống núi, nhận {} hạ thạch", fmt_num(f.worth())) };
                 if button(&self.g, &self.inp, x, y, w, 40.0, &lab, self.st.fish.len() > 1, confirm) {
                     if confirm {
-                        let v = f.worth();
-                        self.st.unequip(i); self.st.xu += v; self.st.fish.remove(i); self.sell_confirm = None; self.st.st_add("sold", 1.0);
+                        let v = self.st.sell(i); self.sell_confirm = None;
                         self.say(format!("{} đã xuống núi, tông môn nhận lễ tạ {} hạ thạch.", f.n, fmt_num(v)));
                         self.open(Panel::List); self.st.save();
                     } else { self.sell_confirm = Some((f.id.clone(), 4.0)); }
@@ -3399,7 +3400,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, font, title }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, content_h: 0.0, food: vec![], coins: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], leg_h: Default::default(), ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], leg_h: Default::default(), ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, kp: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(),
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));

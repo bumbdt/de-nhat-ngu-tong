@@ -121,6 +121,12 @@ impl State {
         let o = &self.od[i]; if o.t > now_ms() { return None; }
         (0..self.fish.len()).filter(|&j| { let f = &self.fish[j]; f.k == o.k && f.rk() >= o.r && f.stage() > 1 && f.ill.is_empty() && !away(f) }).min_by(|a, b| self.fish[*a].worth().partial_cmp(&self.fish[*b].worth()).unwrap())
     }
+    /// tiễn một đệ tử xuống núi: trả đồ về túi, gỡ khỏi đội hình và thủy quân, nhận hạ thạch
+    pub fn sell(&mut self, fi: usize) -> f64 {
+        let v = self.fish[fi].worth();
+        self.unequip(fi); let f = self.fish.remove(fi); self.team.retain(|x| *x != f.id); for q in self.qd.iter_mut() { if q.g == f.id { q.g.clear(); } }
+        self.xu += v; self.st_add("sold", 1.0); v
+    }
     pub fn deliver(&mut self, i: usize) -> Option<String> {
         let fi = self.od_match(i)?; if self.fish.len() < 2 { return None; }
         let o = self.od[i].clone(); let n = self.fish[fi].n.clone();

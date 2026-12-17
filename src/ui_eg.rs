@@ -31,6 +31,11 @@ pub fn setup(ctx: &eg::Context) {
     let r = eg::CornerRadius::same(9);
     v.widgets.inactive.corner_radius = r; v.widgets.hovered.corner_radius = r; v.widgets.active.corner_radius = r; v.widgets.noninteractive.corner_radius = r;
     v.widgets.noninteractive.bg_stroke = eg::Stroke::NONE;
+    // điện thoại không có con trỏ: sau khi nhấc tay egui vẫn coi ngón tay đang "rê" trên nút cuối cùng,
+    // nên trạng thái rê phải trông y như lúc thường (không viền, không phình, cùng màu)
+    v.widgets.hovered = v.widgets.inactive.clone();
+    v.widgets.inactive.bg_stroke = eg::Stroke::NONE; v.widgets.hovered.bg_stroke = eg::Stroke::NONE; v.widgets.active.bg_stroke = eg::Stroke::NONE;
+    v.widgets.hovered.expansion = 0.0; v.widgets.active.expansion = 0.0;
     ctx.set_visuals(v);
     ctx.style_mut(|st| {
         use eg::{FontId, TextStyle};
@@ -42,6 +47,8 @@ pub fn setup(ctx: &eg::Context) {
         st.spacing.item_spacing = eg::vec2(8.0, 7.0);
         st.spacing.interact_size.y = 34.0;
         st.spacing.scroll = eg::style::ScrollStyle::thin();
+        // chữ không bôi chọn được: kéo trên chữ là cuộn bảng, không bôi vàng
+        st.interaction.selectable_labels = false;
     });
 }
 
@@ -177,7 +184,11 @@ impl App {
                         } });
                 }
                 ui.add_space(4.0);
-                eg::ScrollArea::vertical().auto_shrink([false, false]).id_salt(format!("{:?}", self.panel)).show(ui, |ui| {
+                // cuộn tự làm: egui trượt quá xa sau mỗi lần vuốt và còn trôi tiếp cả khi bảng đã đóng
+                let key = format!("{:?}", self.panel);
+                if key != self.slast { self.svel = 0.0; self.sdrag = false; self.slast = key.clone(); }
+                let off0 = self.sv.get(&key).copied().unwrap_or(0.0);
+                let out = eg::ScrollArea::vertical().auto_shrink([false, false]).id_salt(&key).drag_to_scroll(false).vertical_scroll_offset(off0).show(ui, |ui| {
                     ui.set_width(ui.available_width() - 6.0);
                     match self.panel.clone() {
                         Panel::Act => self.e_act(ui), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
@@ -194,6 +205,24 @@ impl App {
                     }
                     ui.add_space(16.0);
                 });
+                let max = (out.content_size.y - out.inner_rect.height()).max(0.0);
+                let (down, pressed, origin, dy, dt, dragging) = ui.input(|i| (i.pointer.primary_down(), i.pointer.any_pressed(), i.pointer.press_origin(), i.pointer.delta().y, i.stable_dt.clamp(0.001, 0.1), i.pointer.is_decidedly_dragging()));
+                let mut off = out.state.offset.y;
+                if pressed { self.svel = 0.0; self.sdrag = false; }
+                if down && origin.map_or(false, |p| out.inner_rect.contains(p)) {
+                    if dragging { self.sdrag = true; }
+                    if self.sdrag && !pressed { off -= dy; self.svel = self.svel * 0.6 + (-dy / dt) * 0.4; }
+                } else {
+                    if self.sdrag { self.sdrag = false; self.svel = self.svel.clamp(-2200.0, 2200.0); }
+                    if self.svel != 0.0 {
+                        off += self.svel * dt;
+                        let fr = 3200.0 * dt;
+                        self.svel = if self.svel.abs() <= fr { 0.0 } else { self.svel - fr * self.svel.signum() };
+                        ui.ctx().request_repaint();
+                    }
+                }
+                if off <= 0.0 || off >= max { off = off.clamp(0.0, max); if !self.sdrag { self.svel = 0.0; } }
+                self.sv.insert(key, off);
             });
         });
         if close && self.ask.is_none() { self.panel = Panel::None; }
@@ -814,6 +843,17 @@ impl App {
             if btn(ui, "Kết đạo lữ tiếp", true, bw) { self.bmsg.clear(); self.open(Panel::Breed); }
             if btn(ui, "Thả vào bể", true, bw) { self.bmsg.clear(); self.panel = Panel::None; }
         });
+        // tiễn ngay cá vừa nở (khi bể chật hoặc cá không ưng)
+        let cf = self.sell_confirm.as_ref().map_or(false, |(k, _)| *k == f.id);
+        let lab = if cf { format!("Chạm lần nữa để tiễn {}", f.n) } else { format!("Tiễn xuống núi, nhận {} hạ thạch", fmt_num(f.worth())) };
+        if wide(ui, &lab, self.st.fish.len() > 1, cf) {
+            if cf {
+                self.sell_confirm = None; self.bmsg.clear();
+                let v = self.st.sell(i);
+                self.say(format!("{} đã xuống núi, tông môn nhận lễ tạ {} hạ thạch.", f.n, fmt_num(v)));
+                self.st.save(); self.panel = Panel::None;
+            } else { self.sell_confirm = Some((f.id.clone(), 4.0)); }
+        }
     }
 
 
