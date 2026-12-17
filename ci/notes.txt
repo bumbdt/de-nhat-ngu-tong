@@ -1,1 +1,1 @@
-Thêm 17 bảng làm lại bằng giao diện mới: Cửa hàng, Đệ tử, Kết đạo lữ, Linh noãn nở, Kho pháp bảo, Thí Luyện Tháp, Vượt ải, Dược viên, Đan phòng, Thương hội, Khoáng mạch, Lịch luyện, Đế Bá, Thủy quân, Chinh phạt vị diện, Sự kiện, Đèn thần. Chữ rõ hơn, cuộn mượt hơn.
+Sửa lỗi: kéo cuộn trong các bảng bị giật qua lại (mỗi lần chạm bị tính hai lần). Sửa lỗi: thiên kiếp của cá ở hồ khác đánh vào chỗ trống; nay game chuyển sang đúng hồ có cá đang độ kiếp.

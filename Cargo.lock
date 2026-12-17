@@ -470,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "game"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "egui-macroquad",
  "macroquad",

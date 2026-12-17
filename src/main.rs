@@ -176,15 +176,22 @@ impl App {
     fn open(&mut self, p: Panel) { self.panel = p; self.scroll = 0.0; }
 
     fn read_input(&mut self) {
-        let (mx, my) = mouse_position();
-        let p = vec2(mx, my) / self.g.s;
-        let down = is_mouse_button_down(MouseButton::Left);
+        // điện thoại: đọc thẳng từ cảm ứng (không giả lập chuột, để giao diện không nhận mỗi lần chạm hai lần)
+        let ts = touches();
+        let (p, down, pressed, released) = if let Some(t) = ts.iter().min_by_key(|t| t.id) {
+            let ph = t.phase;
+            let rel = matches!(ph, TouchPhase::Ended | TouchPhase::Cancelled);
+            (t.position / self.g.s, !rel, ph == TouchPhase::Started || (rel && !self.inp.down), rel && ph == TouchPhase::Ended)
+        } else {
+            let (mx, my) = mouse_position();
+            (vec2(mx, my) / self.g.s, is_mouse_button_down(MouseButton::Left), is_mouse_button_pressed(MouseButton::Left), is_mouse_button_released(MouseButton::Left))
+        };
         self.inp.click = None;
-        self.inp.pressed = is_mouse_button_pressed(MouseButton::Left);
+        self.inp.pressed = pressed;
         self.inp.drag_dy = 0.0;
         if self.inp.pressed { self.inp.start = p; self.inp.moved = 0.0; }
         if down && !self.inp.pressed { self.inp.drag_dy = p.y - self.inp.pos.y; self.inp.moved = self.inp.moved.max(p.distance(self.inp.start)); }
-        if is_mouse_button_released(MouseButton::Left) && self.inp.moved < 12.0 { self.inp.click = Some(p); }
+        if released && self.inp.moved < 12.0 { self.inp.click = Some(p); }
         self.inp.pos = p;
         self.inp.down = down;
     }
@@ -349,7 +356,9 @@ impl App {
         // thiên kiếp tự giáng xuống
         self.kp_wait -= dt;
         if self.kp.is_none() && self.st.tk_off == 0 && self.kp_wait <= 0.0 && self.panel == Panel::None {
-            if let Some(i) = (0..self.st.fish.len()).find(|&i| self.st.kp_ok(i)) { self.kiep(i); self.kp_wait = 6.0; }
+            let ok: Vec<usize> = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).collect();
+            // ưu tiên cá trong hồ đang xem
+            if let Some(&i) = ok.iter().find(|&&i| self.here(&self.st.fish[i])).or(ok.first()) { self.kiep(i); self.kp_wait = 6.0; }
         }
         if let Some(m) = self.kp_step(dt) { msgs.push(m); }
         if let Some(m) = msgs.pop() { self.say(m); }
@@ -470,6 +479,9 @@ impl App {
     }
 
     fn kiep(&mut self, i: usize) {
+        // chuyển sang hồ có cá đang độ kiếp để thấy sét đánh đúng con cá
+        let h = State::home(&self.st.fish[i]).to_string();
+        if h != self.cur { self.cur = h; self.food.clear(); self.play = None; }
         let f = &self.st.fish[i];
         let ok = r() * 100.0 < self.st.kp_p(i);
         self.kp = Some(Kp { id: f.id.clone(), n: (3 + f.cg / 5).min(9), i: 0, t: 1.3, ok, fl: 0.0, w: false, a: 0.0, bolt: vec![] });
@@ -3377,6 +3389,7 @@ fn draw_decor(g: &Gfx, k: &str, x: f32, y: f32, t: f32) {
 #[macroquad::main(conf)]
 async fn main() {
     macroquad::rand::srand(now_ms() as u64);
+    simulate_mouse_with_touch(false);
     let font = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans.ttf")).unwrap();
     let title = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSerif-Bold.ttf")).unwrap();
     sound::init().await;
