@@ -54,3 +54,5 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Còn: máy cho ăn tự động, trang trí hiện trong bể, thông báo mở khóa tính năng; âm thanh; hiệu ứng; gom menu.
 - 1.3.0: âm thanh tạo bằng code (src/sound.rs), hiệu ứng cột sáng/vòng sáng, menu Hoạt động gom 6 nhóm dạng ô, khóa theo cảnh giới (unl_of) + thông báo mở khóa, máy cho ăn, vẽ 20 món trang trí (draw_decor).
 - Còn (tùy chọn): chuyển hẳn giao diện sang egui; nền thủy mặc vẽ tay; nhạc nền.
+- 1.4.0: egui cho mọi bảng (src/ui_eg.rs). Khung bảng, thẻ, cuộn bằng egui; 17 bảng viết lại bằng egui (e_*); các bảng khác vẽ thân kiểu cũ bên trong khung (legacy_body, chừa chỗ theo content_h). Bot: NGU_BOT_X=1 bấm thật qua xdotool để egui nhận.
+- Còn: viết lại thân egui cho: Shop, List, Info, Breed, Hatched, Tower, Fight, Rank, Bag, Mine, Garden, Alchemy, Furnace, Pass, Trade, Hunt, HMap, Cau, Dua, Xa, Den, Event, Bubble, Dex, DeBa, Army, Worlds, War, Decide, Tde, Wheel. Cảnh động (trận đánh, map, vòng quay…) giữ vẽ macroquad trong ô chừa sẵn.

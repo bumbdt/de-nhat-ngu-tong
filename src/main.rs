@@ -9,6 +9,8 @@ mod ponds;
 #[path = "final.rs"] mod final_;
 mod more;
 mod sound;
+mod ui_eg;
+use ui_eg::is_eg;
 use sound::sfx;
 use more::*;
 mod draw;
@@ -133,6 +135,7 @@ struct App {
     sec: f32,
     unl: Vec<(&'static str, Panel)>, feed_t: f32, rings: Vec<(f32, f32, f32, Color)>, pillars: Vec<(f32, f32, Color)>,
     lu: Option<Result<(String, usize, f64), String>>, lu_t: f32, race: Option<Race>, xa_k: usize, mon: Option<Mon>, mon_t: f32, pet_t: [f32; 4], pet_x: [f32; 4],
+    ov: Vec<(egui_macroquad::egui::Rect, ui_eg::Ov)>, legacy: Option<(egui_macroquad::egui::Rect, egui_macroquad::egui::Pos2, f32)>,
     ask: Option<Ask>, db_n: String, db_p: String, egui_ok: bool,
     cau: Option<CauG>, cau_msg: String, bub: Option<BubG>,
     cur: String, orbs: Vec<(f32, f32, bool, f32)>, orb_t: f32, parts: Vec<Part>, play: Option<(String, u8, f32, Vec2, Vec2, u32, f32)>,
@@ -700,7 +703,8 @@ impl App {
             if self.inp.click.map_or(false, |c| c.y > y && c.y < y + h) { self.inp.click = None; }
         } }
         if before == Panel::None && self.panel != Panel::None { self.inp.click = None; }
-        if self.panel != Panel::None { self.draw_panel(); }
+        if self.panel == Panel::None && self.bt.is_some() { self.bt = None; }
+        if self.panel != Panel::None && !is_eg(&self.panel) { self.draw_panel(); } else if is_eg(&self.panel) { self.g.rect(0.0, 0.0, self.g.lw, self.g.lh, Color::new(0.0, 0.0, 0.0, 0.55)); if self.panel != Panel::Fight && self.bt.as_ref().map_or(false, |b| b.end > 0) { self.bt = None; } }
         let g = &self.g;
         if self.toast.1 > 0.0 {
             let a = self.toast.1.min(0.4) / 0.4;
@@ -781,8 +785,59 @@ impl App {
         let (px, py, pw, ph) = (10.0, 50.0, lw - 20.0, lh - 64.0);
         self.g.rrect(px, py, pw, ph, 16.0, PANEL);
         self.g.rrect(px, py, pw, 50.0, 16.0, Color::new(0.11, 0.17, 0.18, 1.0));
-        let title = match &self.panel {
-            Panel::Shop(_) => "Thương hội".to_string(),
+        let title = self.panel_title();
+        let tl = if self.g.ttw(&title, 19.0) > pw - 120.0 { self.g.wrap(&title, 19.0, pw - 120.0)[0].clone() } else { title };
+        self.g.title_text(&tl, px + 16.0, py + 33.0, 19.0, GOLD);
+        let mut close = button(&self.g, &self.inp, px + pw - 84.0, py + 9.0, 74.0, 32.0, "Đóng", true, false);
+        if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Back) { close = true; }
+        let mut cy = py + 60.0;
+        let tabs: Option<(Vec<&str>, u8)> = match &self.panel {
+            Panel::Shop(t) => Some((vec!["Cá", "Thuốc", "Bể", "Rương, rèn"], *t)),
+            Panel::Market(t) => Some((vec!["Phù", "Trận", "Kinh", "Áo", "Đồ", "Noãn", "Chợ"], *t)),
+            Panel::Tui(t) => Some((vec!["Pháp bảo", "Đan dược", "Vật liệu"], *t)),
+            Panel::Info(_) => Some((vec!["Chăm sóc", "Chỉ số", "Tu luyện"], self.itab)),
+            Panel::Food => Some((TN.to_vec(), self.ft as u8)),
+            Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => Some((TN.to_vec(), self.stg as u8)),
+            _ => None,
+        };
+        if let Some((names, cur)) = tabs {
+            let n = names.len() as f32;
+            let tw = (pw - 20.0 - 6.0 * (n - 1.0)) / n;
+            let mt = self.st.max_tier();
+            for (i, l) in names.iter().enumerate() {
+                let on = !matches!(self.panel, Panel::Food | Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade) || i <= mt;
+                if button(&self.g, &self.inp, px + 10.0 + i as f32 * (tw + 6.0), cy, tw, 34.0, l, on, i as u8 == cur) {
+                    match &self.panel { Panel::Shop(_) => self.panel = Panel::Shop(i as u8), Panel::Market(_) => self.panel = Panel::Market(i as u8), Panel::Tui(_) => self.panel = Panel::Tui(i as u8), Panel::Info(_) => self.itab = i as u8, Panel::Food => self.ft = i, Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => { self.stg = i; self.ore = None; } _ => {} }
+                    self.scroll = 0.0;
+                }
+            }
+            cy += 44.0;
+        }
+        let area = Rect::new(px, cy, pw, py + ph - cy - 10.0);
+        if self.inp.down && area.contains(self.inp.start) && self.inp.moved >= 12.0 { self.scroll -= self.inp.drag_dy; }
+        self.scroll = self.scroll.clamp(0.0, (self.content_h - area.h).max(0.0));
+        let s = self.g.s;
+        unsafe { get_internal_gl().quad_gl.scissor(Some(((area.x * s) as i32, (area.y * s) as i32, (area.w * s) as i32, (area.h * s) as i32))); }
+        let saved_click = self.inp.click;
+        if let Some(c) = self.inp.click { if !area.contains(c) { self.inp.click = None; } }
+        let y = area.y - self.scroll + 4.0;
+        let x = px + 14.0; let w = pw - 28.0;
+        let h = self.legacy_body(x, y, w);
+        self.content_h = h + 16.0;
+        self.inp.click = saved_click;
+        unsafe { get_internal_gl().quad_gl.scissor(None); }
+        if self.content_h > area.h {
+            let r = area.h / self.content_h;
+            self.g.rrect(px + pw - 6.0, area.y + self.scroll / self.content_h * area.h, 3.0, area.h * r, 1.5, alpha(GOLD, 0.4));
+        }
+        if close { self.panel = Panel::None; }
+        if self.panel != Panel::Fight && self.bt.as_ref().map_or(false, |b| b.end > 0 || self.panel == Panel::None) { self.bt = None; }
+        if let Some(c) = self.inp.click { if !Rect::new(px, py, pw, ph).contains(c) { self.panel = Panel::None; } }
+    }
+
+    fn panel_title(&self) -> String {
+        match &self.panel {
+            Panel::Shop(_) => "Cửa hàng".to_string(),
             Panel::List => format!("Đệ tử ({}/{})", self.st.fish.len(), self.st.cap),
             Panel::Info(id) | Panel::Hatched(id) => self.st.find(id).map(|i| self.st.fish[i].full_name()).unwrap_or_default(),
             Panel::Breed => "Kết đạo lữ".into(),
@@ -830,44 +885,11 @@ impl App {
             Panel::Ach => "Thành tựu".into(),
             Panel::Market(_) => "Khu chợ".into(),
             Panel::None => String::new(),
-        };
-        let tl = if self.g.ttw(&title, 19.0) > pw - 120.0 { self.g.wrap(&title, 19.0, pw - 120.0)[0].clone() } else { title };
-        self.g.title_text(&tl, px + 16.0, py + 33.0, 19.0, GOLD);
-        let mut close = button(&self.g, &self.inp, px + pw - 84.0, py + 9.0, 74.0, 32.0, "Đóng", true, false);
-        if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Back) { close = true; }
-        let mut cy = py + 60.0;
-        let tabs: Option<(Vec<&str>, u8)> = match &self.panel {
-            Panel::Shop(t) => Some((vec!["Cá", "Thuốc", "Bể", "Rương, rèn"], *t)),
-            Panel::Market(t) => Some((vec!["Phù", "Trận", "Kinh", "Áo", "Đồ", "Noãn", "Chợ"], *t)),
-            Panel::Tui(t) => Some((vec!["Pháp bảo", "Đan dược", "Vật liệu"], *t)),
-            Panel::Info(_) => Some((vec!["Chăm sóc", "Chỉ số", "Tu luyện"], self.itab)),
-            Panel::Food => Some((TN.to_vec(), self.ft as u8)),
-            Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => Some((TN.to_vec(), self.stg as u8)),
-            _ => None,
-        };
-        if let Some((names, cur)) = tabs {
-            let n = names.len() as f32;
-            let tw = (pw - 20.0 - 6.0 * (n - 1.0)) / n;
-            let mt = self.st.max_tier();
-            for (i, l) in names.iter().enumerate() {
-                let on = !matches!(self.panel, Panel::Food | Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade) || i <= mt;
-                if button(&self.g, &self.inp, px + 10.0 + i as f32 * (tw + 6.0), cy, tw, 34.0, l, on, i as u8 == cur) {
-                    match &self.panel { Panel::Shop(_) => self.panel = Panel::Shop(i as u8), Panel::Market(_) => self.panel = Panel::Market(i as u8), Panel::Tui(_) => self.panel = Panel::Tui(i as u8), Panel::Info(_) => self.itab = i as u8, Panel::Food => self.ft = i, Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => { self.stg = i; self.ore = None; } _ => {} }
-                    self.scroll = 0.0;
-                }
-            }
-            cy += 44.0;
         }
-        let area = Rect::new(px, cy, pw, py + ph - cy - 10.0);
-        if self.inp.down && area.contains(self.inp.start) && self.inp.moved >= 12.0 { self.scroll -= self.inp.drag_dy; }
-        self.scroll = self.scroll.clamp(0.0, (self.content_h - area.h).max(0.0));
-        let s = self.g.s;
-        unsafe { get_internal_gl().quad_gl.scissor(Some(((area.x * s) as i32, (area.y * s) as i32, (area.w * s) as i32, (area.h * s) as i32))); }
-        let saved_click = self.inp.click;
-        if let Some(c) = self.inp.click { if !area.contains(c) { self.inp.click = None; } }
-        let y = area.y - self.scroll + 4.0;
-        let x = px + 14.0; let w = pw - 28.0;
-        let h = match self.panel.clone() {
+    }
+    /// thân bảng kiểu cũ (vẽ bằng macroquad) đặt trong khung egui
+    fn legacy_body(&mut self, x: f32, y: f32, w: f32) -> f32 {
+        match self.panel.clone() {
             Panel::Shop(t) => self.shop(t, x, y, w),
             Panel::List => self.list(x, y, w),
             Panel::Info(id) => self.info(&id, x, y, w),
@@ -917,19 +939,8 @@ impl App {
             Panel::Ach => self.ach_page(x, y, w),
             Panel::Market(t) => self.market_page(t, x, y, w),
             Panel::None => 0.0,
-        };
-        self.content_h = h + 16.0;
-        self.inp.click = saved_click;
-        unsafe { get_internal_gl().quad_gl.scissor(None); }
-        if self.content_h > area.h {
-            let r = area.h / self.content_h;
-            self.g.rrect(px + pw - 6.0, area.y + self.scroll / self.content_h * area.h, 3.0, area.h * r, 1.5, alpha(GOLD, 0.4));
         }
-        if close { self.panel = Panel::None; }
-        if self.panel != Panel::Fight && self.bt.as_ref().map_or(false, |b| b.end > 0 || self.panel == Panel::None) { self.bt = None; }
-        if let Some(c) = self.inp.click { if !Rect::new(px, py, pw, ph).contains(c) { self.panel = Panel::None; } }
     }
-
     fn mini(&self, f: &Fish, x: f32, y: f32, size: f32) {
         let lk = look(f);
         self.g.fish(&f.k, &lk, x, y, size, 1.0, self.t + f.x * 10.0, 0.0, if f.ill.is_empty() { 1.0 } else { 0.7 });
@@ -2903,64 +2914,6 @@ impl App {
     }
 
     fn ask_open(&mut self, k: AskK, title: String, text: String) { self.ask = Some(Ask { k, title, text, opened: false }); }
-    /// vẽ hộp nhập chữ bằng egui; trả về true khi đang mở
-    fn ask_ui(&mut self) -> bool {
-        let Some(mut a) = self.ask.take() else { return false };
-        if !self.egui_ok {
-            self.egui_ok = true;
-            egui_macroquad::cfg(|ctx| {
-                let mut fd = egui_macroquad::egui::FontDefinitions::default();
-                fd.font_data.insert("vn".into(), std::sync::Arc::new(egui_macroquad::egui::FontData::from_static(include_bytes!("../assets/DejaVuSans.ttf"))));
-                for f in [egui_macroquad::egui::FontFamily::Proportional, egui_macroquad::egui::FontFamily::Monospace] { fd.families.entry(f).or_default().insert(0, "vn".into()); }
-                ctx.set_fonts(fd);
-                ctx.set_visuals(egui_macroquad::egui::Visuals::dark());
-                ctx.style_mut(|st| {
-                    use egui_macroquad::egui::{FontId, TextStyle};
-                    st.text_styles.insert(TextStyle::Body, FontId::proportional(17.0));
-                    st.text_styles.insert(TextStyle::Button, FontId::proportional(17.0));
-                    st.text_styles.insert(TextStyle::Heading, FontId::proportional(19.0));
-                    st.spacing.button_padding = egui_macroquad::egui::vec2(14.0, 8.0);
-                    st.spacing.item_spacing = egui_macroquad::egui::vec2(10.0, 8.0);
-                });
-            });
-        }
-        let ppp = self.g.s * 1.15;
-        let (mut done, mut cancel, mut suggest) = (false, false, false);
-        let first = !a.opened;
-        if first { a.opened = true; macroquad::miniquad::window::show_keyboard(true); }
-        let lw = self.g.lw;
-        draw_rectangle(0.0, 0.0, screen_width(), screen_height(), Color::new(0.0, 0.0, 0.0, 0.45));
-        egui_macroquad::ui(|ctx| {
-            ctx.set_pixels_per_point(ppp);
-            egui_macroquad::egui::Window::new(a.title.as_str()).collapsible(false).resizable(false)
-                .anchor(egui_macroquad::egui::Align2::CENTER_TOP, [0.0, 120.0]).fixed_size([lw / 1.15 - 60.0, 0.0])
-                .show(ctx, |ui| {
-                    let r = ui.add(egui_macroquad::egui::TextEdit::singleline(&mut a.text).char_limit(24).desired_width(f32::INFINITY));
-                    if first { r.request_focus(); }
-                    if r.lost_focus() && ui.input(|i| i.key_pressed(egui_macroquad::egui::Key::Enter)) { done = true; }
-                    ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        if ui.button("  Lưu  ").clicked() { done = true; }
-                        if ui.button("Gợi ý").clicked() { suggest = true; }
-                        if ui.button("Hủy").clicked() { cancel = true; }
-                    });
-                });
-        });
-        egui_macroquad::draw();
-        if suggest { a.text = match a.k { AskK::Fish(_) => new_name(&a.text), AskK::DbN => DB_N[(DB_N.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_N.len()].into(), AskK::DbP => DB_P[(DB_P.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_P.len()].into(), AskK::Gift => a.text.clone() }; }
-        let name: String = a.text.chars().filter(|c| !c.is_control() && *c != '<' && *c != '>').collect::<String>().trim().to_string();
-        if done && !name.is_empty() {
-            match &a.k {
-                AskK::Fish(id) => if let Some(i) = self.st.find(id) { self.st.fish[i].n = name.clone(); self.say(format!("Đã đổi tên thành {}.", name)); self.st.save(); },
-                AskK::DbN => self.db_n = name,
-                AskK::DbP => self.db_p = name,
-                AskK::Gift => { let m = self.st.gift(&name); self.say(m); self.st.save(); }
-            }
-            macroquad::miniquad::window::show_keyboard(false); return true;
-        }
-        if cancel || (done && name.is_empty()) { macroquad::miniquad::window::show_keyboard(false); return true; }
-        self.ask = Some(a); true
-    }
     fn burst(&mut self, x: f32, y: f32, c: Color, n: usize, sp: f32) { for _ in 0..n { let a = r() as f32 * 6.283; let v = sp * (0.3 + r() as f32 * 0.7); self.parts.push(Part { x, y, vx: a.cos() * v, vy: a.sin() * v, t: 0.5 + r() as f32 * 0.6, r: 1.4 + r() as f32 * 2.4, c }); } }
     fn orb_hit(&mut self, oi: usize) {
         let o = self.orbs.remove(oi); sfx(if o.2 { "rare" } else { "magic" });
@@ -3326,7 +3279,10 @@ impl Bot {
         let vis: Vec<&(Rect, String)> = btns.iter().filter(|(r, _)| r.y + r.h / 2.0 > 56.0 && r.y + r.h / 2.0 < lh && r.x + r.w / 2.0 < lw).collect();
         let q = r();
         if q < 0.08 && app.panel != Panel::None {
-            app.inp.down = true; app.inp.start = vec2(lw / 2.0, lh / 2.0); app.inp.moved = 40.0; app.inp.drag_dy = if r() < 0.5 { -300.0 } else { 200.0 };
+            if std::env::var("NGU_BOT_X").is_ok() {
+                let s = app.g.s; let (x0, y0) = ((lw / 2.0 * s) as i32, (lh * 0.6 * s) as i32); let dy = if r() < 0.5 { -250 } else { 250 };
+                let _ = std::process::Command::new("sh").args(["-c", &format!("xdotool mousemove {x0} {y0} mousedown 1 mousemove {x0} {} mousemove {x0} {} mouseup 1", y0 + dy / 2, y0 + dy)]).spawn();
+            } else { app.inp.down = true; app.inp.start = vec2(lw / 2.0, lh / 2.0); app.inp.moved = 40.0; app.inp.drag_dy = if r() < 0.5 { -300.0 } else { 200.0 }; }
             self.last = format!("cuộn ({:?})", app.panel); return;
         }
         let (p, lab) = if !vis.is_empty() && q < 0.8 {
@@ -3336,7 +3292,11 @@ impl Bot {
             (vec2(best.0.x + best.0.w * (0.2 + r() as f32 * 0.6), best.0.y + best.0.h * (0.2 + r() as f32 * 0.6)), best.1.clone())
         } else { (vec2(r() as f32 * lw, 60.0 + r() as f32 * (lh - 60.0)), "chạm ngẫu nhiên".to_string()) };
         *self.seen.entry(lab.clone()).or_insert(0) += 1;
-        app.inp.click = Some(p); app.inp.pos = p; app.inp.down = false; app.inp.moved = 0.0;
+        if std::env::var("NGU_BOT_X").is_ok() {
+            // bấm thật qua X11 để cả egui cũng nhận
+            let s = app.g.s; let (px, py) = ((p.x * s) as i32, (p.y * s) as i32);
+            let _ = std::process::Command::new("xdotool").args(["mousemove", &px.to_string(), &py.to_string(), "click", "1"]).spawn();
+        } else { app.inp.click = Some(p); app.inp.pos = p; app.inp.down = false; app.inp.moved = 0.0; }
         self.acts += 1;
         self.last = format!("“{}” tại ({:.0},{:.0}) trên {:?}", lab, p.x, p.y, app.panel);
     }
@@ -3421,7 +3381,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, font, title }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, content_h: 0.0, food: vec![], coins: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legacy: None, ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), dbn: 0, dbp: 0, hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, sell_confirm: None, pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, kp: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(),
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -3472,7 +3432,7 @@ async fn main() {
         if app.panel == Panel::None && !asking { app.tank_input(); }
         app.update(if shot.is_some() || bot_n > 0 { 1.0 / 30.0 } else { dt });
         app.render();
-        app.ask_ui();
+        app.eg_frame();
         frames += 1;
         if bot_n > 0 {
             let fired = FIRED.with(|f| f.borrow().clone());
