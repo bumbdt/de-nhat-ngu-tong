@@ -1,6 +1,6 @@
 {
- "code": 21,
- "name": "1.5.1",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.5.1.apk",
- "notes": "Sửa lỗi: kéo cuộn trong các bảng bị giật qua lại (mỗi lần chạm bị tính hai lần). Sửa lỗi: thiên kiếp của cá ở hồ khác đánh vào chỗ trống; nay game chuyển sang đúng hồ có cá đang độ kiếp."
+ "code": 22,
+ "name": "1.5.2",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.5.2.apk",
+ "notes": "Sửa cuộn: kéo trên chữ không còn bôi vàng chữ mà cuộn bảng, vuốt không còn trượt văng tới cuối, chạm vào là dừng trượt, mở lại bảng Hoạt động giữ đúng chỗ cũ. Bỏ viền vuông còn đọng trên ô vừa bấm. Cá vừa nở có nút Tiễn xuống núi; bể hết chỗ thì mở danh sách đệ tử để chọn tiễn bớt."
 }
