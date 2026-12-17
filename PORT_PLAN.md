@@ -56,3 +56,8 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Còn (tùy chọn): chuyển hẳn giao diện sang egui; nền thủy mặc vẽ tay; nhạc nền.
 - 1.4.0: egui cho mọi bảng (src/ui_eg.rs). Khung bảng, thẻ, cuộn bằng egui; 17 bảng viết lại bằng egui (e_*); các bảng khác vẽ thân kiểu cũ bên trong khung (legacy_body, chừa chỗ theo content_h). Bot: NGU_BOT_X=1 bấm thật qua xdotool để egui nhận.
 - Còn: viết lại thân egui cho: Shop, List, Info, Breed, Hatched, Tower, Fight, Rank, Bag, Mine, Garden, Alchemy, Furnace, Pass, Trade, Hunt, HMap, Cau, Dua, Xa, Den, Event, Bubble, Dex, DeBa, Army, Worlds, War, Decide, Tde, Wheel. Cảnh động (trận đánh, map, vòng quay…) giữ vẽ macroquad trong ô chừa sẵn.
+
+## 1.5.0
+- egui: thêm 17 bảng (Cửa hàng 4 tab, Đệ tử, Kết đạo lữ, Linh noãn nở, Kho pháp bảo, Thí Luyện Tháp, Vượt ải, Dược viên, Đan phòng, Thương hội, Khoáng mạch, Lịch luyện, Đế Bá, Thủy quân, Chinh phạt vị diện, Sự kiện, Đèn thần).
+- Cơ chế ô vẽ cũ nhúng trong bảng egui (LegK: Body, Forge, Rock) để giữ cảnh động.
+- Còn vẽ kiểu cũ trong ô: Thông tin cá (3 tab), Trận đấu, Lò luyện đan, Bản đồ lịch luyện, Vòng quay, Chiến trường vị diện, Câu cá, Vớt bong bóng, Đua cá.
