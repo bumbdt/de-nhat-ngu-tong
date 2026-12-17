@@ -195,6 +195,7 @@ impl App {
                         Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
+                        Panel::Rank => self.e_rank(ui), Panel::Dex => self.e_dex(ui), Panel::Decide(i) => self.e_decide(ui, i), Panel::Tde => self.e_tde(ui), Panel::Xa => self.e_xa(ui),
                         _ => {
                             let w = ui.available_width(); let h = self.content_h.max(60.0);
                             let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
@@ -565,6 +566,101 @@ impl App {
                 if wide(ui, "Làm mới ngay, 2 ngọc", self.st.ngoc >= 2.0, false) { self.st.ngoc -= 2.0; self.st.market(true); self.st.save(); }
             }
         }
+    }
+
+
+    fn e_rank(&mut self, ui: &mut eg::Ui) {
+        let mut l: Vec<usize> = (0..self.st.fish.len()).collect();
+        l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap());
+        for (n, i) in l.into_iter().enumerate() {
+            let f = self.st.fish[i].clone();
+            card(ui, |ui| { ui.horizontal(|ui| {
+                self.eg_fish(ui, &f, 56.0, 40.0, 1.0);
+                ui.vertical(|ui| { ui.set_width(ui.available_width() - 90.0); ui.label(format!("{}. {}", n + 1, f.n)); note(ui, &format!("Cấp {}, {}", f.lv, cg_name(f.cg))); });
+                ui.with_layout(eg::Layout::right_to_left(eg::Align::Center), |ui| ui.label(RichText::new(fmt_num(f.cp())).color(C_GOLD).size(15.0)));
+            }); });
+        }
+    }
+    fn e_dex(&mut self, ui: &mut eg::Ui) {
+        let ks = sp_keys(); let got = ks.iter().filter(|k| self.st.dex_n(k) > 0).count();
+        txt(ui, &format!("Đã có {}/{} loài, {}/{} giống theo độ hiếm.", got, ks.len(), self.st.alb.len(), ks.len() * 7));
+        for (s, tt) in [("", "Mua ở cửa hàng"), ("cau", "Chỉ câu được ở Linh Tuyền"), ("sk", "Chỉ có ở sự kiện"), ("mu", "Chỉ có khi dị biến lúc nở")] {
+            let l: Vec<&str> = ks.iter().copied().filter(|k| vs(&sp(k)["src"]) == s).collect();
+            if l.is_empty() { continue; }
+            h2(ui, tt);
+            let cw = (ui.available_width() - 8.0) / 2.0;
+            for pair in l.chunks(2) {
+                ui.horizontal(|ui| { for k in pair {
+                    let has = self.st.dex_n(k) > 0;
+                    eg::Frame::NONE.fill(C_CARD).corner_radius(9).inner_margin(6).show(ui, |ui| { ui.set_width(cw - 12.0); ui.horizontal(|ui| {
+                        let f = Fish { k: k.to_string(), ..Default::default() }; self.eg_fish(ui, &f, 44.0, 36.0, if has { 1.0 } else { 0.25 });
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(sp_name(k)).size(13.0).color(if has { C_INK } else { C_DIM }));
+                            ui.label(RichText::new(src_t(k)).size(10.5).color(C_DIM));
+                            ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 3.0; for n in 0..7 { let on = self.st.alb.contains_key(&format!("{}{}", k, n)); let (r, _) = ui.allocate_exact_size(eg::vec2(8.0, 8.0), eg::Sense::hover()); ui.painter().circle_filled(r.center(), 3.5, if on { c32(rk_color(n)) } else { Color32::from_white_alpha(38) }); } });
+                        });
+                    }); });
+                } });
+            }
+        }
+    }
+    fn e_decide(&mut self, ui: &mut eg::Ui, i: usize) {
+        txt(ui, "Chọn một cách xử trí, chọn rồi không đổi được.");
+        for (k, n, d) in WC {
+            let ok = k != "phuc" || self.st.room();
+            if row(ui, n, d, if ok { "Chọn" } else { "Hết chỗ" }, ok) { if self.st.decide(i, k) { self.say(format!("{}: {}", WD[i].0, n)); self.st.save(); self.open(Panel::Worlds); return; } }
+        }
+    }
+    fn e_tde(&mut self, ui: &mut eg::Ui) {
+        let left = self.st.td_turn();
+        self.e_wallet(ui);
+        note(ui, &format!("Kỳ ngộ: mỗi lựa chọn có thể thành hoặc hỏng. Hôm nay còn {} lượt có thưởng.", left));
+        match self.st.tde.clone() {
+            None => { if wide(ui, "Gặp kỳ ngộ", true, true) { self.st.td_new(); self.st.save(); } }
+            Some(e) => {
+                let ev = &TDE[e.i.min(TDE.len() - 1)];
+                eg::Frame::NONE.fill(Color32::from_rgb(64, 52, 26)).corner_radius(10).inner_margin(10).show(ui, |ui| { ui.set_width(ui.available_width()); ui.label(RichText::new(ev.d).size(15.0)); });
+                if e.r.is_empty() { for c in 0..3 { if wide(ui, ev.c[c].t, true, false) { self.st.td_pick(c); self.st.save(); } } }
+                else {
+                    ui.label(RichText::new(&e.r).color(C_GOLD).size(15.0));
+                    let wait = e.t > now_ms();
+                    if wide(ui, &if wait { format!("Kỳ ngộ mới sau {} phút", ((e.t - now_ms()) / 60000.0).ceil()) } else { "Gặp kỳ ngộ mới".into() }, !wait, true) { self.st.td_new(); self.st.save(); }
+                }
+            }
+        }
+    }
+    fn e_xa(&mut self, ui: &mut eg::Ui) {
+        note(ui, "Cử cá đi tìm kho báu, tối đa 3 con cùng lúc. Cá càng hiếm, cảnh giới càng cao thì mang về càng nhiều.");
+        let out: Vec<usize> = (0..self.st.fish.len()).filter(|&i| self.st.fish[i].tk == "xa").collect();
+        for fi in out.clone() {
+            let f = self.st.fish[fi].clone(); let wt = f.back - now_ms();
+            let hit = card(ui, |ui| { let mut hit = false; ui.horizontal(|ui| {
+                self.eg_fish(ui, &f, 50.0, 38.0, 1.0);
+                ui.vertical(|ui| { ui.set_width(ui.available_width() - 120.0); ui.label(&f.n); note(ui, XA[(f.xa as usize).min(2)].0); });
+                ui.with_layout(eg::Layout::right_to_left(eg::Align::Center), |ui| { hit = btn(ui, &if wt > 0.0 { format!("Còn {} phút", (wt / 60000.0).ceil()) } else { "Đón về".into() }, wt <= 0.0, 110.0); });
+            }); hit });
+            if hit { if let Some(m) = self.st.xa_back(fi) { self.say(m); self.st.save(); } }
+        }
+        if out.len() >= 3 { return; }
+        h2(ui, "Chọn nơi đến");
+        let bw = (ui.available_width() - 16.0) / 3.0;
+        ui.horizontal(|ui| { for (i, z) in XA.iter().enumerate() { let r = ui.add(eg::Button::new(RichText::new(format!("{}\n{} phút", z.0, z.1)).size(12.5)).selected(i == self.xa_k).min_size(eg::vec2(bw, 44.0))); reg(&r, z.0, true); if r.clicked() { self.xa_k = i; } } });
+        h2(ui, "Chọn cá");
+        let l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| !away(&self.st.fish[i])).collect();
+        let cw = (ui.available_width() - 8.0) / 2.0; let mut pick = None;
+        for pair in l.chunks(2) {
+            ui.horizontal(|ui| { for &fi in pair {
+                let f = self.st.fish[fi].clone();
+                let why = if f.stage() < 2 { "Cần cấp 10".to_string() } else if !f.ill.is_empty() { "Đang bệnh".into() } else if f.hg < 25.0 { "Đang đói".into() } else if self.st.fish.len() - self.st.xa_out() < 2 { "Phải giữ 1 con ở nhà".into() } else { String::new() };
+                let ok = why.is_empty();
+                let r = eg::Frame::NONE.fill(C_CARD).corner_radius(9).inner_margin(6).show(ui, |ui| { ui.set_width(cw - 12.0); ui.horizontal(|ui| {
+                    self.eg_fish(ui, &f, 40.0, 32.0, if ok { 1.0 } else { 0.4 });
+                    ui.vertical(|ui| { ui.label(RichText::new(&f.n).size(13.0).color(if ok { C_INK } else { C_DIM })); ui.label(RichText::new(if ok { "Cử đi".to_string() } else { why.clone() }).size(11.5).color(if ok { C_GOLD } else { C_DIM })); });
+                }); }).response.interact(eg::Sense::click());
+                if ok { reg(&r, &f.n, true); if r.clicked() { pick = Some(fi); } }
+            } });
+        }
+        if let Some(fi) = pick { let z = self.xa_k; if self.st.xa_send(fi, z) { sfx("tap"); self.say(format!("{} lên đường tới {}", self.st.fish[fi].n, XA[z].0)); self.st.save(); } }
     }
 
     // ---------------- hộp nhập chữ ----------------
