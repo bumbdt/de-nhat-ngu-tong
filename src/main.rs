@@ -1412,6 +1412,7 @@ impl App {
             "Đào khoáng" => { let (v, _) = self.st.mo_now(); if v >= RT[self.st.mo.t] * 60.0 { "Có khoáng để thu".into() } else { String::new() } }
             "Dược viên" => { let n = self.st.vuon.iter().filter(|p| p.t.is_some() && p.e <= now_ms()).count(); if n > 0 { format!("{} ô chín", n) } else { String::new() } }
             "Thám hiểm" => { let n = self.st.fish.iter().filter(|f| f.tk == "xa" && f.back <= now_ms()).count(); if n > 0 { format!("{} con đã về", n) } else { String::new() } }
+            "Sao lưu, mã quà" => if self.st.adm > 0 { "Quản trị".into() } else { String::new() },
             "Âm thanh" => if self.st.mute > 0 { "Đang tắt".into() } else { "Đang bật".into() },
             "Lịch luyện" => { let n = self.st.hunters(); if n > 0 { format!("{} con đang đánh", n) } else { String::new() } }
             "Sự kiện" => { let l = self.st.evd.n; if self.st.evd.d != crate::extras::today() || l < 5 { "Còn lượt vớt".into() } else { String::new() } }
@@ -1419,7 +1420,7 @@ impl App {
         }
     }
     fn act_page(&mut self, x: f32, y0: f32, w: f32) -> f32 {
-        let mut y = y0; let mc = self.st.max_cg();
+        let mut y = y0; let mc = if self.st.adm > 0 { 999 } else { self.st.max_cg() };
         let cw = (w - 10.0) / 2.0;
         for (gn, items) in self.act_items() {
             self.g.text(gn, x, y + 16.0, 15.0, GOLD); y += 24.0;
@@ -1431,7 +1432,7 @@ impl App {
                 self.g.text(n, bx + 12.0, by + 22.0, 14.5, if lock.is_some() { DIM } else { INK });
                 let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
                 if !sub.is_empty() { self.g.text(&sub, bx + 12.0, by + 41.0, 11.0, if lock.is_some() { DIM } else { hex("#8fe0ac") }); }
-                if lock.is_none() && !bd.is_empty() && *n != "Âm thanh" { self.g.circ(bx + cw - 12.0, by + 12.0, 5.0, hex("#ff7a5e")); }
+                if lock.is_none() && !bd.is_empty() && !matches!(*n, "Âm thanh" | "Sao lưu, mã quà") { self.g.circ(bx + cw - 12.0, by + 12.0, 5.0, hex("#ff7a5e")); }
                 if clicked(&self.inp, bx, by, cw, 52.0) { if *n == "Âm thanh" { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); sfx("tap"); self.st.save(); } else { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.open(p.clone()) } } }
             }
             y += ((items.len() + 1) / 2) as f32 * 58.0 + 6.0;

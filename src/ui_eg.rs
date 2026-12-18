@@ -236,7 +236,7 @@ impl App {
 
     // ---------------- các bảng ----------------
     fn e_act(&mut self, ui: &mut eg::Ui) {
-        let mc = self.st.max_cg();
+        let mc = if self.st.adm > 0 { 999 } else { self.st.max_cg() };
         for (gn, items) in self.act_items() {
             h2(ui, gn);
             let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
@@ -248,7 +248,7 @@ impl App {
                         let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
                         let mut lab = RichText::new(format!("{}{}", n, if sub.is_empty() { String::new() } else { format!("\n{}", sub) })).size(14.0);
                         if lock.is_some() { lab = lab.color(C_DIM); }
-                        let b = eg::Button::new(lab).min_size(eg::vec2(cw, 52.0)).fill(if lock.is_some() { Color32::from_rgb(20, 26, 30) } else if !bd.is_empty() && *n != "Âm thanh" { Color32::from_rgb(52, 70, 50) } else { C_CARD });
+                        let b = eg::Button::new(lab).min_size(eg::vec2(cw, 52.0)).fill(if lock.is_some() { Color32::from_rgb(20, 26, 30) } else if !bd.is_empty() && !matches!(*n, "Âm thanh" | "Sao lưu, mã quà") { Color32::from_rgb(52, 70, 50) } else { C_CARD });
                         let resp = ui.add(b); reg(&resp, n, true);
                         if resp.clicked() {
                             sfx("tap");
@@ -385,6 +385,13 @@ impl App {
         }
         h2(ui, "Mã quà");
         if wide(ui, "Nhập mã quà", true, false) { self.ask_open(AskK::Gift, "Nhập mã quà".into(), String::new()); }
+        if self.st.adm > 0 {
+            h2(ui, "Quản trị");
+            note(ui, "Chỉ chủ game dùng. Mọi tính năng đã mở, không cần đạt cảnh giới.");
+            for (k, n) in [("tien", "Thêm tài nguyên"), ("trung", "Thêm 3 linh noãn"), ("cap", "Mọi đệ tử lên 10 cấp"), ("ngay", "Làm mới nhiệm vụ hôm nay"), ("tat", "Tắt quyền quản trị")] {
+                if wide(ui, n, true, false) { let m = self.st.adm_do(k); self.st.save(); self.say(m); }
+            }
+        }
     }
     fn e_bank(&mut self, ui: &mut eg::Ui) {
         note(ui, "Mỗi giới dùng một loại linh thạch. Hàng của giới nào thì trả bằng tiền giới đó.");

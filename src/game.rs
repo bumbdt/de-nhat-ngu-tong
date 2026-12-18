@@ -51,6 +51,7 @@ pub struct State {
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
     pub sp2: u8,            // tốc độ trận x2
+    pub adm: u8,            // quyền quản trị (bật bằng mã quà riêng)
     #[serde(rename = "aSk")] pub a_sk: u8, // tự tung tuyệt kỹ
     #[serde(skip)] pub last_st: Option<BTreeMap<String, f64>>,
     #[serde(flatten)]
@@ -60,7 +61,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, adm: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -492,6 +493,14 @@ mod tests {
         // mã kiểu bản web
         if let Ok(j) = std::fs::read_to_string("/tmp/websave.json") { let w = State::import_code(&format!("{}.abc", b64e(j.as_bytes()))).unwrap(); assert_eq!(w.xu, 12345.0); assert!(!w.fish.is_empty()); }
         assert!(s.gift("tutien 999").contains("999")); assert!(s.gift("TUTIEN999").contains("rồi")); assert!(s.gift("SAI").contains("không"));
+        // quyền quản trị
+        assert_eq!(s.adm, 0); assert!(s.gift(" 1111 ").contains("quản trị")); assert_eq!(s.adm, 1);
+        let x0 = s.xu; s.adm_do("tien"); assert_eq!(s.xu, x0 + 1e6);
+        s.fish.push(crate::fish::Fish::new("vang")); let e0 = s.eggs.len(); s.adm_do("trung"); assert_eq!(s.eggs.len(), e0 + 3);
+        let l0 = s.fish[0].lv; s.adm_do("cap"); assert_eq!(s.fish[0].lv, l0 + 10);
+        s.day.got = 1; s.adm_do("ngay"); assert_eq!(s.day.got, 0); assert_eq!(s.day.q.len(), 4);
+        let r = State::import_code(&s.export_code()).unwrap(); assert_eq!(r.adm, 1);
+        s.adm_do("tat"); assert_eq!(s.adm, 0);
     }
     #[test]
     fn mo_rong_12() {

@@ -21,6 +21,8 @@ pub fn b64d(s: &str) -> Option<Vec<u8>> {
     }
     Some(o)
 }
+/// mã bật quyền quản trị cho chủ game
+pub const ADM_CODE: &str = "1111";
 pub const GIFT: [(&str, f64); 1] = [("TUTIEN999", 999.0)];
 
 impl State {
@@ -50,6 +52,7 @@ impl State {
     }
     pub fn gift(&mut self, code: &str) -> String {
         let c: String = code.trim().to_uppercase().split_whitespace().collect();
+        if c == ADM_CODE { self.adm = 1; return "Đã bật quyền quản trị. Vào Hoạt động, mục Sao lưu, mã quà để dùng công cụ quản trị.".into(); }
         match GIFT.iter().find(|g| g.0 == c) {
             None => "Mã không đúng.".into(),
             Some(_) if self.gc.contains_key(&c) => "Bể này đã nhận mã này rồi.".into(),
@@ -120,6 +123,21 @@ impl State {
     pub fn od_match(&self, i: usize) -> Option<usize> {
         let o = &self.od[i]; if o.t > now_ms() { return None; }
         (0..self.fish.len()).filter(|&j| { let f = &self.fish[j]; f.k == o.k && f.rk() >= o.r && f.stage() > 1 && f.ill.is_empty() && !away(f) }).min_by(|a, b| self.fish[*a].worth().partial_cmp(&self.fish[*b].worth()).unwrap())
+    }
+    /// công cụ quản trị: thêm tài nguyên, thêm linh noãn, tăng cấp, làm mới nhiệm vụ ngày
+    pub fn adm_do(&mut self, k: &str) -> String {
+        match k {
+            "tien" => { self.xu += 1e6; self.ngoc += 1000.0; if self.lt.len() < 4 { self.lt.resize(4, 0.0); } for g in 1..4 { self.lt[g] += 1e4; } "Thêm 1 triệu hạ thạch, 1000 ngọc và 10 nghìn linh thạch mỗi giới.".into() }
+            "trung" => {
+                if self.fish.len() < 2 { return "Cần ít nhất 2 đệ tử để tạo linh noãn.".into(); }
+                for i in 0..3 { let mut e = crate::fish::kid(&self.fish[i % self.fish.len()], &self.fish[(i + 1) % self.fish.len()]); e.t = 0.0; self.eggs.push(e); }
+                "Thêm 3 linh noãn, nở được ngay.".into()
+            }
+            "cap" => { for f in self.fish.iter_mut() { f.lv += 10; f.cg = f.cg.max(f.lv / 10); } "Mọi đệ tử lên 10 cấp.".into() }
+            "ngay" => { self.day.d.clear(); self.day.got = 0; self.new_day(); "Đã làm mới điểm danh và nhiệm vụ hôm nay.".into() }
+            "tat" => { self.adm = 0; "Đã tắt quyền quản trị.".into() }
+            _ => String::new(),
+        }
     }
     /// tiễn một đệ tử xuống núi: trả đồ về túi, gỡ khỏi đội hình và thủy quân, nhận hạ thạch
     pub fn sell(&mut self, fi: usize) -> f64 {
