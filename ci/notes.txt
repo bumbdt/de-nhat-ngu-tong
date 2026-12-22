@@ -1,1 +1,1 @@
-Thêm quyền quản trị cho chủ game: nhập mã quà riêng để bật, mở mọi tính năng, thêm tài nguyên, linh noãn, tăng cấp đệ tử, làm mới nhiệm vụ ngày. Ô Sao lưu không còn tô xanh như có quà.
+Bản đồ tông môn: màn Hoạt động giờ là ngọn núi có 16 lầu, chạm lầu để mở tính năng, có khóa, dấu báo việc và ngày đêm theo giờ thật. Nút Đóng quay lại bản đồ. Thông báo không còn bị bảng che. Quà thành tựu báo đúng ở ô Thành tựu.

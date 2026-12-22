@@ -95,8 +95,8 @@ pub fn is_eg(p: &Panel) -> bool { !matches!(p, Panel::None) }
 impl App {
     fn eg_title(&self) -> String {
         match &self.panel {
-            p if !matches!(p, Panel::Act | Panel::Quest | Panel::Ach | Panel::Ng | Panel::Ban | Panel::Nen | Panel::DongPhu | Panel::Realms | Panel::Ptb | Panel::Luu | Panel::Bank | Panel::Tui(_) | Panel::Don | Panel::Help | Panel::Update | Panel::Food | Panel::Market(_)) => self.panel_title(),
-            Panel::Act => "Hoạt động".into(), Panel::Quest => "Nhiệm vụ".into(), Panel::Ach => "Thành tựu".into(), Panel::Ng => "Nghiên cứu".into(),
+            p if !matches!(p, Panel::Act | Panel::Lau(_) | Panel::Quest | Panel::Ach | Panel::Ng | Panel::Ban | Panel::Nen | Panel::DongPhu | Panel::Realms | Panel::Ptb | Panel::Luu | Panel::Bank | Panel::Tui(_) | Panel::Don | Panel::Help | Panel::Update | Panel::Food | Panel::Market(_)) => self.panel_title(),
+            Panel::Act => "Bản đồ tông môn".into(), Panel::Lau(i) => crate::bando::LAU[*i].n.into(), Panel::Quest => "Nhiệm vụ".into(), Panel::Ach => "Thành tựu".into(), Panel::Ng => "Nghiên cứu".into(),
             Panel::Ban => "Trợ thủ".into(), Panel::Nen => "Nền bể".into(), Panel::DongPhu => "Động phủ".into(), Panel::Realms => "Cảnh giới".into(),
             Panel::Ptb => "Phi Thăng Bảng".into(), Panel::Luu => "Sao lưu và mã quà".into(), Panel::Bank => "Tiền trang".into(), Panel::Tui(_) => "Túi đồ".into(),
             Panel::Don => "Thỉnh cầu các tông môn".into(), Panel::Help => "Cách chơi".into(), Panel::Update => "Cập nhật".into(), Panel::Food => "Chọn mồi".into(),
@@ -121,6 +121,7 @@ impl App {
     pub fn eg_frame(&mut self) {
         if !self.egui_ok { self.egui_ok = true; egui_macroquad::cfg(|ctx| setup(ctx)); }
         self.ov.clear();
+        if self.panel == Panel::None { self.back.clear(); }
         let ppp = self.g.s;
         let show_panel = is_eg(&self.panel);
         let mut ask_res: Option<(bool, bool, bool)> = None;
@@ -191,7 +192,7 @@ impl App {
                 let out = eg::ScrollArea::vertical().auto_shrink([false, false]).id_salt(&key).drag_to_scroll(false).vertical_scroll_offset(off0).show(ui, |ui| {
                     ui.set_width(ui.available_width() - 6.0);
                     match self.panel.clone() {
-                        Panel::Act => self.e_act(ui), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
+                        Panel::Act => self.e_act(ui), Panel::Lau(i) => self.e_lau(ui, i), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
                         Panel::Ban => self.e_ban(ui), Panel::Nen => self.e_nen(ui), Panel::DongPhu => self.e_dp(ui), Panel::Realms => self.e_realms(ui),
                         Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
@@ -225,7 +226,7 @@ impl App {
                 self.sv.insert(key, off);
             });
         });
-        if close && self.ask.is_none() { self.panel = Panel::None; }
+        if close && self.ask.is_none() { self.panel = if outside { self.back.clear(); Panel::None } else { self.back.pop().unwrap_or(Panel::None) }; }
     }
 
     fn e_wallet(&self, ui: &mut eg::Ui) {
@@ -236,28 +237,32 @@ impl App {
 
     // ---------------- các bảng ----------------
     fn e_act(&mut self, ui: &mut eg::Ui) {
+        if self.lst { for (gn, items) in self.act_items() { h2(ui, gn); self.tiles(ui, &items); } }
+        else { self.e_map(ui); for (gn, items) in self.act_items() { if gn == "Khác" { h2(ui, gn); self.tiles(ui, &items); } } }
+        ui.add_space(4.0);
+        if wide(ui, if self.lst { "Xem dạng bản đồ" } else { "Xem dạng danh sách" }, true, false) { self.lst = !self.lst; self.sv.insert("Act".into(), 0.0); }
+    }
+    /// các ô tính năng xếp hai cột
+    pub fn tiles(&mut self, ui: &mut eg::Ui, items: &[(&'static str, Panel)]) {
         let mc = if self.st.adm > 0 { 999 } else { self.st.max_cg() };
-        for (gn, items) in self.act_items() {
-            h2(ui, gn);
-            let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
-            for pair in items.chunks(2) {
-                ui.horizontal(|ui| {
-                    for (n, p) in pair {
-                        let lock = unl_of(n).filter(|&c| mc < c);
-                        let bd = self.act_badge(n);
-                        let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
-                        let mut lab = RichText::new(format!("{}{}", n, if sub.is_empty() { String::new() } else { format!("\n{}", sub) })).size(14.0);
-                        if lock.is_some() { lab = lab.color(C_DIM); }
-                        let b = eg::Button::new(lab).min_size(eg::vec2(cw, 52.0)).fill(if lock.is_some() { Color32::from_rgb(20, 26, 30) } else if !bd.is_empty() && !matches!(*n, "Âm thanh" | "Sao lưu, mã quà") { Color32::from_rgb(52, 70, 50) } else { C_CARD });
-                        let resp = ui.add(b); reg(&resp, n, true);
-                        if resp.clicked() {
-                            sfx("tap");
-                            if *n == "Âm thanh" { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); self.st.save(); }
-                            else { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.open(p.clone()) } }
-                        }
+        let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
+        for pair in items.chunks(2) {
+            ui.horizontal(|ui| {
+                for (n, p) in pair {
+                    let lock = unl_of(n).filter(|&c| mc < c);
+                    let bd = self.act_badge(n);
+                    let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
+                    let mut lab = RichText::new(format!("{}{}", n, if sub.is_empty() { String::new() } else { format!("\n{}", sub) })).size(14.0);
+                    if lock.is_some() { lab = lab.color(C_DIM); }
+                    let b = eg::Button::new(lab).min_size(eg::vec2(cw, 52.0)).fill(if lock.is_some() { Color32::from_rgb(20, 26, 30) } else if !bd.is_empty() && !matches!(*n, "Âm thanh" | "Sao lưu, mã quà") { Color32::from_rgb(52, 70, 50) } else { C_CARD });
+                    let resp = ui.add(b); reg(&resp, n, true);
+                    if resp.clicked() {
+                        sfx("tap");
+                        if *n == "Âm thanh" { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); self.st.save(); }
+                        else { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.go(p.clone()) } }
                     }
-                });
-            }
+                }
+            });
         }
     }
     fn e_quest(&mut self, ui: &mut eg::Ui) {

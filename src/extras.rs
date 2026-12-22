@@ -122,11 +122,14 @@ impl State {
         format!("Thành tựu {}: nhận {} ngọc.", vs(&a[1]), n)
     }
     /// số việc có thể nhận thưởng (hiện trên nút Hoạt động)
-    pub fn claims(&self) -> usize {
+    pub fn claims_ach(&self) -> usize {
         let a = t("ACH").as_array().unwrap();
+        a.iter().filter(|x| { let k = vs(&x[0]); let tr = self.ach.get(k).copied().unwrap_or(0) as usize; ach_ok(k) && tr < 3 && self.ach_v(k) >= vf(&x[2][tr]) }).count()
+    }
+    pub fn claims(&self) -> usize {
         (if self.day.got > 0 { 0 } else { 1 })
             + self.day.q.iter().filter(|&&i| !self.day.ok.contains_key(&i.to_string()) && self.dq_n(i) >= vf(&t("DQ")[i][2])).count()
-            + a.iter().filter(|x| { let k = vs(&x[0]); let tr = self.ach.get(k).copied().unwrap_or(0) as usize; ach_ok(k) && tr < 3 && self.ach_v(k) >= vf(&x[2][tr]) }).count()
+            + self.claims_ach()
     }
 
     // ---- phường thị ----

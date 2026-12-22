@@ -61,3 +61,7 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - egui: thêm 17 bảng (Cửa hàng 4 tab, Đệ tử, Kết đạo lữ, Linh noãn nở, Kho pháp bảo, Thí Luyện Tháp, Vượt ải, Dược viên, Đan phòng, Thương hội, Khoáng mạch, Lịch luyện, Đế Bá, Thủy quân, Chinh phạt vị diện, Sự kiện, Đèn thần).
 - Cơ chế ô vẽ cũ nhúng trong bảng egui (LegK: Body, Forge, Rock) để giữ cảnh động.
 - Còn vẽ kiểu cũ trong ô: Thông tin cá (3 tab), Trận đấu, Lò luyện đan, Bản đồ lịch luyện, Vòng quay, Chiến trường vị diện, Câu cá, Vớt bong bóng, Đua cá.
+
+## 1.6.0
+- Màn Hoạt động thành bản đồ tông môn (src/bando.rs): 16 lầu, khóa theo cảnh giới, dấu báo việc, ngày đêm theo giờ Việt Nam (NGU_HOUR để thử). Danh sách cũ vẫn xem được.
+- Nút Đóng quay về bảng trước (App.back). Thông báo vẽ sau egui (draw_toast). Đếm quà thành tựu riêng (claims_ach).
