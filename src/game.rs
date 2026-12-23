@@ -51,7 +51,8 @@ pub struct State {
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
     pub sp2: u8,            // tốc độ trận x2
-    pub adm: u8,            // quyền quản trị (bật bằng mã quà riêng)
+    pub adm: u8, pub nhac: u8, pub chop: u8, // nhac 1: tắt nhạc; chop 1: giảm chớp sáng
+               // quyền quản trị (bật bằng mã quà riêng)
     #[serde(rename = "aSk")] pub a_sk: u8, // tự tung tuyệt kỹ
     #[serde(skip)] pub last_st: Option<BTreeMap<String, f64>>,
     #[serde(flatten)]
@@ -61,7 +62,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, adm: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, adm: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }

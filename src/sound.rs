@@ -33,6 +33,8 @@ fn wav(notes: &[Note]) -> Vec<u8> {
     for s in buf { o.extend_from_slice(&((s.clamp(-1.0, 1.0) * 30000.0) as i16).to_le_bytes()); }
     o
 }
+/// đóng gói mẫu tiếng thành tệp wav 16 bit
+pub fn pcm(b: &[f32]) -> Vec<u8> { let dl = (b.len() * 2) as u32; let mut o = Vec::with_capacity(44 + b.len() * 2); o.extend_from_slice(b"RIFF"); o.extend_from_slice(&(36 + dl).to_le_bytes()); o.extend_from_slice(b"WAVEfmt "); for v in [16u32, 0x0001_0001, SR, SR * 2, 0x0010_0002] { o.extend_from_slice(&v.to_le_bytes()); } o.extend_from_slice(b"data"); o.extend_from_slice(&dl.to_le_bytes()); for s in b { o.extend_from_slice(&((s.clamp(-1.0, 1.0) * 30000.0) as i16).to_le_bytes()); } o }
 fn arp(fs: &[f32], step: f32, d: f32, w: u8, v: f32) -> Vec<Note> { fs.iter().enumerate().map(|(i, &f)| (f, f, i as f32 * step, d, w, v)).collect() }
 pub async fn init() {
     let list: Vec<(&'static str, Vec<Note>)> = vec![
@@ -52,6 +54,7 @@ pub async fn init() {
         ("hoa", vec![(150.0, 50.0, 0.0, 0.55, 3, 0.5), (110.0, 45.0, 0.0, 0.4, 0, 0.45)]),
         ("tho", vec![(90.0, 34.0, 0.0, 0.5, 0, 0.6), (140.0, 60.0, 0.0, 0.25, 3, 0.5), (70.0, 40.0, 0.12, 0.3, 2, 0.35)]),
         ("die", vec![(700.0, 120.0, 0.0, 0.45, 2, 0.2), (1200.0, 2400.0, 0.05, 0.3, 0, 0.08)]),
+        ("crack", vec![(1500.0, 500.0, 0.0, 0.05, 3, 0.5), (2300.0, 900.0, 0.05, 0.05, 3, 0.35), (520.0, 780.0, 0.02, 0.25, 0, 0.14)]),
         ("gather", vec![(60.0, 110.0, 0.0, 1.5, 3, 0.28), (55.0, 82.0, 0.0, 1.6, 0, 0.4), (220.0, 330.0, 0.5, 1.1, 2, 0.08)]),
         ("boom", vec![(130.0, 26.0, 0.0, 1.4, 3, 0.8), (70.0, 28.0, 0.0, 1.2, 0, 0.7), (1800.0, 300.0, 0.0, 0.25, 3, 0.35)]),
         ("bloom", vec![(262.0, 262.0, 0.0, 1.6, 0, 0.22), (392.0, 392.0, 0.06, 1.6, 0, 0.2), (523.0, 523.0, 0.12, 1.7, 0, 0.2), (659.0, 659.0, 0.18, 1.7, 0, 0.16), (1047.0, 1047.0, 0.3, 1.6, 0, 0.12), (300.0, 2400.0, 0.0, 0.7, 0, 0.08)]),
@@ -63,6 +66,7 @@ pub async fn init() {
     SND.with(|s| *s.borrow_mut() = out);
 }
 pub fn set_on(v: bool) { ON.with(|o| *o.borrow_mut() = v); }
+pub fn is_on() -> bool { ON.with(|o| *o.borrow()) }
 pub fn sfx(k: &str) {
     if !ON.with(|o| *o.borrow()) { return; }
     SND.with(|s| { if let Some((_, snd)) = s.borrow().iter().find(|x| x.0 == k) { play_sound(snd, PlaySoundParams { looped: false, volume: 0.7 }); } });

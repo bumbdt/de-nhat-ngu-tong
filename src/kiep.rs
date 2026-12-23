@@ -116,7 +116,7 @@ impl App {
         // thất bại: kết giới vỡ, khói đen
         if k.ph == 3 && !k.ok { for j in 0..20 { let z = j as f32; let a = z * 2.4; let u = eo(q3 * 1.5); let q = p + vec2(a.cos(), a.sin()) * l * (1.7 + 2.0 * u * (0.5 + (z * 0.37).fract())) + vec2(0.0, 90.0 * q3 * q3); let z2 = (5.0 + 6.0 * (z * 0.61).fract()) * (1.0 - q3); let b = a + q3 * 7.0; g.tri(q + vec2(b.cos(), b.sin()) * z2, q + vec2((b + 2.2).cos(), (b + 2.2).sin()) * z2, q + vec2((b + 4.0).cos(), (b + 4.0).sin()) * z2, Color::new(1.0, 0.82, 0.55, 0.8 * (1.0 - q3))); } for j in 0..7 { let u = (t * 0.4 + j as f32 / 7.0).fract(); g.fx_cloud(p.x + (j as f32 * 2.0).sin() * l * 0.5, p.y - u * l * 2.4, l * (0.4 + 0.5 * u), l * (0.3 + 0.4 * u), Color::new(0.10, 0.09, 0.12, 0.6 * (1.0 - u) * (1.0 - q3)), hex("#4a4450"), 0.1, j as f32); } }
         // chớp sáng
-        if k.fl > 0.0 { let c = if k.ph == 3 { if k.ok { hex("#fff6dc") } else { hex("#ff8a7a") } } else { core }; g.rect(tank.x, tank.y, tank.w, tank.h, alpha(c, (k.fl * if k.ph == 3 { 0.6 } else { 0.16 }).min(0.66))); }
+        if k.fl > 0.0 { let c = if k.ph == 3 { if k.ok { hex("#fff6dc") } else { hex("#ff8a7a") } } else { core }; g.rect(tank.x, tank.y, tank.w, tank.h, alpha(c, (k.fl * if k.ph == 3 { 0.6 } else { 0.16 } * if self.st.chop > 0 { 0.2 } else { 1.0 }).min(0.66))); }
         if k.ph == 2 { g.rect(tank.x, tank.y, tank.w, tank.h, Color::new(0.0, 0.0, 0.02, 0.5 * (k.t / HUSH).min(1.0))); g.fx_star(p.x, p.y, l * (1.0 + 2.6 * (k.t / HUSH).powi(2)), WHITE); }
         // chữ
         let cx = tank.x + tank.w / 2.0;

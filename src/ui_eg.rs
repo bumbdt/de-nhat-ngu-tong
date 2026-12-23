@@ -254,11 +254,11 @@ impl App {
                     let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
                     let mut lab = RichText::new(format!("{}{}", n, if sub.is_empty() { String::new() } else { format!("\n{}", sub) })).size(14.0);
                     if lock.is_some() { lab = lab.color(C_DIM); }
-                    let b = eg::Button::new(lab).min_size(eg::vec2(cw, 52.0)).fill(if lock.is_some() { Color32::from_rgb(20, 26, 30) } else if !bd.is_empty() && !matches!(*n, "Âm thanh" | "Sao lưu, mã quà") { Color32::from_rgb(52, 70, 50) } else { C_CARD });
+                    let b = eg::Button::new(lab).min_size(eg::vec2(cw, 52.0)).fill(if lock.is_some() { Color32::from_rgb(20, 26, 30) } else if !bd.is_empty() && !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng" | "Sao lưu, mã quà") { Color32::from_rgb(52, 70, 50) } else { C_CARD });
                     let resp = ui.add(b); reg(&resp, n, true);
                     if resp.clicked() {
                         sfx("tap");
-                        if *n == "Âm thanh" { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); self.st.save(); }
+                        if self.toggle(n) {}
                         else { match lock { Some(c) => self.say(format!("{} mở khi có cá đạt {}.", n, cg_name(c))), None => self.go(p.clone()) } }
                     }
                 }

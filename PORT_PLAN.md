@@ -79,3 +79,8 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Cảnh độ kiếp, hóa hình, phi thăng (src/kiep.rs). Pha: 0 tụ mây, 1 giáng sét, 2 lặng, 3 kết quả. Thiên kiếp ghi kết quả ở đầu pha 3; hóa hình và phi thăng ghi ngay khi bấm, cảnh chỉ diễn lại.
 - Loại hình trong shader nay là mod 32 (0 đến 18 đã dùng).
 - Thử: NGU_LIVE=0/1/2 chạy thật; NGU_PANEL=kiep với NGU_KT (giây), NGU_KC (cảnh giới), NGU_KM (loại), NGU_KOK (0 thua) để chụp hình.
+
+## 1.10.0
+- Nhạc nền tự sinh (src/nhac.rs): ngân hàng 29 mẫu tiếng tạo lúc mở game, bộ gõ nhịp chạy theo khung hình. 0 bể cá, 1 trận đấu, 2 độ kiếp. Nghe thử: NGU_WAV=thư_mục cargo test nhac.
+- Cảnh nở trứng (src/no.rs), trong lúc diễn mọi chạm dành cho cảnh. NGU_LIVE=3 chạy thật, NGU_PANEL=no với NGU_KT để chụp.
+- Công tắc Nhạc nền, Chớp sáng (State.nhac, State.chop) ở mục Khác. Shader đã dùng 0 đến 19.
