@@ -65,3 +65,8 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 ## 1.6.0
 - Màn Hoạt động thành bản đồ tông môn (src/bando.rs): 16 lầu, khóa theo cảnh giới, dấu báo việc, ngày đêm theo giờ Việt Nam (NGU_HOUR để thử). Danh sách cũ vẫn xem được.
 - Nút Đóng quay về bảng trước (App.back). Thông báo vẽ sau egui (draw_toast). Đếm quà thành tựu riêng (claims_ach).
+
+## 1.7.0
+- Cá vẽ bằng shader (src/fx.rs): một shader cho thân, vây, mắt, hào quang, pháp trận, vệt sáng, ánh nước, đá, rong. Loại hình và màu phụ gói trong `normal` của đỉnh.
+- Máy không biên dịch được shader thì tự dùng cách vẽ cũ (NGU_NOFX=1 để thử). Dưới 40 hình/giây trong 4 giây thì tắt ánh nước (Gfx.lq).
+- NGU_PANEL=ngu: trang trưng bày loài theo phẩm; NGU_W, NGU_H: cỡ cửa sổ.

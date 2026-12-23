@@ -13,6 +13,9 @@ pub struct Gfx {
     pub lh: f32,
     pub font: Font,
     pub title: Font,
+    /// shader vẽ cá và ánh nước (None: máy không hỗ trợ, dùng cách vẽ cũ)
+    pub fx: Option<Material>,
+    pub lq: bool,
 }
 
 impl Gfx {
@@ -43,7 +46,7 @@ impl Gfx {
     pub fn rline(&self, x: f32, y: f32, w: f32, h: f32, t: f32, c: Color) {
         draw_rectangle_lines(x * self.s, y * self.s, w * self.s, h * self.s, t * self.s, c);
     }
-    pub fn circ(&self, x: f32, y: f32, r: f32, c: Color) { draw_circle(x * self.s, y * self.s, r * self.s, c); }
+    pub fn circ(&self, x: f32, y: f32, r: f32, c: Color) { if r * self.s > 24.0 { draw_poly(x * self.s, y * self.s, 64, r * self.s, 0.0, c); } else { draw_circle(x * self.s, y * self.s, r * self.s, c); } }
     pub fn ring(&self, x: f32, y: f32, r: f32, t: f32, c: Color) { draw_circle_lines(x * self.s, y * self.s, r * self.s, t * self.s, c); }
     pub fn line(&self, x1: f32, y1: f32, x2: f32, y2: f32, t: f32, c: Color) { draw_line(x1 * self.s, y1 * self.s, x2 * self.s, y2 * self.s, t * self.s, c); }
     pub fn tri(&self, a: Vec2, b: Vec2, c: Vec2, col: Color) { draw_triangle(a * self.s, b * self.s, c * self.s, col); }
@@ -108,6 +111,7 @@ impl Gfx {
         self.circ(bx, by + size * 0.02, size * 0.06, alpha(Color::from_rgba(255, 216, 74, 255), dim));
     }
     pub fn fish(&self, k: &str, lk: &crate::fish::Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32, dim: f32) {
+        if self.fish_fx(k, lk, x, y, size, face, t, tilt, dim) { return; }
         let shp = shape(k);
         let (ca, cb, cf, ck) = (alpha(lk.a, dim), alpha(lk.b, dim), alpha(lk.f, dim), alpha(lk.k, dim));
         let pf: Vec<[f32; 3]> = shp["pf"].as_array().map(|a| a.iter().map(|p| [vf(&p[0]) as f32, vf(&p[1]) as f32, vf(&p[2]) as f32]).collect()).unwrap_or(vec![[0., 0.2, 0.2], [1., 0.2, 0.2]]);
@@ -335,8 +339,8 @@ impl Gfx {
             for i in 0..n as u16 { let j = i * 2; ids.extend_from_slice(&[j, j + 1, j + 2, j + 1, j + 3, j + 2]); }
             draw_mesh(&Mesh { vertices: vs, indices: ids, texture: None });
         }
-        // tia sáng
-        for i in 0..4 {
+        // tia sáng (shader có cột sáng riêng)
+        for i in 0..if self.fx.is_some() && !self.lq { 0 } else { 4 } {
             let px = x + w * (0.15 + 0.25 * i as f32) + (t * 0.3 + i as f32).sin() * 12.0;
             let a = 0.05 + 0.03 * (t * 0.7 + i as f32 * 1.3).sin();
             let c0 = Color::new(0.8, 1.0, 0.95, a); let c1 = Color::new(0.8, 1.0, 0.95, 0.0);
@@ -347,13 +351,20 @@ impl Gfx {
         let sa = hex(pal[4]); let sb = hex(pal[5]);
         draw_mesh(&Mesh { vertices: vec![v(x, fy, sa), v(x + w, fy, sa), v(x + w, y + h, sb), v(x, y + h, sb)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
         for i in 0..40 { let q = (i as f32 * 0.6180339).fract(); let r = (i as f32 * 0.4142).fract(); self.circ(x + q * w, fy + 3.0 + r * (h * 0.11), 1.2 + r * 1.5, Color::new(0.85, 0.8, 0.6, 0.25)); }
+        let moss = hex("#4f9a5a");
+        if self.fx.is_some() {
+            self.fx_floor(x, fy, w, y + h - fy, Color::new(0.95, 1.0, 0.85, 1.0));
+            for &(px, dy, rx, ry, c, sd) in &[(0.10f32, -6.0f32, 46.0f32, 30.0f32, "#46565a", 1.0f32), (0.22, 4.0, 24.0, 15.0, "#5a686a", 4.0), (0.88, -8.0, 52.0, 34.0, "#3e4e54", 7.0), (0.77, 3.0, 25.0, 16.0, "#566468", 2.6), (0.60, 9.0, 13.0, 8.0, "#66736f", 5.3)] { self.fx_rock(x + w * px, fy + dy, rx, ry, hex(c), moss, sd); }
+        } else {
         // đá
         self.ell(x + w * 0.12, fy + 4.0, 34.0, 16.0, 0.0, hex("#2a3534"));
         self.ell(x + w * 0.2, fy + 6.0, 20.0, 10.0, 0.0, hex("#3a4544"));
         self.ell(x + w * 0.86, fy + 3.0, 40.0, 20.0, 0.0, hex("#273130"));
         self.ell(x + w * 0.8, fy - 2.0, 18.0, 12.0, 0.0, hex("#36413f"));
+        }
         // rong
         for (i, &(px, hh)) in [(0.08f32, 0.34f32), (0.14, 0.24), (0.9, 0.4), (0.84, 0.28), (0.5, 0.18), (0.56, 0.26)].iter().enumerate() {
+            if self.fx_kelp(x + w * px, fy + 8.0, h * hh * 1.08, 11.0, t, hex(if i % 2 == 0 { "#1f6a4a" } else { "#2f7a3e" }), hex(if i % 3 == 0 { "#b8e07a" } else { "#7fd89a" })) { continue; }
             let segs = 9;
             let mut prev = vec2(x + w * px, fy + 4.0);
             for j in 1..=segs {

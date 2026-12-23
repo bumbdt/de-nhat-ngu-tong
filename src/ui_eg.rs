@@ -106,7 +106,7 @@ impl App {
     /// chừa ô vẽ cá trong egui
     fn eg_fish(&mut self, ui: &mut eg::Ui, f: &Fish, w: f32, h: f32, dim: f32) {
         let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
-        let (k, lk) = (f.k.clone(), look(f)); let c = r.center(); let sz = h * 0.36; let ph = f.x * 10.0;
+        let (k, lk) = (f.k.clone(), look(f)); let c = r.center() + eg::vec2(w * 0.09, 0.0); let sz = (h * 0.36).min(w * 0.255); let ph = f.x * 10.0;
         let clip = ui.clip_rect();
         if clip.intersects(r) { self.ov.push((clip, Box::new(move |g: &Gfx, t: f32| g.fish(&k, &lk, c.x, c.y, sz, 1.0, t + ph, 0.0, dim)))); }
     }
@@ -836,7 +836,7 @@ impl App {
         let f = self.st.fish[i].clone(); let n = f.rk();
         let w = ui.available_width();
         self.eg_draw(ui, w, 150.0, Box::new({ let k = f.k.clone(); let lk = look(&f); let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.5).min(46.0) * 0.85; let c = rk_color(n);
-            move |g: &Gfx, t: f32, o: eg::Pos2| { g.circ(o.x + w / 2.0, o.y + 72.0, 66.0, alpha(c, 0.18 + 0.03 * (t * 3.0).sin())); g.fish(&k, &lk, o.x + w / 2.0, o.y + 72.0, sz, 1.0, t * 0.8, 0.0, 1.0); } }));
+            move |g: &Gfx, t: f32, o: eg::Pos2| { if g.fx.is_some() { g.fx_circle(o.x + w / 2.0, o.y + 72.0, 72.0, 1.0, alpha(c, 0.45)); g.fx_aura(o.x + w / 2.0, o.y + 72.0, 84.0, alpha(c, 0.5), alpha(WHITE, 1.0), 3, 0.0); } else { g.circ(o.x + w / 2.0, o.y + 72.0, 66.0, alpha(c, 0.18 + 0.03 * (t * 3.0).sin())); } g.fish(&k, &lk, o.x + w / 2.0, o.y + 72.0, sz, 1.0, t * 0.8, 0.0, 1.0); } }));
         ui.vertical_centered(|ui| { ui.label(RichText::new(format!(" {} ", rk_name(n))).size(12.0).background_color(c32(rk_color(n))).color(Color32::from_rgb(20, 15, 25))); });
         if let Some(b) = f.bd_v() { ui.label(RichText::new(format!("Dị tướng: {}", vs(&b["n"]))).color(if f.bd_bad() { C_RED } else { Color32::from_rgb(140, 200, 255) })); txt(ui, &format!("{}.", vs(&b["d"]))); }
         if let Some(u) = &f.mu { if let Some(m) = mu_def(&u.k) {
