@@ -1,6 +1,6 @@
 // Bộ vẽ bằng shader: vảy cá có khối, vây mềm trong suốt, hào quang, pháp trận, ánh nước.
 // Mọi hình của game (cả hình phẳng và chữ, loại 0) đi chung một shader; loại hình và màu phụ gói trong thuộc tính `normal`
-// của đỉnh, tranh nhân dạng gắn sẵn ở ảnh `Ng`, trang chữ đầu ở `Chu`, biểu tượng ở `Bt`. Nhờ vậy cả bể cá gom được vào vài lệnh vẽ thay vì cả trăm: mỗi lần đổi
+// của đỉnh, tranh nhân dạng gắn sẵn ở ảnh `Ng`, trang chữ đầu ở `Chu`, biểu tượng ở `Bt`, tranh cảnh ở `Cn`. Nhờ vậy cả bể cá gom được vào vài lệnh vẽ thay vì cả trăm: mỗi lần đổi
 // shader hay đổi ảnh là một lệnh vẽ mới, và trên điện thoại chính số lệnh vẽ làm tụt hình.
 use crate::data::*;
 use crate::draw::{alpha, mix, Gfx};
@@ -25,7 +25,8 @@ precision highp float;
 precision mediump float;
 #endif
 varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec4 inf; varying highp vec2 pos;
-uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform float Sc;
+uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform float Sc;
+#define NEN_Y 1674.0
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fb(vec2 p) { return ns(p) * 0.6 + ns(p * 2.1 + 7.3) * 0.28 + ns(p * 4.3 + 1.7) * 0.12; }
@@ -152,7 +153,7 @@ vec4 giao(float t) { // tranh nhân dạng: màu tóc ở col, màu vây ở col
 // khung giao diện: uv là điểm ảnh tính từ tâm, inf.zw là nửa rộng nửa cao, inf.y là kiểu (xem da.rs), Sc là số điểm ảnh trên một đơn vị
 float sdb(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 vec4 hop(float t) {
-  float st = inf.y; vec2 b = inf.zw; float y = clamp(uv.y / b.y * 0.5 + 0.5, 0.0, 1.0); float r = min((st < 0.5 ? 11.0 : st < 1.5 ? 10.0 : st < 2.5 ? 17.0 : st < 5.5 ? 99.0 : 9.0) * Sc, min(b.x, b.y));
+  float st = inf.y; vec2 b = inf.zw; float y = clamp(uv.y / b.y * 0.5 + 0.5, 0.0, 1.0); float r = min((st < 0.5 ? 11.0 : st < 1.5 ? 10.0 : st < 2.5 ? 17.0 : st < 5.5 ? 999.0 : 9.0) * Sc, min(b.x, b.y));
   if (st > 7.5) { // gạch trang trí: mờ dần hai đầu, viên thoi ở giữa
     vec2 p = uv / Sc; float x = abs(uv.x) / b.x; float l = smoothstep(0.9, 0.3, abs(p.y)) * (1.0 - x) * smoothstep(6.0, 8.0, abs(p.x)); float d = abs(p.x) + abs(p.y); l += smoothstep(4.2, 3.4, d) * (0.75 + 0.5 * step(p.y + p.x, 0.0)); return vec4(col.rgb, 1.0) * clamp(l, 0.0, 1.0) * col.a; }
   float d = sdb(uv, b, r), a = clamp(0.5 - d, 0.0, 1.0), e = -d / Sc; vec3 c = mix(col.rgb, col2, y);
@@ -169,6 +170,14 @@ vec4 hop(float t) {
   else { float w = st < 6.5 ? 1.5 : 2.2; vec3 au = st < 6.5 ? mix(vec3(1.0, 0.86, 0.52), vec3(0.66, 0.44, 0.18), y) : col.rgb; vec3 n = st < 6.5 ? c : mix(vec3(0.05, 0.10, 0.12), col2 * 0.34 + 0.03, y * y); n *= st < 6.5 ? 1.0 : 0.6 + 0.4 * smoothstep(0.0, 9.0, e - w); c = mix(au * (1.25 - 0.5 * y), n, smoothstep(w - 0.4, w + 0.4, e)); }
   float bg = st < 3.5 || st > 5.5 ? (1.0 - smoothstep(0.0, 5.0 * Sc, sdb(uv - vec2(0.0, 1.6 * Sc), b, r))) * 0.40 * (1.0 - a) : 0.0; return vec4(c * a, a + bg) * col.a;
 }
+vec3 mo(float p) { p = floor(p + 0.5); float r = floor(p / 65536.0); p -= r * 65536.0; float g = floor(p / 256.0); return vec3(r, g, p - g * 256.0) / 255.0; }
+vec4 nen(float t) { // nền bể: bầu nước và bốn lớp cảnh, mép lấy từ kênh R G B A của tranh
+  float i = floor((uv.x * 2048.0 - 1.0) / 409.0), x = (uv.x * 2048.0 - 1.0 - i * 409.0) / 408.0, y = (uv.y * 2048.0 - NEN_Y) / 372.0, h = 1.0 - col.a; vec3 xa = col2, gan = mo(inf.z), sg = mo(inf.w); float X = x * 2.0 - 1.0;
+  float lx = clamp(x + sin(t * 1.1 + x * 9.0 + y * 5.0) * 0.007 * smoothstep(1.0, 0.72, y), 0.004, 0.996); vec4 d = texture2D(Cn, uv), u = texture2D(Cn, uv - vec2(0.0010, 0.0017)); d.a = texture2D(Cn, vec2((1.0 + i * 409.0 + lx * 408.0) / 2048.0, uv.y)).a;
+  vec3 c = col.rgb + sg * exp(-(X * X * 2.6 + h * h * 4.6)) * inf.y * 0.01; vec4 w = vec4(0.085, 0.040, 0.018, 0.012), m = smoothstep(0.5 - w, 0.5 + w, d) * vec4(0.55, 0.80, 0.93, 1.0), rim = clamp((d - u) * 9.0, 0.0, 1.0) * smoothstep(vec4(0.80, 0.70, 0.64, 0.62), vec4(0.48), d) * vec4(0.20, 0.30, 0.34, 0.20); vec3 sm = (col.rgb + xa) * 0.5; float mist = clamp((y - 0.35) * 1.3, 0.0, 1.0) * 0.62;
+  c = mix(c, mix(xa, sm, mist) + sg * rim.r, m.r); c = mix(c, mix(mix(xa, gan, 0.34), sm, mist * 0.66) + sg * rim.g, m.g); c = mix(c, mix(mix(xa, gan, 0.68), sm, mist * 0.30) + sg * rim.b, m.b); c = mix(c, gan + sg * rim.a, m.a);
+  return vec4(c * (1.0 - 0.22 * X * X * h), 1.0);
+}
 void main() {
   float t = _Time.x, k = inf.x; vec4 o;
   if (k < 0.5) { vec4 c = texture2D(Texture, uv) * col; o = vec4(c.rgb * c.a, c.a); }
@@ -177,7 +186,7 @@ void main() {
   else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
   else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
   else if (k < 20.5) o = body(t); else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
-  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else o = hop(t);
+  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else o = nen(t);
   gl_FragColor = o;
 }"#;
 
@@ -187,12 +196,14 @@ pub const GIAO: f32 = 21.0;
 pub const CHU: f32 = 22.0;
 pub const BT: f32 = 23.0;
 pub const HOP: f32 = 24.0;
+pub const TRANH: f32 = 25.0;
+pub const NEN: f32 = 26.0;
 pub fn load() -> Option<Material> {
     if std::env::var("NGU_NOFX").is_ok() { return None; }
     use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation};
     // alpha nhân sẵn: alpha 0 là ánh sáng cộng thêm, alpha 1 là vật thể đặc
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
-    match load_material(ShaderSource::Glsl { vertex: VS, fragment: FS }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
+    match load_material(ShaderSource::Glsl { vertex: VS, fragment: FS }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into(), "Cn".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
 }
 pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
 pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }

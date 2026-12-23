@@ -4,20 +4,9 @@ use crate::draw::{alpha, mix, Gfx};
 use crate::fish::{Fish, Look};
 use crate::fx::{grid, pack, vx, GIAO, THAN};
 use crate::nguoi_bang::BANG;
-use macroquad::miniquad::{MipmapFilterMode, TextureParams, TextureWrap};
 use macroquad::prelude::*;
 
 pub struct Ve { pub t: Texture2D }
-pub fn load(fx: &Option<Material>) -> Option<Ve> {
-    let t0 = get_time();
-    let im = match Image::from_file_with_format(include_bytes!("../assets/nguoi.png"), Some(ImageFormat::Png)) { Ok(i) => i, Err(e) => { crate::nhatky::loi(format!("Không đọc được ảnh nhân dạng: {:?}", e)); return None; } };
-    let t = unsafe { let c = get_internal_gl().quad_context;
-        let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
-        c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); Texture2D::from_miniquad_texture(id) };
-    if let Some(m) = fx { m.set_texture("Ng", t.weak_clone()); }
-    crate::nhatky::tin(format!("Nạp tranh nhân dạng {:.0} ms", (get_time() - t0) * 1000.0)); Some(Ve { t })
-}
-
 /// dáng của một nhân dạng: vai trò, nam hay nữ, có sừng rồng không
 #[derive(Clone, Debug)]
 pub struct Dang { pub hh: String, pub nu: bool, pub sung: bool }

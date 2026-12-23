@@ -5,7 +5,6 @@ use crate::draw::{alpha, mix, Gfx};
 use crate::fx::{pack, vx, BT, HOP};
 use crate::ui_eg::{reg, C_DIM, C_INK};
 use egui_macroquad::egui as eg;
-use macroquad::miniquad::{MipmapFilterMode, TextureParams, TextureWrap};
 use macroquad::prelude::*;
 use std::cell::RefCell;
 
@@ -26,13 +25,6 @@ pub fn rgb(h: u32) -> Color { Color::from_hex(h) }
 impl K {
     fn mau(self) -> (Color, Color) { match self { K::Vang => (rgb(0xf3cb6b), rgb(0xb27a28)), K::Xanh => (rgb(0x34797c), rgb(0x1b484c)), K::Do => (rgb(0xcf5a4c), rgb(0x7e2723)), K::Toi => (rgb(0x20393f), rgb(0x15282d)), K::Tat => (rgb(0x2a383b), rgb(0x1e2a2d)) } }
     fn chu(self) -> Color { match self { K::Vang => rgb(0x35200a), K::Tat => rgb(0x86979a), _ => rgb(0xeef4ee) } }
-}
-/// ảnh biểu tượng (alpha nhân sẵn, có mipmap), gắn vào shader
-pub fn nap_bt(fx: &Option<Material>) {
-    let Some(m) = fx else { return };
-    let im = match Image::from_file_with_format(include_bytes!("../assets/bieu_tuong.png"), Some(ImageFormat::Png)) { Ok(i) => i, Err(e) => { crate::nhatky::loi(format!("Không đọc được ảnh biểu tượng: {:?}", e)); return; } };
-    unsafe { let c = get_internal_gl().quad_context; let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
-        c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); m.set_texture("Bt", Texture2D::from_miniquad_texture(id)); }
 }
 fn o_bt(t: &str) -> Option<u8> { O.binary_search_by(|p| p.0.cmp(t)).ok().map(|i| O[i].1) }
 

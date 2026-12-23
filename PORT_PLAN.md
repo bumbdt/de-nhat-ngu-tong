@@ -123,3 +123,16 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Đang nhập chữ thì bảng tạm ẩn, chỉ còn hộp nhập.
 - Đã xóa hơn 60 hàm trang kiểu cũ. Còn vẽ thẳng bằng macroquad: trận đấu, lò đan, Linh Tuyền, đua cá, bong bóng, chiến trường, bản đồ lịch luyện, vòng quay, vách đá.
 - Thử: NGU_PANEL thêm do mach ky rank ptt (NGU_MAC=1 mở chọn cá đeo) ren sthuoc sbe cho0..cho5; NGU_NHIP=4 ghi dòng tốc độ mỗi 4 giây.
+
+## 1.14.0 — vẽ lại các cảnh
+- `tools/nhan_dang/canh.py` vẽ 25 tranh lớn (đồ trang trí, lò đan, đèn thần, nhím, bong bóng, võng, cờ, ngai). Xem một nhóm: `python3 canh.py d_,lo` (ra /tmp/canh.png); xong thì `python3 canh.py nuong` ghi
+  `assets/canh.png` và `src/canh_bang.rs`. Còn trống khoảng 380 hàng điểm ảnh ở đáy ảnh. Vẽ bằng `Gfx::tranh(tên, x, y, cỡ, góc, lật, màu)`, shader loại 25, ảnh `Cn`.
+- `src/tranh.rs`: 20 món trang trí (`BAY`: chỗ mặc định, lớp), chế độ sắp xếp (`sap`, `sap_buoc`, `sap_ve`), chỗ người chơi chọn nằm ở `State.dv`. Ba ảnh lớn giải mã song song trong `nap`.
+- `src/tro.rs`: mọi cảnh động nằm trong bảng. Mỗi trang có `e_*` (chữ, nút, danh sách bằng egui) và `*_ve` (vẽ thẳng), nối qua `leg(ui, LegK, cao)`; `run_legs` cắt đúng khung cảnh rồi gọi `canh_ve`.
+- `src/tran.rs`: trang trận đấu. `kocat` = 1 thì bỏ cảnh tuyệt kỹ. Cá đã hóa hình (hh có, ng = 0) ra trận bằng `Gfx::nguoi`.
+- Chữ nổi có viền: `Gfx::chu_noi`. Hai nút cạnh nhau: `hai_nut`.
+- Thử: NGU_PANEL=dua1 vào thẳng cuộc đua, deco3 đủ 20 món, sap chế độ sắp xếp; NGU_PANEL=fight NGU_HH=1 NGU_SK=1 NGU_CUT=1 NGU_FRAMES=10 chụp cảnh tuyệt kỹ.
+- `src/nen.rs`, `tools/nhan_dang/nen.py`: nền bể mới. Mỗi nền bốn lớp xa gần, lưu bốn kênh màu là khoảng cách tới mép (phóng to vẫn nét), nằm ở 372 hàng cuối của canh.png (`NEN_Y`). Xem thử: `python3 nen.py` -> /tmp/nen.png;
+  ghi vào game thì chạy `python3 canh.py nuong`. Shader loại 26 vẽ bầu nước và cả bốn lớp trong một ô. `Gfx::nen(…, nền, độ đêm, độ ráng)`, `nen_truoc` là lớp nước phía trước cá.
+  Ngày đêm theo giờ Việt Nam (`State::dem_nay`, `ngd` 0 theo giờ, 1 luôn ngày, 2 luôn đêm). Màu gói vào thuộc tính đỉnh phải chừa hai đầu 0 và 255, kẻo GPU làm tròn tràn sang kênh bên (ánh trăng thành xanh lá).
+- `src/thu.rs`: mọi công cụ thử (NGU_PANEL, bot, kiểm số liệu). Bot đi lần lượt từng trang: NGU_BOT_TRANG=fight,cau,mine. Chụp bể: NGU_PANEL=tuthan NGU_NEN=dem NGU_HOUR=22.

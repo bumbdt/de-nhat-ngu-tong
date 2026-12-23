@@ -1,0 +1,119 @@
+// Tranh cỡ lớn (assets/canh.png, sinh bởi tools/nhan_dang/canh.py): đồ trang trí trong bể, đạo cụ các cảnh. Kèm chế độ sắp xếp đồ trong bể.
+use super::*;
+use crate::canh_bang::{CAO, T};
+use crate::da::{self, rgb};
+use crate::fx::{vx, TRANH};
+use macroquad::miniquad::{MipmapFilterMode, TextureParams, TextureWrap};
+use macroquad::prelude::Vertex;
+
+/// giải mã ba ảnh lớn song song rồi đưa lên card đồ họa (ghi thời gian vào nhật ký)
+pub fn nap(fx: &Option<Material>) -> Option<nguoi::Ve> {
+    let t0 = get_time(); let doc = |b: &'static [u8]| std::thread::spawn(move || Image::from_file_with_format(b, Some(ImageFormat::Png)).map_err(|e| format!("{:?}", e)));
+    let l = [("nhân dạng", "Ng", doc(include_bytes!("../assets/nguoi.png"))), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", doc(include_bytes!("../assets/canh.png")))]; let mut ng = None;
+    for (ten, lay, h) in l {
+        let im = match h.join() { Ok(Ok(i)) => i, Ok(Err(e)) => { nhatky::loi(format!("Không đọc được ảnh {}: {}", ten, e)); continue; } Err(_) => { nhatky::loi(format!("Giải mã ảnh {} bị lỗi", ten)); continue; } };
+        let t = unsafe { let c = get_internal_gl().quad_context; let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
+            c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); Texture2D::from_miniquad_texture(id) };
+        if let Some(m) = fx { m.set_texture(lay, t.weak_clone()); } if lay == "Ng" { ng = Some(nguoi::Ve { t }); } else { std::mem::forget(t); }
+    }
+    nhatky::tin(format!("Nạp ba ảnh lớn {:.0} ms", (get_time() - t0) * 1000.0)); ng
+}
+pub fn o(ten: &str) -> Option<&'static [f32; 8]> { T.binary_search_by(|p| p.0.cmp(ten)).ok().map(|i| &T[i].1) }
+impl Gfx {
+    /// tranh `ten`, gốc của tranh đặt tại (x, y); k: cỡ, g: góc xoay quanh gốc, lat: -1 lật ngang, c: màu nhân vào (alpha là độ đậm)
+    pub fn tranh(&self, ten: &str, x: f32, y: f32, k: f32, g: f32, lat: f32, c: Color) {
+        let Some(q) = o(ten) else { return }; if self.fx.is_none() { return; } let s = self.s; let (u0, v0, u1, v1) = (q[0] / 2048.0, q[1] / CAO, (q[0] + q[2]) / 2048.0, (q[1] + q[3]) / CAO); let (cs, sn) = (g.cos(), g.sin());
+        let p = |a: f32, b: f32| { let (a, b) = ((a - q[6]) * k * lat, (b - q[7]) * k); vec2(x + a * cs - b * sn, y + a * sn + b * cs) * s }; let n = vec4(TRANH, 0.0, 0.0, 0.0); let (w, h) = (q[4], q[5]); let v: Vec<Vertex> = vec![vx(p(0.0, 0.0), u0, v0, c, n), vx(p(w, 0.0), u1, v0, c, n), vx(p(w, h), u1, v1, c, n), vx(p(0.0, h), u0, v1, c, n)];
+        draw_mesh(&Mesh { vertices: v, indices: vec![0, 1, 2, 0, 2, 3], texture: None });
+    }
+}
+
+/// cách bày một món: tên, tranh, chỗ mặc định (phần của bể), cỡ, kiểu (0 đứng dưới đáy, 1 treo từ mặt nước, 2 lơ lửng, 3 trải ngang bể)
+pub struct Bay { pub k: &'static str, pub t: &'static str, pub x: f32, pub y: f32, pub z: f32, pub kieu: u8 }
+const fn b(k: &'static str, t: &'static str, x: f32, y: f32, z: f32, kieu: u8) -> Bay { Bay { k, t, x, y, z, kieu } }
+pub const BAY: [Bay; 20] = [
+    b("quang", "", 0.50, 0.20, 1.0, 3), b("cung", "d_cung", 0.50, 0.872, 1.06, 0), b("nui", "d_nui", 0.84, 0.876, 0.96, 0), b("cay", "d_cay", 0.17, 0.880, 1.04, 0), b("tau", "d_tau", 0.72, 0.896, 0.92, 0), b("mon", "d_mon", 0.34, 0.902, 0.92, 0), b("thap", "d_thap", 0.60, 0.890, 1.0, 0),
+    b("cau", "d_cau", 0.45, 0.925, 0.92, 0), b("san", "d_san", 0.24, 0.930, 0.92, 0), b("neo", "d_neo", 0.90, 0.932, 0.86, 0), b("sen", "d_sen", 0.62, 0.945, 0.82, 0), b("ruong", "d_ruong", 0.78, 0.950, 0.82, 0), b("rong", "", 0.08, 0.930, 1.0, 0),
+    b("sui", "d_sui", 0.54, 0.958, 0.86, 0), b("da", "", 0.12, 0.962, 1.0, 0), b("so", "d_so", 0.33, 0.965, 0.82, 0), b("sao", "d_sao", 0.46, 0.978, 0.78, 0), b("den", "d_den", 0.68, 0.0, 1.0, 1), b("sua", "d_sua", 0.20, 0.34, 0.9, 2), b("chau", "d_chau", 0.82, 0.46, 0.92, 2),
+];
+/// vẽ một món tại p; h: chiều cao bể (để treo, bong bóng nổi), xa: 0 gần .. 1 xa thì tối và ngả màu nước
+pub fn ve_mon(g: &Gfx, m: &Bay, p: Vec2, z: f32, t: f32, xa: f32, h: f32) {
+    let c = Color::new(1.0 - 0.34 * xa, 1.0 - 0.20 * xa, 1.0 - 0.16 * xa, 1.0); let sd = m.x * 17.0; let sao = |dx: f32, dy: f32, r: f32, k: Color, f: f32| { let q = (t * f + dx + sd).sin(); if q > 0.0 { g.fx_star(p.x + dx * z, p.y + dy * z, r * z * q, k); } };
+    match m.k {
+        "rong" => { for (i, (dx, l)) in [(-16.0f32, 74.0f32), (-5.0, 104.0), (8.0, 88.0), (18.0, 62.0)].iter().enumerate() { if !g.fx_kelp(p.x + dx * z, p.y, l * z, 10.0 * z, t + i as f32, hex(["#1f7a5a", "#2f8a3e", "#227a6a", "#3a8a34"][i]), hex(["#a8f0b0", "#d0f07a", "#8af0d8", "#c8e87a"][i])) { g.line(p.x + dx * z, p.y, p.x + dx * z, p.y - l * z, 4.0, hex("#3f8a4a")); } } }
+        "da" => { for (dx, dy, rx, ry, k, s) in [(-20.0f32, -7.0f32, 24.0f32, 17.0f32, "#7a8088", 3.0f32), (14.0, -5.0, 19.0, 13.0, "#8a8478", 8.0), (-2.0, -20.0, 15.0, 11.0, "#949aa2", 5.0), (30.0, -2.0, 10.0, 7.0, "#6f757c", 1.4)] { if !g.fx_rock(p.x + dx * z, p.y + dy * z, rx * z, ry * z, hex(k), hex("#5aa060"), s) { g.ell(p.x + dx * z, p.y + dy * z, rx * z, ry * z, 0.0, hex(k)); } } }
+        "quang" => { // rèm sáng: mỗi dải là một dây lượn, sáng ở mép dưới, mờ dần lên trên
+            for i in 0..4 { let k = i as f32; let col = [hex("#5affb0"), hex("#6ac8ff"), hex("#b48aff"), hex("#ff9ad8")][i]; let n = 34; let cao = (92.0 - k * 12.0) * z; let mut v = vec![]; let mut ids: Vec<u16> = vec![];
+                for j in 0..=n { let u = j as f32 / n as f32; let x = p.x + (u - 0.5) * 440.0 * z; let y = p.y + (22.0 + k * 17.0) * z + ((t * 0.42 + u * 5.5 + k * 1.9).sin() * 17.0 + (t * 0.21 + u * 12.0 + k).sin() * 8.0) * z; let a = 0.30 * (u * 3.14).sin() * (0.62 + 0.38 * (t * 0.8 + u * 19.0 + k * 2.0).sin()); for (yy, aa) in [(y - cao, 0.0), (y - cao * 0.35, a * 0.55), (y, a), (y + 7.0 * z, 0.0)] { v.push(Vertex::new(x * g.s, yy * g.s, 0.0, 0.0, 0.0, alpha(col, aa))); } }
+                for j in 0..n as u16 { for r in 0..3u16 { let q = j * 4 + r; ids.extend_from_slice(&[q, q + 4, q + 1, q + 1, q + 4, q + 5]); } } draw_mesh(&Mesh { vertices: v, indices: ids, texture: None }); }
+        }
+        "den" => { let gx = (t * 0.7 + sd).sin() * 0.07; g.line(p.x, p.y - 6.0, p.x, p.y + 4.0, 1.6, hex("#ffd86a")); g.fx_star(p.x - gx * 46.0, p.y + 46.0 * z, 74.0 * z, alpha(hex("#ff9a4a"), 0.34 + 0.06 * (t * 2.0).sin())); g.tranh(m.t, p.x, p.y, z, gx, 1.0, WHITE); }
+        "sua" => { let y = p.y + (t * 0.8).sin() * 9.0; let co = 1.0 + 0.05 * (t * 1.6).sin(); g.fx_star(p.x, y, 78.0 * z, alpha(hex("#a87aff"), 0.42)); g.tranh(m.t, p.x + (t * 0.45).sin() * 8.0, y, z * co, (t * 0.7).sin() * 0.10, 1.0, Color::new(1.0, 1.0, 1.0, 0.94)); }
+        "chau" => { let y = p.y + (t * 0.9).sin() * 5.0; g.fx_aura(p.x, y - 48.0 * z, 52.0 * z, alpha(hex("#5ac8ff"), 0.45), WHITE, 3, 4.0); g.tranh(m.t, p.x, y, z, 0.0, 1.0, WHITE); for j in 0..4 { let a = t * 1.1 + j as f32 * 1.57; g.fx_star(p.x + a.cos() * 36.0 * z, y - 48.0 * z + a.sin() * 12.0 * z, 9.0 * z, hex("#c8f4ff")); } }
+        _ => {
+            if m.k == "mon" { g.fx_vortex(p.x, p.y - 48.0 * z, 26.0 * z, 1.5, alpha(hex("#ffd86a"), 0.55), WHITE, 0.5); }
+            g.tranh(m.t, p.x, p.y, z, 0.0, 1.0, c);
+            match m.k {
+                "sui" => { for i in 0..7 { let q = (t * 0.34 + i as f32 * 0.143).fract(); let r = (2.0 + 3.6 * q) * z; g.ring(p.x + (q * 9.0 + i as f32 * 2.0).sin() * 7.0 * z, p.y - 42.0 * z - q * h * 0.62, r, 1.0, Color::new(0.88, 1.0, 1.0, 0.65 * (1.0 - q))); } }
+                "ruong" => { sao(-14.0, -50.0, 13.0, hex("#ff9aa8"), 2.1); sao(12.0, -53.0, 14.0, hex("#a8e8ff"), 1.7); sao(4.0, -46.0, 17.0, hex("#ffe89a"), 2.6); }
+                "so" => sao(0.0, -22.0, 20.0, WHITE, 1.5), "sen" => { sao(0.0, -56.0, 16.0, hex("#ffc8e8"), 1.6); sao(-22.0, -34.0, 11.0, WHITE, 2.2); sao(26.0, -30.0, 11.0, hex("#ffe89a"), 1.9); }
+                "nui" => { for (dx, dy, f) in [(0.0, -96.0, 1.3), (-40.0, -52.0, 1.9), (54.0, -58.0, 1.6), (16.0, -44.0, 2.3)] { sao(dx, dy, 18.0, hex("#fff0a8"), f); } }
+                "cay" => { for i in 0..9 { let q = (t * 0.10 + i as f32 * 0.111).fract(); let a = i as f32 * 2.4; g.fx_star(p.x + (a.cos() * 60.0 + (t * 0.8 + a).sin() * 8.0) * z, p.y - (150.0 - q * 130.0) * z, 8.0 * z, alpha(hex("#c8ff9a"), (q * 3.14).sin() * 0.9)); } }
+                "cung" => { for (dx, dy) in [(0.0, -36.0), (-24.0, -34.0), (24.0, -34.0), (-72.0, -30.0), (72.0, -30.0), (0.0, -88.0)] { g.fx_star(p.x + dx * z, p.y + dy * z, (17.0 + 2.5 * (t * 2.0 + dx).sin()) * z, alpha(hex("#ffd88a"), 0.55)); } sao(0.0, -155.0, 24.0, hex("#ffe8a8"), 1.2); }
+                "thap" => { for i in 0..4 { g.fx_star(p.x, p.y - (17.0 + i as f32 * 30.0) * z, (13.0 + 2.0 * (t * 1.8 + i as f32).sin()) * z, alpha(hex("#ffd88a"), 0.55)); } }
+                "mon" => { sao(-29.0, -73.0, 13.0, hex("#ffe89a"), 1.8); sao(29.0, -73.0, 13.0, hex("#ffe89a"), 2.2); sao(0.0, -134.0, 15.0, hex("#ffb0a0"), 1.4); }
+                _ => {}
+            }
+        }
+    }
+}
+/// món thu nhỏ vừa khung r (ô hàng ở Khu chợ)
+pub fn mon_trong_khung(g: &Gfx, k: &str, r: Rect, t: f32) {
+    let Some(m) = BAY.iter().find(|m| m.k == k) else { return }; let (w, h, ox, oy) = o(m.t).map_or(match k { "rong" => (56.0, 112.0, 28.0, 108.0), "da" => (96.0, 48.0, 48.0, 44.0), _ => (440.0, 120.0, 220.0, 40.0) }, |q| (q[4], q[5], q[6], q[7]));
+    let z = (r.w / w).min(r.h / h); let x = r.x + r.w / 2.0 + (ox - w / 2.0) * z; let y = r.y + (r.h - h * z) / 2.0 + oy * z; ve_mon(g, m, vec2(x, y), z, t, 0.0, 60.0);
+}
+
+impl App {
+    /// các món đang bày, xếp từ xa tới gần
+    fn ds_do(&self) -> Vec<(&'static Bay, Vec2)> {
+        let mut v: Vec<(&Bay, Vec2)> = BAY.iter().filter(|m| self.st.de.contains_key(m.k)).map(|m| (m, self.st.dv.get(m.k).map_or(vec2(m.x, m.y), |p| vec2(p.0, p.1)))).collect();
+        v.sort_by(|a, b| { let k = |q: &(&Bay, Vec2)| match q.0.kieu { 3 => -2.0, 1 => -1.0, 2 => 0.5 + q.1.y * 0.1, _ => q.1.y }; k(a).partial_cmp(&k(b)).unwrap_or(std::cmp::Ordering::Equal) }); v
+    }
+    /// cỡ và độ xa theo chỗ đứng: càng gần mép dưới càng to, càng rõ
+    fn co_xa(m: &Bay, y: f32) -> (f32, f32) { if m.kieu > 0 { return (m.z, 0.0); } let q = ((y - 0.865) / 0.115).clamp(0.0, 1.0); (m.z * (0.90 + 0.20 * q), 1.0 - q) }
+    pub fn ve_do(&self) {
+        let r = self.tank();
+        for (m, p) in self.ds_do() {
+            let (z, xa) = App::co_xa(m, p.y); let q = vec2(r.x + p.x * r.w, r.y + p.y * r.h); let keo = self.sap.as_ref().map_or(false, |s| s.0 == m.k);
+            if m.kieu == 0 { self.g.fx_star(q.x, q.y + 2.0, 0.0, WHITE); self.g.ell(q.x, q.y - 1.0, o(m.t).map_or(40.0, |c| c[4] * 0.42) * z, 6.0 * z, 0.0, Color::new(0.0, 0.03, 0.05, 0.28)); }
+            if keo { let (w, h) = o(m.t).map_or((80.0, 90.0), |c| (c[4], c[5])); self.g.fx_star(q.x, q.y + if m.kieu == 1 { h / 2.0 } else if m.kieu == 0 { -h / 2.0 } else { 0.0 } * z, w.max(h) * z * 0.9, alpha(rgb(0xffe08a), 0.7)); }
+            ve_mon(&self.g, m, q, if keo { z * 1.06 } else { z }, self.t, if keo { 0.0 } else { xa }, r.h);
+        }
+    }
+    /// chế độ sắp xếp: kéo từng món tới chỗ mới
+    pub fn sap_vao(&mut self) { if self.st.own(&self.cur) && self.cur == "ap" { self.cur = "chinh".into(); } self.panel = Panel::None; self.back.clear(); self.sap = Some((String::new(), Vec2::ZERO)); }
+    pub fn sap_buoc(&mut self) {
+        let Some((k, d)) = self.sap.clone() else { return }; let r = self.tank(); let p = self.inp.pos;
+        if !self.inp.down { if !k.is_empty() { self.sap = Some((String::new(), Vec2::ZERO)); self.st.save(); } return; }
+        if k.is_empty() {
+            if !r.contains(p) || p.y < r.y + 58.0 { return; }
+            // món gần nhất, ưu tiên món đứng trước
+            let hit = self.ds_do().into_iter().rev().filter(|(m, _)| m.kieu < 3).find(|(m, q)| { let (z, _) = App::co_xa(m, q.y); let c = o(m.t).copied().unwrap_or([0.0, 0.0, 0.0, 0.0, 70.0, 90.0, 35.0, 85.0]); let g0 = vec2(r.x + q.x * r.w - c[6] * z, r.y + q.y * r.h - c[7] * z); Rect::new(g0.x - 6.0, g0.y - 6.0, c[4] * z + 12.0, c[5] * z + 12.0).contains(p) });
+            if let Some((m, q)) = hit { sfx("tap"); self.sap = Some((m.k.into(), vec2(r.x + q.x * r.w, r.y + q.y * r.h) - p)); }
+        } else if let Some(m) = BAY.iter().find(|m| m.k == k) {
+            let q = p + d; let x = ((q.x - r.x) / r.w).clamp(0.04, 0.96); let y = (q.y - r.y) / r.h; let y = match m.kieu { 0 => y.clamp(0.862, 0.985), 1 => y.clamp(0.0, 0.12), _ => y.clamp(0.20, 0.80) }; self.st.dv.insert(k, (x, y));
+        }
+    }
+    pub fn sap_ve(&mut self) {
+        if self.sap.is_none() { return; } let g = &self.g; let r = self.tank(); let (x, w) = (12.0, g.lw - 24.0); let y = r.y + 8.0;
+        g.hop(x, y, w, 50.0, da::VANG, alpha(rgb(0x24454d), 0.96), alpha(rgb(0x0d1c20), 0.96)); g.text("Kéo từng món tới chỗ bạn thích", x + 14.0, y + 22.0, 13.5, INK); g.text("Càng gần mép dưới càng to", x + 14.0, y + 39.0, 11.5, DIM);
+        let xong = button(g, &self.inp, x + w - 74.0, y + 8.0, 66.0, 34.0, "Xong", true, true); let lai = button(g, &self.inp, x + w - 152.0, y + 8.0, 72.0, 34.0, "Như cũ", true, false);
+        if lai { self.st.dv.clear(); self.st.save(); } if xong { self.sap = None; self.st.save(); } self.inp.click = None;
+    }
+}
+#[cfg(test)]
+mod thu {
+    use super::*;
+    #[test]
+    fn du_tranh() { for i in 1..T.len() { assert!(T[i - 1].0 < T[i].0); } for m in BAY.iter() { assert!(m.t.is_empty() || o(m.t).is_some(), "thiếu tranh {}", m.t); } for k in crate::data::t("DE").as_object().unwrap().keys() { assert!(BAY.iter().any(|m| m.k == k), "chưa có chỗ bày {}", k); } }
+}

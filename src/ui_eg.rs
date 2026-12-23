@@ -126,7 +126,7 @@ impl App {
         match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
             p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
     }
-    fn eg_draw(&mut self, ui: &mut eg::Ui, w: f32, h: f32, f: Box<dyn Fn(&Gfx, f32, eg::Pos2)>) -> eg::Pos2 {
+    pub fn eg_draw(&mut self, ui: &mut eg::Ui, w: f32, h: f32, f: Box<dyn Fn(&Gfx, f32, eg::Pos2)>) -> eg::Pos2 {
         let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
         let clip = ui.clip_rect(); let o = r.min;
         if clip.intersects(r) { self.ov.push((clip, Box::new(move |g: &Gfx, t: f32| f(g, t, o)))); }
@@ -220,8 +220,8 @@ impl App {
                         Panel::Bag => self.e_bag(ui), Panel::Tower => self.e_tower(ui), Panel::Pass => self.e_pass(ui), Panel::Garden => self.e_garden(ui), Panel::Alchemy => self.e_alchemy(ui), Panel::Trade => self.e_trade(ui), Panel::Mine => self.e_mine(ui),
                         Panel::Shop(t) => self.e_shop(ui, t), Panel::List => self.e_list(ui), Panel::Breed => self.e_breed(ui), Panel::Hatched(id) => self.e_hatched(ui, &id),
                         Panel::Rank => self.e_rank(ui), Panel::Dex => self.e_dex(ui), Panel::Decide(i) => self.e_decide(ui, i), Panel::Tde => self.e_tde(ui), Panel::Xa => self.e_xa(ui),
-                        Panel::Info(id) => self.e_info(ui, &id),
-                        _ => self.leg(ui, LegK::Body),
+                        Panel::Info(id) => self.e_info(ui, &id), Panel::Fight => self.e_fight(ui), Panel::Furnace => self.e_lo(ui), Panel::Cau(i) => self.e_cau(ui, i), Panel::Dua => self.e_dua(ui), Panel::Bubble => self.e_bong(ui),
+                        Panel::War => self.e_tran_chien(ui), Panel::HMap(i) => self.e_hmap(ui, i), Panel::Wheel => self.e_quay(ui), Panel::None => {}
                     }
                     ui.add_space(16.0);
                 });
@@ -249,14 +249,14 @@ impl App {
     }
 
     /// vẽ cá vừa trong khung r, phần thừa bị cắt ở mép khung
-    fn ca_tai(&mut self, cat: eg::Rect, r: eg::Rect, f: &Fish, dim: f32) {
+    pub fn ca_tai(&mut self, cat: eg::Rect, r: eg::Rect, f: &Fish, dim: f32) {
         let clip = cat.intersect(r.expand(1.0)); if !clip.is_positive() { return; } let (k, lk) = (f.k.clone(), look(f)); let sz = (r.height() * 0.37).min(r.width() * 0.225); let c = r.center() + eg::vec2(sz * 0.42, 0.0); let ph = f.x * 10.0;
         self.ov.push((clip, Box::new(move |g: &Gfx, t: f32| g.fish(&k, &lk, c.x, c.y, sz, 1.0, t + ph, 0.0, dim))));
     }
     /// khung chân dung viền màu phẩm, có cá bơi bên trong
-    fn chan_dung(&mut self, cat: eg::Rect, r: eg::Rect, f: &Fish, dim: f32) { if !cat.intersects(r) { return; } let c = rk_color(f.rk()); da::khoi(cat, r, da::O_DO, if dim < 0.6 { mix(c, rgb(0x2a383b), 0.7) } else { c }, c); self.ca_tai(cat, r.shrink(2.5), f, dim); }
+    pub fn chan_dung(&mut self, cat: eg::Rect, r: eg::Rect, f: &Fish, dim: f32) { if !cat.intersects(r) { return; } let c = rk_color(f.rk()); da::khoi(cat, r, da::O_DO, if dim < 0.6 { mix(c, rgb(0x2a383b), 0.7) } else { c }, c); self.ca_tai(cat, r.shrink(2.5), f, dim); }
     /// lưới hai cột các ô cá; `sub(self, i)` cho dòng phụ, chọn được không, đang chọn không. Trả về cá vừa chạm
-    fn luoi_ca(&mut self, ui: &mut eg::Ui, l: &[usize], sub: impl Fn(&App, usize) -> (String, bool, bool)) -> Option<usize> {
+    pub fn luoi_ca(&mut self, ui: &mut eg::Ui, l: &[usize], sub: impl Fn(&App, usize) -> (String, bool, bool)) -> Option<usize> {
         let mut hit = None; da::luoi(ui, 2, l.len(), 56.0, |ui, j, r| {
             let cat = ui.clip_rect(); let i = l[j]; let id = ui.id().with(("oca", self.st.fish[i].id.as_str())); let (s, ok, sel) = sub(self, i); let q = ui.interact(r, id, if ok { eg::Sense::click() } else { eg::Sense::hover() }); if ok { reg(&q, &self.st.fish[i].n, true); } if q.clicked() { sfx("tap"); hit = Some(i); }
             if !cat.intersects(r) { return; } let f = self.st.fish[i].clone(); let an = ok && q.is_pointer_button_down_on();
@@ -275,7 +275,7 @@ impl App {
         }); hit
     }
     /// quả trứng tự đung đưa trong khung r
-    fn trung_tai(&mut self, cat: eg::Rect, r: eg::Rect, c: Color, sd: f32) { let kep = cat.intersect(r); if !kep.is_positive() { return; } self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| { let z = (r.width() * 0.40).min(r.height() * 0.40); let q = r.center(); g.fx_egg(q.x, q.y, z, (t * 2.0 + sd).sin() * 0.05, mix(c, hex("#f6efd8"), 0.55), c, 0.0, sd * 3.0 + 1.0); }))); }
+    pub fn trung_tai(&mut self, cat: eg::Rect, r: eg::Rect, c: Color, sd: f32) { let kep = cat.intersect(r); if !kep.is_positive() { return; } self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| { let z = (r.width() * 0.40).min(r.height() * 0.40); let q = r.center(); g.fx_egg(q.x, q.y, z, (t * 2.0 + sd).sin() * 0.05, mix(c, hex("#f6efd8"), 0.55), c, 0.0, sd * 3.0 + 1.0); }))); }
     /// luyện khí: rèn, thêm yêu hồn, phân giải
     fn e_ren(&mut self, ui: &mut eg::Ui, tt: usize) {
         let g = GT[tt]; h2(ui, "Luyện khí"); note(ui, &format!("Rèn từ khoáng thạch, yêu đan, thảo dược. Mỗi lần rèn tốn {} {}.", fmt_num(U[tt] * 10.0), CU[g]));
@@ -293,7 +293,7 @@ impl App {
         if let Some(xr) = dap { let m = self.st.smash(xr); self.say(m); self.st.save(); }
     }
     /// hai đội đối mặt: bên trái đội mình, bên phải địch, giữa là chiến lực
-    fn doi_dau(&mut self, ui: &mut eg::Ui, ten: &str, minh: &[usize], dich: &[Unit]) {
+    pub fn doi_dau(&mut self, ui: &mut eg::Ui, ten: &str, minh: &[usize], dich: &[Unit]) {
         let w = ui.available_width(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 150.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, da::THE, rgb(0x33283a), rgb(0x1a1822)); da::vua(ui, r.center().x, r.min.y + 17.0, ten, 16.0, C_GOLD, w - 20.0, 0.5);
         let pw = ((w - 74.0) / 2.0 / 3.0 - 4.0).min(58.0); let y = r.min.y + 34.0; let ta: f64 = minh.iter().map(|&i| self.st.fish[i].cp()).sum(); let ho: f64 = dich.iter().map(cp_u).sum();
         for j in 0..3 {
@@ -303,7 +303,7 @@ impl App {
         da::hinh(cat, "f_lichluyen", r.center().x, y + 31.0, 46.0, 1.0, 0.0); let hon = ta >= ho; da::vua(ui, r.min.x + 10.0, r.max.y - 34.0, "Đội bạn", 11.0, C_DIM, w / 2.0, 0.0); da::vua(ui, r.max.x - 10.0, r.max.y - 34.0, "Địch", 11.0, C_DIM, w / 2.0, 1.0);
         da::vua(ui, r.min.x + 10.0, r.max.y - 17.0, &fmt_num(ta), 15.0, if hon { C_GREEN } else { C_RED }, w / 2.0 - 16.0, 0.0); da::vua(ui, r.max.x - 10.0, r.max.y - 17.0, &fmt_num(ho), 15.0, C_INK, w / 2.0 - 16.0, 1.0);
     }
-    fn e_wallet(&self, ui: &mut eg::Ui) {
+    pub fn e_wallet(&self, ui: &mut eg::Ui) {
         let mut l = vec![("xu0", fmt_num(self.st.xu.floor())), ("ngoc", fmt_num(self.st.ngoc.floor()))];
         for g in 1..4 { let v = self.st.bal(g); if v >= 1.0 { l.push((xu_bt(g), fmt_num(v.floor()))); } }
         da::vi_tien(ui, &l);
@@ -382,11 +382,12 @@ impl App {
         }
     }
     fn e_nen(&mut self, ui: &mut eg::Ui) {
-        self.e_wallet(ui);
-        for (k, n, c, p) in BG {
+        self.e_wallet(ui); if row_i(ui, "u_tu", "Sắp xếp đồ trong bể", "Kéo từng món trang trí tới chỗ bạn thích", "Sắp xếp", !self.st.de.is_empty()) { self.sap_vao(); return; }
+        h2(ui, "Trời trong bể"); if let Some(i) = chon(ui, &["Theo giờ thật", "Ban ngày", "Ban đêm"], self.st.ngd as usize) { self.st.ngd = i as u8; self.st.save(); } note(ui, "Dạ nguyệt luôn là đêm, Hoàng hôn luôn là chiều."); let (dem, rang) = self.st.dem_nay(); h2(ui, "Nền bể");
+        for (k, n, c, _) in BG {
             let on = self.st.bg == k; let own = k.is_empty() || self.st.bgs.contains_key(k); let lab = if on { "Đang dùng".into() } else if own { "Dùng".into() } else { format!("{} ngọc", c) };
-            let l = da::the_hinh(ui, 84.0, 60.0, if on { da::VANG } else { da::THE }, None, &[(&lab, !on && (own || self.st.ngoc >= c), K::Vang)], false, |ui| { ui.label(RichText::new(n).size(15.0)); if on { note(ui, "Đang bày trong bể"); } });
-            let r = l.anh; let cat = ui.clip_rect(); da::khoi(cat, r, da::O_DO, rgb(0xc9a050), rgb(0x14262b)); let kep = cat.intersect(r.shrink(3.0)); if kep.is_positive() { self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| thu_nho(g, r.min.x, r.min.y, r.width() / 380.0, || g.scene(r.min.x, r.min.y, 380.0, r.height() * 380.0 / r.width(), t, &p))))); }
+            let l = da::the_hinh(ui, 116.0, 84.0, if on { da::VANG } else { da::THE }, None, &[(&lab, !on && (own || self.st.ngoc >= c), K::Vang)], false, |ui| { ui.label(RichText::new(n).size(15.0)); if on { note(ui, "Đang bày trong bể"); } });
+            let r = l.anh; let cat = ui.clip_rect(); da::khoi(cat, r, da::O_DO, rgb(0xc9a050), rgb(0x14262b)); let kep = cat.intersect(r.shrink(3.0)); if kep.is_positive() { self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| thu_nho(g, r.min.x, r.min.y, r.width() / 380.0, || g.nen(r.min.x, r.min.y, 380.0, r.height() * 380.0 / r.width(), t, k, dem, rang))))); }
             if l.nut.is_some() && self.st.set_bg(k) { self.st.save(); }
         }
     }
@@ -617,12 +618,13 @@ impl App {
             }
             4 => {
                 note(ui, &format!("Trang trí bày trong bể. Đang được: cá lớn nhanh +{}%, linh noãn nở nhanh +{}%, nghỉ kết đạo lữ ngắn hơn {}%.", (self.st.bon("l") * 100.0).round() + 0.0, (self.st.bon("a") * 100.0).round() + 0.0, (self.st.bon("p") * 100.0).round() + 0.0));
+                if self.st.de.len() > 0 && wide_i(ui, "u_tu", "Sắp xếp đồ trong bể", true, false) { self.sap_vao(); return; }
                 let mut keys: Vec<String> = t("DE").as_object().unwrap().keys().cloned().collect(); keys.sort_by_key(|k| det(k));
                 for k in keys {
                     let tt = det(&k).min(6); let q = &t("DE")[&k]; let has = self.st.de.contains_key(&k); let c = de_price(&k); let g = GT[tt]; let (l, ok) = if has { ("Đã có".to_string(), false) } else { pr(&self.st, c, g, tt > mt, tt) };
                     let (d, e, v) = (vs(&q["n"]).to_string(), vs(&q["e"]).to_string(), DP[tt]);
                     let w = da::the_hinh(ui, 60.0, 60.0, da::THE, None, &[(&l, ok, K::Vang)], false, |ui| { ui.label(RichText::new(&d).size(14.5)); da::vien(ui, rk_name(tt), rk_color(tt)); note(ui, &format!("{} {}%", vs(&t("DN")[&e]), v)); });
-                    let cat = ui.clip_rect(); da::khoi(cat, w.anh, da::O_DO, rk_color(tt), rk_color(tt)); let r = w.anh; let kep = cat.intersect(r.shrink(3.0)); if kep.is_positive() { let k = k.clone(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| draw_decor_nho(g, &k, r.center().x, r.max.y - 8.0, r.height() - 12.0, t)))); }
+                    let cat = ui.clip_rect(); da::khoi(cat, w.anh, da::O_DO, rk_color(tt), rk_color(tt)); let r = w.anh; let kep = cat.intersect(r.shrink(3.0)); if kep.is_positive() { let k = k.clone(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| crate::tranh::mon_trong_khung(g, &k, Rect::new(r.min.x + 5.0, r.min.y + 5.0, r.width() - 10.0, r.height() - 10.0), t)))); }
                     if w.nut.is_some() { self.st.pay_l(c, g); self.st.de.insert(k.clone(), 1); self.st.save(); }
                 }
             }
@@ -720,23 +722,14 @@ impl App {
 
 
     // ---------------- ô vẽ kiểu cũ nhúng trong bảng egui ----------------
-    /// chừa chỗ cho một phần vẽ bằng macroquad (cảnh động, lò rèn…), vẽ sau khi egui vẽ xong
-    fn leg(&mut self, ui: &mut eg::Ui, k: LegK) {
-        let id = format!("{:?}{:?}", k, self.panel); let w = ui.available_width(); let h = self.leg_h.get(&id).copied().unwrap_or(80.0).max(20.0);
-        let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
-        self.legs.push((ui.clip_rect(), r.min, w, k));
-    }
+    /// chừa chỗ cao h cho một cảnh vẽ bằng macroquad, vẽ sau khi egui vẽ xong
+    pub fn leg(&mut self, ui: &mut eg::Ui, k: LegK, h: f32) { let w = ui.available_width(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); self.legs.push((ui.clip_rect(), r, k)); }
     pub fn run_legs(&mut self) {
         let legs = std::mem::take(&mut self.legs); let s = self.g.s;
-        for (clip, o, w, k) in legs {
-            unsafe { get_internal_gl().quad_gl.scissor(Some(((clip.min.x * s) as i32, (clip.min.y * s) as i32, (clip.width() * s) as i32, (clip.height() * s) as i32))); }
-            let saved = self.inp.click;
-            if let Some(c) = self.inp.click { if !clip.contains(eg::pos2(c.x, c.y)) { self.inp.click = None; } }
-            let id = format!("{:?}{:?}", k, self.panel);
-            let h = match k { LegK::Rock => self.mine_rock(o.x, o.y, w), LegK::Body => self.legacy_body(o.x, o.y, w) };
-            self.leg_h.insert(id, h + 6.0);
-            if self.inp.click.is_none() || saved.is_none() { self.inp.click = saved; } else { self.inp.click = saved; }
-            unsafe { get_internal_gl().quad_gl.scissor(None); }
+        for (clip, r, k) in legs {
+            let clip = clip.intersect(if matches!(k, LegK::Wheel) { r.expand2(eg::vec2(12.0, 26.0)) } else { r }); if !clip.is_positive() { continue; } unsafe { get_internal_gl().quad_gl.scissor(Some(((clip.min.x * s) as i32, (clip.min.y * s) as i32, (clip.width() * s).ceil() as i32, (clip.height() * s).ceil() as i32))); }
+            self.clip = Rect::new(clip.min.x, clip.min.y, clip.width(), clip.height()); let saved = self.inp.click; if let Some(c) = self.inp.click { if !clip.contains(eg::pos2(c.x, c.y)) { self.inp.click = None; } }
+            self.canh_ve(k, r.min.x, r.min.y, r.width(), r.height()); self.inp.click = saved; unsafe { get_internal_gl().quad_gl.scissor(None); }
         }
     }
 
@@ -987,7 +980,7 @@ impl App {
         }
     }
     fn e_mine(&mut self, ui: &mut eg::Ui) {
-        self.e_wallet(ui); self.e_stage(ui); let tt = self.stg; let lock = tt > self.st.max_tier(); self.leg(ui, LegK::Rock);
+        self.e_wallet(ui); self.e_stage(ui); let tt = self.stg; let lock = tt > self.st.max_tier(); { let w = ui.available_width(); self.leg(ui, LegK::Rock, w * 0.62 + 4.0); }
         if tt == self.st.mo.t {
             let (v, o) = self.st.mo_now(); txt(ui, &format!("Cá thợ mỏ đang đào ở {}: mỗi phút {:.1} {}. Tích tối đa {} giờ, tắt game vẫn đào.", MN[tt], self.st.mo_rate(), CU[GT[tt]], if self.st.tui > 0 { 24 } else { 8 }));
             if wide(ui, &format!("Thu {} {}", fmt_num(v.floor()), CU[GT[tt]]), v >= 1.0 || o >= 1.0, true) { let m = self.st.mo_take(); self.say(m); self.st.save(); }
@@ -1017,7 +1010,7 @@ impl App {
         }
         if let Some(i) = go { self.open(Panel::HMap(i)); self.hsc = None; }
     }
-    fn e_bn(&self, ui: &mut eg::Ui) { da::vi_tien(ui, &[("xu0", fmt_num(self.st.xu.floor())), ("ngoc", fmt_num(self.st.ngoc.floor())), ("bn", fmt_num(self.st.bn.floor()))]); }
+    pub fn e_bn(&self, ui: &mut eg::Ui) { da::vi_tien(ui, &[("xu0", fmt_num(self.st.xu.floor())), ("ngoc", fmt_num(self.st.ngoc.floor())), ("bn", fmt_num(self.st.bn.floor()))]); }
     fn e_deba(&mut self, ui: &mut eg::Ui) {
         if self.st.db.is_none() {
             txt(ui, "Bạn là một tồn tại cổ xưa vừa tỉnh giấc bên bờ tiên ao. Hãy chọn danh hiệu, tên ao và một thiên phú. Thiên phú tăng theo tông cấp, chọn rồi không đổi được.");
@@ -1104,22 +1097,6 @@ impl App {
             if l.nut.is_some() { if let Some(m) = self.st.ev_ex(c, j, t0) { self.say(format!("Đổi được {}", m)); self.st.save(); } else { self.say("Chưa đổi được: hết chỗ hoặc thiếu điểm."); } }
         }
     }
-    fn e_den(&mut self, ui: &mut eg::Ui) {
-        self.e_wallet(ui);
-        let w = ui.available_width();
-        let o = self.eg_draw(ui, w, 120.0, Box::new(move |g: &Gfx, t: f32, o: eg::Pos2| {
-            let (cx, y) = (o.x + w / 2.0, o.y); let glow = 0.5 + 0.5 * (t * 2.0).sin();
-            g.circ(cx, y + 70.0, 60.0, Color::new(1.0, 0.85, 0.4, 0.08 + 0.08 * glow));
-            g.ell(cx, y + 92.0, 54.0, 18.0, 0.0, hex("#b8892f")); g.ell(cx, y + 84.0, 44.0, 22.0, 0.0, hex("#e0b14f"));
-            g.tri(vec2(cx + 40.0, y + 80.0), vec2(cx + 78.0, y + 62.0), vec2(cx + 42.0, y + 90.0), hex("#e0b14f"));
-            g.ell(cx, y + 62.0, 14.0, 8.0, 0.0, hex("#f5d27a")); g.circ(cx + 80.0, y + 58.0, 4.0 + 3.0 * glow, hex("#fff0b0"));
-        }));
-        txt(ui, &format!("Xoa đèn để gọi một con cá ngẫu nhiên. Sau {} lượt nữa chắc chắn ra Thánh phẩm trở lên.", 10 - self.st.pity.min(9)));
-        note(ui, &LAMP.iter().enumerate().map(|(n, v)| format!("{} {}%", rk_name(n), v)).collect::<Vec<_>>().join(", "));
-        let ok = self.st.ngoc >= 10.0 && self.st.room() && self.st.fish_room();
-        if wide(ui, if self.st.fish_room() { "Xoa đèn, 10 ngọc" } else { "Các hồ hết chỗ" }, ok, true) { if let Some(n) = self.st.lamp() { let i = self.st.eggs.len() - 1; self.hatch(i); self.burst(o.x + w / 2.0, o.y + 60.0, rk_color(n), 30 + n * 8, 240.0); self.st.save(); } }
-    }
-
     // ---------------- hộp nhập chữ ----------------
     fn eg_ask(&mut self, ctx: &eg::Context) -> (bool, bool, bool) {
         let Some(a) = self.ask.as_mut() else { return (false, false, false) };

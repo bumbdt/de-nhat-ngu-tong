@@ -79,7 +79,7 @@ impl App {
                 let k = l.pha[2].max(1.0); let (tinh, nop) = (l.pha[0] / k * 1000.0, l.pha[1] / k * 1000.0); let ve = l.ve as f64 / k; let cho = (l.sum as f64 * 1000.0 - (l.pha[0] + l.pha[1]) * 1000.0).max(0.0) / k; l.pha = [0.0; 3]; l.ve = 0;
                 let s = format!("Tốc độ {:.0} hình/giây, 1% chậm nhất {:.0}, khựng lâu nhất {:.0} ms, {} khung dưới 45, mỗi khung tính {:.1} nộp {:.1} chờ {:.1} ms, {:.0} lệnh vẽ, màn hình {} Hz, ở {}", l.fps, l.low, l.worst * 1000.0, l.slow, tinh, nop, cho, ve, crate::platform::hz(), where_()); l.n = 0; l.sum = 0.0; l.min = 0.0; l.worst = 0.0; l.slow = 0; l.hist.clear(); return Some(s); } None });
         if let Some(s) = line { ghi(Lv::Nhanh, s); }
-        self.nk_t += raw; if self.nk_t > 5.0 { self.nk_t = 0.0; if let Some(e) = crate::game::loi_ghi() { loi1(format!("Không lưu được game: {}", e)); } for m in check_state(&self.st) { loi1(format!("Dữ liệu bất thường: {}", m)); } }
+        self.nk_t += raw; if self.nk_t > 5.0 { self.nk_t = 0.0; if let Some(e) = crate::game::loi_ghi() { loi1(format!("Không lưu được game: {}", e)); } for m in thu::check_state(&self.st) { loi1(format!("Dữ liệu bất thường: {}", m)); } }
     }
     /// báo cáo đầy đủ để dán gửi
     pub fn nk_bao(&self) -> String {
