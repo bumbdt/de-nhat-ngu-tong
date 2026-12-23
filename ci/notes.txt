@@ -1,1 +1,1 @@
-Thêm nhạc nền đàn tranh, sáo và trống: êm ở bể cá, dồn dập khi đánh trận, trầm khi độ kiếp. Cảnh nở linh noãn mới: trứng nứt dần, ánh sáng đổi màu theo phẩm rồi vỡ ra. Thêm công tắc Nhạc nền và Chớp sáng trong Hoạt động, mục Khác.
+Thêm Nhật ký lỗi (Hoạt động, mục Khác): tự ghi lỗi, chỗ khựng và nút vừa bấm, chép một chạm để gửi. Tự giữ bản lưu dự phòng: nếu tệp lưu bị hỏng, game khôi phục thay vì tạo bể mới. Sửa số ngọc lớn đè lên Tông cấp.

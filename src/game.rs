@@ -51,7 +51,7 @@ pub struct State {
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
     pub sp2: u8,            // tốc độ trận x2
-    pub adm: u8, pub nhac: u8, pub chop: u8, // nhac 1: tắt nhạc; chop 1: giảm chớp sáng
+    pub adm: u8, pub fpsv: u8, pub nhac: u8, pub chop: u8, // nhac 1: tắt nhạc; chop 1: giảm chớp sáng
                // quyền quản trị (bật bằng mã quà riêng)
     #[serde(rename = "aSk")] pub a_sk: u8, // tự tung tuyệt kỹ
     #[serde(skip)] pub last_st: Option<BTreeMap<String, f64>>,
@@ -62,7 +62,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, adm: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, adm: 0, fpsv: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -304,8 +304,8 @@ impl State {
         if let Some(d) = p.parent() { let _ = std::fs::create_dir_all(d); }
         if let Ok(j) = serde_json::to_string(self) {
             let tmp = p.with_extension("tmp");
-            if std::fs::write(&tmp, j).is_ok() { let _ = std::fs::rename(&tmp, &p); }
-        }
+            if let Err(e) = std::fs::write(&tmp, j).and_then(|_| std::fs::rename(&tmp, &p)) { crate::nhatky::loi1(format!("Không lưu được game: {}", e)); }
+        } else { crate::nhatky::loi1("Không đóng gói được dữ liệu lưu".into()); }
     }
     /// sửa dữ liệu sau khi đọc (bản lưu cũ, mã sao lưu)
     pub fn fixup(&mut self) {
@@ -317,9 +317,16 @@ impl State {
         self.qd_fix();
     }
     pub fn load() -> (State, bool) {
-        if let Ok(j) = std::fs::read_to_string(State::save_path()) {
-            if let Ok(mut s) = serde_json::from_str::<State>(&j) { s.fixup(); return (s, true); }
+        let p = State::save_path(); let bak = p.with_extension("bak.json");
+        // bản lưu đọc được thì cất một bản dự phòng; bản lưu hỏng thì giữ lại để cứu và dùng bản dự phòng
+        match std::fs::read_to_string(&p) {
+            Ok(j) => match serde_json::from_str::<State>(&j) {
+                Ok(mut s) => { let _ = std::fs::write(&bak, &j); s.fixup(); return (s, true); }
+                Err(e) => { crate::nhatky::loi(format!("Tệp lưu hỏng ({} byte): {}", j.len(), e)); let _ = std::fs::copy(&p, p.with_extension("hong.json")); }
+            },
+            Err(e) => if e.kind() != std::io::ErrorKind::NotFound { crate::nhatky::loi(format!("Không đọc được tệp lưu: {}", e)); let _ = std::fs::copy(&p, p.with_extension("hong.json")); },
         }
+        if let Some(mut s) = std::fs::read_to_string(&bak).ok().and_then(|j| serde_json::from_str::<State>(&j).ok()) { crate::nhatky::loi("Đã khôi phục từ bản dự phòng của lần mở game trước"); s.fixup(); return (s, true); }
         (State::default(), false)
     }
 }

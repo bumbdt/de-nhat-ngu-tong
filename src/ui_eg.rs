@@ -53,7 +53,7 @@ pub fn setup(ctx: &eg::Context) {
 }
 
 /// ghi lại nút egui đang hiện để bot tự chơi bấm được
-pub fn reg(r: &eg::Response, label: &str, on: bool) { if on && r.rect.min.y < 2000.0 { let c = r.rect; super::note_btn(c.min.x, c.min.y, c.width(), c.height(), label, false); } }
+pub fn reg(r: &eg::Response, label: &str, on: bool) { if r.clicked() { crate::nhatky::bam(label); } if on && r.rect.min.y < 2000.0 { let c = r.rect; super::note_btn(c.min.x, c.min.y, c.width(), c.height(), label, false); } }
 // ---------- ô thông dụng ----------
 pub fn h2(ui: &mut eg::Ui, t: &str) { ui.add_space(4.0); ui.label(RichText::new(t).color(C_GOLD).size(16.0).strong()); }
 pub fn note(ui: &mut eg::Ui, t: &str) { ui.label(RichText::new(t).color(C_DIM).size(12.5)); }
@@ -95,10 +95,10 @@ pub fn is_eg(p: &Panel) -> bool { !matches!(p, Panel::None) }
 impl App {
     fn eg_title(&self) -> String {
         match &self.panel {
-            p if !matches!(p, Panel::Act | Panel::Lau(_) | Panel::Quest | Panel::Ach | Panel::Ng | Panel::Ban | Panel::Nen | Panel::DongPhu | Panel::Realms | Panel::Ptb | Panel::Luu | Panel::Bank | Panel::Tui(_) | Panel::Don | Panel::Help | Panel::Update | Panel::Food | Panel::Market(_)) => self.panel_title(),
+            p if !matches!(p, Panel::Act | Panel::Log | Panel::Lau(_) | Panel::Quest | Panel::Ach | Panel::Ng | Panel::Ban | Panel::Nen | Panel::DongPhu | Panel::Realms | Panel::Ptb | Panel::Luu | Panel::Bank | Panel::Tui(_) | Panel::Don | Panel::Help | Panel::Update | Panel::Food | Panel::Market(_)) => self.panel_title(),
             Panel::Act => "Bản đồ tông môn".into(), Panel::Lau(i) => crate::bando::LAU[*i].n.into(), Panel::Quest => "Nhiệm vụ".into(), Panel::Ach => "Thành tựu".into(), Panel::Ng => "Nghiên cứu".into(),
             Panel::Ban => "Trợ thủ".into(), Panel::Nen => "Nền bể".into(), Panel::DongPhu => "Động phủ".into(), Panel::Realms => "Cảnh giới".into(),
-            Panel::Ptb => "Phi Thăng Bảng".into(), Panel::Luu => "Sao lưu và mã quà".into(), Panel::Bank => "Tiền trang".into(), Panel::Tui(_) => "Túi đồ".into(),
+            Panel::Ptb => "Phi Thăng Bảng".into(), Panel::Luu => "Sao lưu và mã quà".into(), Panel::Log => "Nhật ký lỗi".into(), Panel::Bank => "Tiền trang".into(), Panel::Tui(_) => "Túi đồ".into(),
             Panel::Don => "Thỉnh cầu các tông môn".into(), Panel::Help => "Cách chơi".into(), Panel::Update => "Cập nhật".into(), Panel::Food => "Chọn mồi".into(),
             Panel::Market(_) => "Khu chợ".into(), _ => String::new(),
         }
@@ -194,7 +194,7 @@ impl App {
                     match self.panel.clone() {
                         Panel::Act => self.e_act(ui), Panel::Lau(i) => self.e_lau(ui, i), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
                         Panel::Ban => self.e_ban(ui), Panel::Nen => self.e_nen(ui), Panel::DongPhu => self.e_dp(ui), Panel::Realms => self.e_realms(ui),
-                        Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
+                        Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
                         Panel::Event => self.e_event(ui), Panel::Den => self.e_den(ui),
@@ -1233,7 +1233,7 @@ impl App {
         eg::Window::new(a.title.as_str()).collapsible(false).resizable(false).order(eg::Order::Foreground)
             .anchor(eg::Align2::CENTER_TOP, [0.0, 120.0]).fixed_size([lw - 70.0, 0.0])
             .show(ctx, |ui| {
-                let r = ui.add(eg::TextEdit::singleline(&mut a.text).char_limit(24).desired_width(f32::INFINITY).font(eg::TextStyle::Heading));
+                let r = ui.add(eg::TextEdit::singleline(&mut a.text).char_limit(if matches!(a.k, AskK::Log) { 120 } else { 24 }).desired_width(f32::INFINITY).font(eg::TextStyle::Heading));
                 if first { r.request_focus(); }
                 if r.lost_focus() && ui.input(|i| i.key_pressed(eg::Key::Enter)) { done = true; }
                 ui.add_space(6.0);
@@ -1243,7 +1243,7 @@ impl App {
                     if btn(ui, "Hủy", true, 80.0) { cancel = true; }
                 });
             });
-        if suggest { a.text = match a.k { AskK::Fish(_) => new_name(&a.text), AskK::DbN => DB_N[(DB_N.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_N.len()].into(), AskK::DbP => DB_P[(DB_P.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_P.len()].into(), AskK::Gift => a.text.clone() }; }
+        if suggest { a.text = match a.k { AskK::Fish(_) => new_name(&a.text), AskK::DbN => DB_N[(DB_N.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_N.len()].into(), AskK::DbP => DB_P[(DB_P.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_P.len()].into(), AskK::Gift => a.text.clone(), AskK::Log => ["Bị giật", "Bị đứng", "Chữ bị tràn", "Bấm không ăn", "Hình hiển thị sai", "Mất đồ hoặc tiền"][(a.text.len() * 7 + 1) % 6].into() }; }
         (done, cancel, suggest)
     }
     fn ask_finish(&mut self, done: bool, cancel: bool) {
@@ -1255,6 +1255,7 @@ impl App {
                 AskK::Fish(id) => if let Some(i) = self.st.find(&id) { self.st.fish[i].n = name.clone(); self.say(format!("Đã đổi tên thành {}.", name)); self.st.save(); },
                 AskK::DbN => self.db_n = name,
                 AskK::DbP => self.db_p = name,
+                AskK::Log => self.nk_dau(&name),
                 AskK::Gift => { let m = self.st.gift(&name); self.say(m); self.st.save(); }
             }
         } else if cancel || done { self.ask = None; macroquad::miniquad::window::show_keyboard(false); }

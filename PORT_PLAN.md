@@ -84,3 +84,8 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Nhạc nền tự sinh (src/nhac.rs): ngân hàng 29 mẫu tiếng tạo lúc mở game, bộ gõ nhịp chạy theo khung hình. 0 bể cá, 1 trận đấu, 2 độ kiếp. Nghe thử: NGU_WAV=thư_mục cargo test nhac.
 - Cảnh nở trứng (src/no.rs), trong lúc diễn mọi chạm dành cho cảnh. NGU_LIVE=3 chạy thật, NGU_PANEL=no với NGU_KT để chụp.
 - Công tắc Nhạc nền, Chớp sáng (State.nhac, State.chop) ở mục Khác. Shader đã dùng 0 đến 19.
+
+## 1.11.0
+- Nhật ký (src/nhatky.rs): nhatky.txt là phiên này, nhatky_truoc.txt là phiên trước, nằm cạnh tệp lưu. Gọi nhatky::tin/canh/loi/loi1 khi thêm tính năng mới. Báo cáo có dạng "=== NHẬT KÝ ... ===", cá ghi theo loài/phẩm/cấp/cảnh giới.
+- Tệp lưu: mỗi lần mở đọc được thì cất save2.bak.json; hỏng thì giữ save2.hong.json và lấy bản dự phòng.
+- NGU_LIVE=8 mở trang nhật ký, NGU_LIVE=9 gây văng thử.

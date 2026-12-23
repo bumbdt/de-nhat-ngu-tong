@@ -6,6 +6,7 @@ const STEP: f32 = 0.52;
 impl App {
     pub fn no_start(&mut self, id: String, nw: bool) {
         let Some(i) = self.st.find(&id) else { return }; let f = &self.st.fish[i]; let lk = look(f);
+        crate::nhatky::tin(format!("Nở trứng ra {} phẩm {}", f.k, f.rk()));
         self.no = Some(No { id, n: f.rk(), mu: f.mu.is_some(), ph: 0, t: 0.0, st: 0, fl: 0.0, a: lk.a.r, b: mix(lk.a, hex("#f6efd8"), 0.62), nw }); self.panel = Panel::None; self.back.clear(); sfx("drop");
     }
     /// số nhịp nứt: phẩm càng cao trứng càng lâu nở, ánh sáng đổi màu từng bậc
