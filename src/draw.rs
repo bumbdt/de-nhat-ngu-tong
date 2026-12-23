@@ -8,6 +8,8 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
 }
 pub fn alpha(c: Color, a: f32) -> Color { Color::new(c.r, c.g, c.b, c.a * a) }
 
+/// cỡ nét của chữ số phóng to
+const SO: f32 = 27.0;
 pub struct Gfx {
     pub s: f32,
     pub lw: f32,
@@ -28,10 +30,11 @@ impl Gfx {
         self.lw = w / self.s;
         self.lh = h / self.s;
         self.chu.dau_khung();
+        if let Some(m) = &self.fx { gl_use_material(m); } // một shader cho cả khung hình (xem fx.rs)
     }
     /// nạp sẵn chữ ở các cỡ hay dùng theo đúng cỡ màn hình
     pub fn nap_chu(&self) -> (usize, usize) {
-        let mut l: Vec<(u8, u16)> = [10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 15.0, 16.0, 18.0].iter().map(|c| (THUONG, self.fs(*c))).collect(); l.push((TIEU_DE, self.fs(19.0))); l.dedup(); self.chu.nap(&l)
+        let mut l: Vec<(u8, u16)> = [10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 15.0, 16.0, 18.0].iter().map(|c| (THUONG, self.fs(*c))).collect(); l.push((TIEU_DE, self.fs(19.0))); l.dedup(); self.chu.nap(&l, (TIEU_DE, self.fs(SO)))
     }
     pub fn rect(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { draw_rectangle(x * self.s, y * self.s, w * self.s, h * self.s, c); }
     pub fn rrect(&self, x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
@@ -62,11 +65,14 @@ impl Gfx {
 
     fn fs(&self, size: f32) -> u16 { (size * self.s).round().clamp(6.0, 200.0) as u16 }
     pub fn text(&self, t: &str, x: f32, y: f32, size: f32, c: Color) {
-        self.chu.ve(THUONG, t, x * self.s, y * self.s, self.fs(size), c);
+        self.chu.ve(THUONG, t, x * self.s, y * self.s, self.fs(size), 1.0, c);
     }
     pub fn title_text(&self, t: &str, x: f32, y: f32, size: f32, c: Color) {
-        self.chu.ve(TIEU_DE, t, x * self.s, y * self.s, self.fs(size), c);
+        self.chu.ve(TIEU_DE, t, x * self.s, y * self.s, self.fs(size), 1.0, c);
     }
+    /// chữ tiêu đề đổi cỡ liên tục (số sát thương): luôn dùng nét cỡ SO rồi phóng, không tạo cỡ chữ mới giữa trận
+    pub fn title_zoom(&self, t: &str, x: f32, y: f32, size: f32, c: Color) { self.chu.ve(TIEU_DE, t, x * self.s, y * self.s, self.fs(SO), size / SO, c); }
+    pub fn ttw_zoom(&self, t: &str, size: f32) -> f32 { self.ttw(t, SO) * size / SO }
     pub fn tw(&self, t: &str, size: f32) -> f32 { self.chu.rong(THUONG, t, self.fs(size)) / self.s }
     pub fn ttw(&self, t: &str, size: f32) -> f32 { self.chu.rong(TIEU_DE, t, self.fs(size)) / self.s }
     pub fn text_c(&self, t: &str, cx: f32, y: f32, size: f32, c: Color) { self.text(t, cx - self.tw(t, size) / 2.0, y, size, c); }

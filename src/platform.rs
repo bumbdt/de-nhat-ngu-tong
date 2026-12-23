@@ -41,6 +41,21 @@ mod imp {
     pub fn copy(t: &str) { unsafe { with_env(|env| { let u = jstr(env, t); ndk_utils::call_void_method!(env, ACTIVITY, "ngCopy", "(Ljava/lang/String;)V", u) }) } }
     /// clipboard đọc trên luồng giao diện: gọi lần đầu để yêu cầu, các khung hình sau đọc kết quả
     pub fn paste() -> String { unsafe { with_env(|env| { let o = ndk_utils::call_object_method!(env, ACTIVITY, "ngPaste", "()Ljava/lang/String;"); rstr(env, o) }) } }
+    /// tần số quét màn hình đang chạy, và cao nhất máy có
+    pub fn hz() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngHz", "()I")) } }
+    pub fn hz_max() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngHzMax", "()I")) } }
+    // Báo cho hệ thống biết luồng vẽ làm mất bao lâu mỗi khung hình để CPU giữ xung vừa đủ, không tụt nhịp (PerformanceHintManager, Android 12+).
+    // 0 chưa thử, 1 chạy được, 2 không dùng. Lần gọi đầu có đặt cờ: nếu máy làm game văng đúng lúc đó thì lần mở sau bỏ qua.
+    static NHIP: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+    pub fn nhip() -> &'static str { match NHIP.load(std::sync::atomic::Ordering::Relaxed) { 1 => "có", 2 => "máy không hỗ trợ", _ => "chưa" } }
+    pub fn cong(us: i32) {
+        use std::sync::atomic::Ordering::Relaxed; extern "C" { fn gettid() -> i32; }
+        let k = NHIP.load(Relaxed); if k == 2 || us <= 0 { return; }
+        let co = if k == 0 { crate::game::State::save_path().with_file_name("thu_nhip.txt") } else { Default::default() };
+        if k == 0 { if co.exists() { NHIP.store(2, Relaxed); crate::nhatky::canh("Bỏ qua giữ nhịp CPU vì lần trước game văng ở bước này"); return; } let _ = std::fs::write(&co, "1"); }
+        let r = unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngCong", "(II)I", gettid() as std::os::raw::c_int, us as std::os::raw::c_int)) };
+        if k == 0 { let _ = std::fs::remove_file(&co); NHIP.store(if r == 1 { 1 } else { 2 }, Relaxed); }
+    }
     pub fn open_url(url: &str) { unsafe { with_env(|env| { let u = jstr(env, url); ndk_utils::call_void_method!(env, ACTIVITY, "ngOpenUrl", "(Ljava/lang/String;)V", u) }) } }
 }
 
@@ -61,6 +76,10 @@ mod imp {
     pub fn download_progress() -> i32 { -1 }
     pub fn install() -> bool { false }
     pub fn open_url(_url: &str) {}
+    pub fn hz() -> i32 { 60 }
+    pub fn hz_max() -> i32 { 60 }
+    pub fn nhip() -> &'static str { "máy tính" }
+    pub fn cong(_us: i32) {}
     // máy tính: dùng tệp /tmp/ngu_clip.txt thay clipboard (để chạy thử)
     pub fn copy(t: &str) { let _ = std::fs::write("/tmp/ngu_clip.txt", t); }
     pub fn paste() -> String { std::fs::read_to_string("/tmp/ngu_clip.txt").unwrap_or_default() }

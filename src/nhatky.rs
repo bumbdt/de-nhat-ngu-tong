@@ -11,7 +11,7 @@ use std::path::PathBuf;
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Lv { Tin, Bam, Nhanh, Canh, Loi }
 impl Lv { fn tag(self) -> &'static str { match self { Lv::Tin => "TIN ", Lv::Bam => "BẤM ", Lv::Nhanh => "MÁY ", Lv::Canh => "CẢNH", Lv::Loi => "LỖI " } } }
 #[derive(Default)] pub struct Log { l: VecDeque<(u8, String)>, buf: String, t0: f64, fl: f32, rep: u32, last: String, pub loi: u32, pub canh: u32, seen: Vec<String>, wrote: usize,
-    n: u32, sum: f32, worst: f32, slow: u32, hist: Vec<f32>, pub fps: f32, pub low: f32, sec: f32, min: f32, pub prev: Option<String> }
+    n: u32, sum: f32, worst: f32, slow: u32, hist: Vec<f32>, pub fps: f32, pub low: f32, sec: f32, min: f32, pub prev: Option<String>, pha: [f64; 3], ve: u32 }
 thread_local! { static L: RefCell<Log> = RefCell::new(Log::default()); }
 fn path(n: &str) -> PathBuf { State::save_path().with_file_name(n) }
 fn clock() -> String { let s = (now_ms() / 1000.0 + 7.0 * 3600.0).rem_euclid(86400.0) as u32; format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) }
@@ -60,6 +60,9 @@ fn gls(n: u32) -> String { unsafe { let p = macroquad::miniquad::gl::glGetString
 /// tên máy, hệ điều hành, chip đồ họa
 pub fn may() -> String { format!("{} {}, Android {}, chip {}, đồ họa {} ({}), màn hình {}x{}", prop("ro.product.manufacturer"), prop("ro.product.model"), prop("ro.build.version.release"), prop("ro.soc.model"), gls(0x1F01), gls(0x1F02), screen_width() as i32, screen_height() as i32) }
 
+/// gọi cuối mỗi khung hình: tính (giây) là phần game tự tính, nộp là đưa lệnh vẽ cho card đồ họa, chờ là đợi card đồ họa và màn hình.
+/// Chờ nhiều mà vẫn dưới 120 là nghẽn ở card đồ họa; chờ ít là nghẽn ở CPU.
+pub fn pha(tinh: f64, nop: f64) { L.with(|l| { let mut l = l.borrow_mut(); l.pha[0] += tinh; l.pha[1] += nop; l.pha[2] += 1.0; l.ve += macroquad::window::take_draw_count(); }) }
 impl App {
     /// gọi mỗi khung hình: đo tốc độ, theo dõi đổi màn, soát dữ liệu
     pub fn nk_step(&mut self, raw: f32) {
@@ -71,15 +74,16 @@ impl App {
         let line = L.with(|l| { let mut l = l.borrow_mut(); l.fl += raw; if l.fl > 2.0 { l.flush(); }
             if raw > 2.0 { return None; } l.n += 1; l.sum += raw; l.sec += raw; l.min += raw; l.worst = l.worst.max(raw); if raw > 1.0 / 45.0 { l.slow += 1; } if l.hist.len() < 9000 { l.hist.push(raw); }
             if l.sec >= 1.0 { l.fps = l.n as f32 / l.sum.max(1e-4); l.sec = 0.0; if l.min < 30.0 { return None; } l.hist.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal)); let k = (l.hist.len() / 100).max(1); let av = l.hist[..k].iter().sum::<f32>() / k as f32; l.low = 1.0 / av.max(1e-4);
-                let s = format!("Tốc độ {:.0} hình/giây, 1% chậm nhất {:.0}, khựng lâu nhất {:.0} ms, {} khung dưới 45, ở {}", l.fps, l.low, l.worst * 1000.0, l.slow, where_()); l.n = 0; l.sum = 0.0; l.min = 0.0; l.worst = 0.0; l.slow = 0; l.hist.clear(); return Some(s); } None });
+                let k = l.pha[2].max(1.0); let (tinh, nop) = (l.pha[0] / k * 1000.0, l.pha[1] / k * 1000.0); let ve = l.ve as f64 / k; let cho = (l.sum as f64 * 1000.0 - (l.pha[0] + l.pha[1]) * 1000.0).max(0.0) / k; l.pha = [0.0; 3]; l.ve = 0;
+                let s = format!("Tốc độ {:.0} hình/giây, 1% chậm nhất {:.0}, khựng lâu nhất {:.0} ms, {} khung dưới 45, mỗi khung tính {:.1} nộp {:.1} chờ {:.1} ms, {:.0} lệnh vẽ, màn hình {} Hz, ở {}", l.fps, l.low, l.worst * 1000.0, l.slow, tinh, nop, cho, ve, crate::platform::hz(), where_()); l.n = 0; l.sum = 0.0; l.min = 0.0; l.worst = 0.0; l.slow = 0; l.hist.clear(); return Some(s); } None });
         if let Some(s) = line { ghi(Lv::Nhanh, s); }
-        self.nk_t += raw; if self.nk_t > 5.0 { self.nk_t = 0.0; for m in check_state(&self.st) { loi1(format!("Dữ liệu bất thường: {}", m)); } }
+        self.nk_t += raw; if self.nk_t > 5.0 { self.nk_t = 0.0; if let Some(e) = crate::game::loi_ghi() { loi1(format!("Không lưu được game: {}", e)); } for m in check_state(&self.st) { loi1(format!("Dữ liệu bất thường: {}", m)); } }
     }
     /// báo cáo đầy đủ để dán gửi
     pub fn nk_bao(&self) -> String {
         let s = &self.st; let mut o = format!("=== NHẬT KÝ ĐỆ NHẤT NGƯ TÔNG {} (mã {}) ===\nMáy: {}\n", APP_VERSION, crate::platform::version_code(), may());
         o += &L.with(|l| { let l = l.borrow(); format!("Phiên này: {:.0} phút, {} lỗi, {} cảnh báo, {:.0} hình/giây, 1% chậm nhất {:.0}\n", (now_ms() - l.t0) / 60000.0, l.loi, l.canh, l.fps, l.low) });
-        o += &format!("Shader: {}, giảm hiệu ứng: {}, tỉ lệ {:.2}, nhạc tắt {}, tiếng tắt {}, giảm chớp {}\n", if self.g.fx.is_some() { "có" } else { "không" }, self.g.lq, self.g.s, s.nhac, s.mute, s.chop);
+        o += &format!("Shader: {}, giảm hiệu ứng: {}, tỉ lệ {:.2}, nhạc tắt {}, tiếng tắt {}, giảm chớp {}, màn hình {} Hz (cao nhất {}), giữ nhịp CPU: {}\n", if self.g.fx.is_some() { "có" } else { "không" }, self.g.lq, self.g.s, s.nhac, s.mute, s.chop, crate::platform::hz(), crate::platform::hz_max(), crate::platform::nhip());
         o += &format!("Tông cấp {}, hạ thạch {}, ngọc {}, linh thạch {:?}, trứng {}, tháp {}, quản trị {}\nĐang ở: {:?}, hồ {}\n", s.lv, fmt_num(s.xu), fmt_num(s.ngoc), s.lt.iter().map(|v| v.round()).collect::<Vec<_>>(), s.eggs.len(), s.th, s.adm, self.panel, self.cur);
         o += &format!("Cá ({}): {}\n", s.fish.len(), s.fish.iter().take(40).map(|f| format!("{}/{}/c{}/g{}", f.k, f.rk(), f.lv, f.cg)).collect::<Vec<_>>().join(", "));
         if let Ok(p) = std::fs::read_to_string(path("nhatky_truoc.txt")) { let v: Vec<&str> = p.lines().collect(); let k = if L.with(|l| l.borrow().prev.is_some()) { 80 } else { 25 }; o += &format!("--- PHIÊN TRƯỚC, {} dòng cuối ---\n{}\n", k.min(v.len()), v[v.len().saturating_sub(k)..].join("\n")); }

@@ -327,8 +327,6 @@ dependencies = [
 [[package]]
 name = "egui-miniquad"
 version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b96b90650f8c5324bfaa9f54d75dae25428f2e0b380f89f3a09601da4e57bc3f"
 dependencies = [
  "bytemuck",
  "copypasta",
@@ -470,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "game"
-version = "1.12.0"
+version = "1.12.1"
 dependencies = [
  "egui-macroquad",
  "fontdue",
@@ -788,8 +786,6 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 [[package]]
 name = "macroquad"
 version = "0.4.16"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1cbd54d99d4d3ac59deed7ee4927bbbf4eb33a55635530af3be9395a55746090"
 dependencies = [
  "fontdue",
  "glam",

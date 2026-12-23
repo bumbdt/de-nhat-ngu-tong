@@ -163,6 +163,12 @@ impl State {
         if self.xu < x || self.ngoc < n { return false; }
         self.xu -= x; self.ngoc -= n; *self.dl.entry(DL[i].k.into()).or_insert(0) += 1; true
     }
+    /// xem trước nâng nhiều cấp một lượt: lên được mấy cấp (nhiều nhất `muon`), tốn bao nhiêu hạ thạch và ngọc
+    pub fn dl_nhieu(&self, i: usize, muon: u32) -> (u32, f64, f64) {
+        let l0 = self.dl(DL[i].k); let (mut n, mut x, mut g) = (0, 0.0, 0.0);
+        while n < muon { let l = l0 + n; let cx = (DL[i].c * 1.32f64.powi(l as i32) / 100.0).round() * 100.0; let cg = if (l + 1) % 5 != 0 { 0.0 } else { 3.0 + l as f64 }; if x + cx > self.xu || g + cg > self.ngoc { break; } x += cx; g += cg; n += 1; }
+        (n, x, g)
+    }
     /// hệ số kinh nghiệm từ động phủ và danh hiệu
     pub fn dp_exp(&self) -> f64 { (1.0 + 0.05 * self.dl("lm") as f64) * (1.0 + 0.03 * self.tit as f64) }
     pub fn wh_give(&mut self, i: usize) -> String {

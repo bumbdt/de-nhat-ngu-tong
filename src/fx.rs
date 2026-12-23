@@ -1,5 +1,7 @@
 // Bộ vẽ bằng shader: vảy cá có khối, vây mềm trong suốt, hào quang, pháp trận, ánh nước.
-// Mọi hình đi chung một shader; loại hình và màu phụ gói trong thuộc tính `normal` của đỉnh nên không phải đổi uniform.
+// Mọi hình của game (cả hình phẳng và chữ, loại 0) đi chung một shader; loại hình và màu phụ gói trong thuộc tính `normal`
+// của đỉnh, tranh nhân dạng gắn sẵn ở ảnh `Ng`, trang chữ đầu ở `Chu`. Nhờ vậy cả bể cá gom được vào vài lệnh vẽ thay vì cả trăm: mỗi lần đổi
+// shader hay đổi ảnh là một lệnh vẽ mới, và trên điện thoại chính số lệnh vẽ làm tụt hình.
 use crate::data::*;
 use crate::draw::{alpha, mix, Gfx};
 use crate::fish::Look;
@@ -23,7 +25,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec4 inf; varying highp vec2 pos;
-uniform vec4 _Time;
+uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fb(vec2 p) { return ns(p) * 0.6 + ns(p * 2.1 + 7.3) * 0.28 + ns(p * 4.3 + 1.7) * 0.12; }
@@ -112,7 +114,7 @@ vec4 water(float t) { // cột sáng và lưới sáng mặt nước, phủ lên
   vec2 p = uv; float x = p.x + p.y * 0.22; float s = 0.0;
   s += pow(0.5 + 0.5 * sin(x * 11.0 + t * 0.21 + sin(x * 4.0 - t * 0.13) * 1.6), 5.0); s += pow(0.5 + 0.5 * sin(x * 23.0 - t * 0.17 + sin(x * 7.0 + t * 0.1) * 2.0), 6.0) * 0.55;
   float a = s * pow(max(0.0, 1.0 - p.y), 1.5) * 0.17; float asp = inf.w;
-  a += caus(vec2(p.x * 15.0, p.y * 26.0 * asp), t * 1.1) * smoothstep(0.17, 0.0, p.y) * 0.5;
+  if (p.y < 0.17) a += caus(vec2(p.x * 15.0, p.y * 26.0 * asp), t * 1.1) * smoothstep(0.17, 0.0, p.y) * 0.5;
   return vec4(col.rgb * a * col.a, 0.0);
 }
 vec4 floorl(float t) { vec2 p = uv; float persp = 1.0 / (0.35 + p.y); float c = caus(vec2((p.x - 0.5) * 16.0 * persp, persp * 9.0), t); float gr = ns(p * vec2(260.0, 60.0)); return vec4(col.rgb * (c * 0.55 * smoothstep(0.0, 0.25, p.y) + (gr - 0.5) * 0.10) * col.a, 0.0); }
@@ -140,20 +142,34 @@ vec4 egg(float t) { vec2 p = uv * 1.12; p.x /= 1.0 + p.y * 0.20; p.x *= 1.22; fl
   c = mix(c, c * (0.7 + 0.6 * rain(p.y * 0.6 + p.x * 0.4 + t * 0.05)), 0.16);
   float q = inf.z; vec2 w = p + (vec2(ns(p * 3.0 + inf.w), ns(p * 3.0 + inf.w + 9.0)) - 0.5) * 0.5; float e1 = abs(ns(w * 2.6 + inf.w) - 0.5), e2 = abs(ns(w * 4.7 + inf.w + 3.0) - 0.5); float reach = smoothstep(q * 1.6 + 0.02, q * 1.6 - 0.35, length(p - vec2(0.12, -0.25))) * step(0.02, q); float cw = 0.010 + 0.030 * q; float ck = max(smoothstep(cw, cw * 0.3, e1), smoothstep(cw * 0.8, cw * 0.2, e2) * smoothstep(0.35, 0.7, q)) * reach; float gw = (smoothstep(0.16, 0.0, e1) * 0.5 + smoothstep(0.10, 0.0, e2) * 0.3) * reach * q;
   c = mix(c, mix(col2, vec3(1.0), 0.55) * 1.3, ck); c += col2 * (gw + q * q * 0.25 * (0.7 + 0.3 * sin(t * 9.0))); return vec4(c * a * col.a, a * col.a); }
+vec3 nh(vec3 t, float g) { return g < 0.5 ? t * 2.0 * g : mix(t, vec3(1.0), 2.0 * g - 1.0); }
+vec4 giao(float t) { // tranh nhân dạng: màu tóc ở col, màu vây ở col2; phần tư dưới của ảnh là mặt nạ (đỏ: tóc, lục: vây và dải lụa, lam: chỗ phát sáng)
+  vec4 a = texture2D(Ng, uv); vec3 m = texture2D(Ng, vec2(uv.x, 0.75 + uv.y / 3.0)).rgb; vec3 c = a.rgb / max(a.a, 0.004); float g = dot(c, vec3(0.3333));
+  vec3 o = c * (1.0 - clamp(m.r + m.g, 0.0, 1.0)) + nh(col.rgb, g) * m.r + nh(col2, g) * m.g; o += o * m.b * (0.35 + 0.35 * sin(t * 2.2));
+  vec2 q = pos * 0.02; float k = 0.0; for (int i = 0; i < 2; i++) { float z = float(i); q += vec2(sin(q.y * 1.3 + t * 0.7 + z), cos(q.x * 1.2 - t * 0.6 + z * 1.7)) * 0.8; k += abs(sin(q.x) * cos(q.y)); } k = max(0.0, 1.0 - k); o += o * (1.0 - o) * k * k * 0.42;
+  o = mix(o, vec3(1.0), inf.w) * inf.z; return vec4(o * a.a, a.a) * col.a;
+}
 void main() {
   float t = _Time.x, k = inf.x; vec4 o;
-  if (k < 0.5) o = body(t); else if (k < 1.5) o = fin(t); else if (k < 2.5) o = aura(t); else if (k < 3.5) o = eye(t); else if (k < 4.5) o = circ(t);
-  else if (k < 5.5) o = trail(t); else if (k < 6.5) o = star(); else if (k < 7.5) o = water(t); else if (k < 8.5) o = floorl(t); else if (k < 9.5) o = rock(t);
-  else if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else if (k < 14.5) o = ringk(); else if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t);
+  if (k < 0.5) { vec4 c = texture2D(Texture, uv) * col; o = vec4(c.rgb * c.a, c.a); }
+  else if (k < 5.5) { if (k < 1.5) o = fin(t); else if (k < 2.5) o = aura(t); else if (k < 3.5) o = eye(t); else if (k < 4.5) o = circ(t); else o = trail(t); }
+  else if (k < 9.5) { if (k < 6.5) o = star(); else if (k < 7.5) o = water(t); else if (k < 8.5) o = floorl(t); else o = rock(t); }
+  else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
+  else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
+  else if (k < 20.5) o = body(t); else if (k < 21.5) o = giao(t); else { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
   gl_FragColor = o;
 }"#;
 
+/// loại hình: thân cá, tranh nhân dạng, chữ
+pub const THAN: f32 = 20.0;
+pub const GIAO: f32 = 21.0;
+pub const CHU: f32 = 22.0;
 pub fn load() -> Option<Material> {
     if std::env::var("NGU_NOFX").is_ok() { return None; }
     use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation};
     // alpha nhân sẵn: alpha 0 là ánh sáng cộng thêm, alpha 1 là vật thể đặc
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
-    match load_material(ShaderSource::Glsl { vertex: VS, fragment: FS }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
+    match load_material(ShaderSource::Glsl { vertex: VS, fragment: FS }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into()], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
 }
 pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
 pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }
@@ -165,8 +181,8 @@ pub fn grid(vs: Vec<Vertex>, w: usize) { // w: số đỉnh mỗi hàng
 fn quad(p: [Vec2; 4], c: Color, n: Vec4) { let uv = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]; draw_mesh(&Mesh { vertices: (0..4).map(|i| vx(p[i], uv[i].0, uv[i].1, c, n)).collect(), indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }
 
 impl Gfx {
-    /// bật shader rồi vẽ; trả về false nếu máy không chạy được shader
-    fn on(&self, f: impl FnOnce()) -> bool { let Some(m) = &self.fx else { return false }; gl_use_material(m); f(); gl_use_default_material(); true }
+    /// vẽ bằng shader; trả về false nếu máy không chạy được shader. Shader đã bật sẵn từ đầu khung hình (Gfx::update) và không tắt giữa chừng
+    fn on(&self, f: impl FnOnce()) -> bool { if self.fx.is_none() { return false; } f(); true }
     fn sq(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, n: Vec4) { let s = self.s; quad([vec2(x - rx, y - ry) * s, vec2(x + rx, y - ry) * s, vec2(x + rx, y + ry) * s, vec2(x - rx, y + ry) * s], c, n); }
     pub fn fx_aura(&self, x: f32, y: f32, r: f32, c: Color, c2: Color, rk: usize, seed: f32) { self.on(|| self.sq(x, y, r, r * 0.86, c, vec4(2.0, pack(c2), seed, rk as f32))); }
     pub fn fx_circle(&self, x: f32, y: f32, r: f32, flat: f32, c: Color) { self.on(|| self.sq(x, y, r, r * flat, c, vec4(4.0, 0.0, 0.0, 0.0))); }
@@ -264,7 +280,7 @@ impl Gfx {
             if lk.x.contains('m') { let (c0, c1) = (dv(hex("#ff5a1e")), dv(hex("#ffe08a"))); for i in 0..7 { let u = 0.58 + i as f32 * 0.052; let (pt, _) = prof(u); let o = vec2(ux(u), wave(u) - pt * hgt * 0.8); let l = size * (0.62 + 0.2 * (t * 5.0 + i as f32 * 1.7).sin()); let nn = vec4(1.0 + 32.0, pack(c1), 0.0, 192.8); let mut vs = vec![]; for j in 0..=6 { let q = j as f32 / 6.0; let b = size * 0.13 * (1.0 - q); let p = vec2(o.x - q * l * 0.75 + (t * 7.0 + q * 5.0 + i as f32).sin() * size * 0.06 * q, o.y - q * l * 0.7); let (a1, a2) = (tp(p.x - b, p.y), tp(p.x + b, p.y)); vs.push(vx(a1, q * 0.93, 0.06, c0, nn)); vs.push(vx(a2, q * 0.93, 0.94, c0, nn)); } grid(vs, 2); } }
             // thân
             let pat = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
-            let nb = vec4(32.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
+            let nb = vec4(THAN + 32.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
             for i in 0..=m { let u = i as f32 / m as f32; let (pt, pb) = prof(u); let y0 = wave(u); let (ct, cb) = if lk.m.len() >= 2 { let c = grad(&lk.m, u); (mix(c, BLACK, 0.10), mix(c, lk.b, 0.6)) } else { (mix(lk.a, BLACK, 0.08), lk.b) };
                 for j in 0..w { let v = j as f32 / (w - 1) as f32 * 2.0 - 1.0; let z = ((v + 0.55) / 1.35).clamp(0.0, 1.0); let c = mix(ct, cb, z * z * (3.0 - 2.0 * z)); let yy = if v < 0.0 { v * pt } else { v * pb } * hgt + y0; vs.push(vx(tp(ux(u), yy), u, v, dv(c), nb)); } }
             grid(vs, w);

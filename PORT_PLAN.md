@@ -97,3 +97,17 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Fish.gt: 0 theo mã cá, 1 nam, 2 nữ. Đổi ở trang cá, thẻ Chỉ số.
 - Kho chữ riêng (src/chu.rs) thay kho chữ của macroquad: không nới, không chép lại cả kho. Mọi chữ kiểu cũ đi qua Gfx::text, title_text, tw, ttw; đừng gọi draw_text của macroquad.
 - Thử: NGU_PANEL=nguoi0, nguoi1 (cỡ lớn), nguoi2 (cỡ trong bể); NGU_HH=1 cho cả bể hóa hình; NGU_LIVE=7 mở trang chọn vai trò; NGU_PANEL=kiep NGU_KM=1 NGU_HR=0..4 NGU_KT=8.3 chụp cảnh hóa hình.
+
+## 1.12.1 — tăng tốc và bớt bấm (theo nhật ký Xiaomi 14)
+- Nhật ký cho thấy tốc độ tỉ lệ nghịch với số lệnh vẽ: bể 5 cá 85–101 hình/giây, 14 cá 59–82, trận đấu 32–49. Nguyên nhân: macroquad giữ một cặp bộ đệm
+  10.000 đỉnh cho mỗi lệnh vẽ, egui ghi đè một bộ đệm nhiều lần trong khung; GPU đang đọc dở thì trình điều khiển phải chép hoặc chờ.
+- `vendor/macroquad`, `vendor/egui-miniquad`: bản sửa, nối qua `[patch.crates-io]`. Gom đỉnh cả lần xả vào một bộ đệm trong vòng xoay (Ring), ghi một lần, chỉ gọi GL khi trạng thái đổi.
+  Nâng bản macroquad thì phải chép lại phần sửa (tìm "[sửa cho Đệ Nhất Ngư Tông]").
+- Một shader cho mọi thứ (`fx.rs`): loại 0 hình phẳng, 20 thân cá (trước là 0), 21 tranh nhân dạng (ảnh `Ng`), 22 chữ trang đầu (ảnh `Chu`). Bật ở `Gfx::update`, KHÔNG tắt giữa chừng.
+  Kết quả đo: bể 9 cá 85 -> 1 lệnh vẽ, trận đấu 172 -> 4, chép bộ đệm 345 -> 6. Vẽ thêm ảnh riêng (texture khác) là lại ngắt lệnh, nên gom vào atlas có sẵn.
+- Bảng mở thì không vẽ bể nữa (`render_sau_bang`), chỉ tô nền ở mép. Nhãn trên đầu cá gom vẽ sau cùng.
+- Chữ đổi cỡ liên tục (số sát thương) dùng `title_zoom`: mỗi cỡ chữ mới là một lần chép ảnh giữa khung, gây khựng.
+- Java: xin chế độ màn hình tần số quét cao nhất, `Surface.setFrameRate`, ưu tiên luồng vẽ và `PerformanceHintManager` (lần đầu có cờ thu_nhip.txt, văng thì lần sau bỏ qua).
+- Lưu game ghi tệp ở luồng riêng. Nhật ký thêm: mỗi khung tính / nộp / chờ bao nhiêu ms, số lệnh vẽ, Hz màn hình. Chờ nhiều mà dưới 120 là nghẽn GPU, chờ ít là nghẽn CPU.
+- Tự đánh tiếp (`leo`), tự cho đội hình ăn (`cho_doi_an`), động phủ nâng nhiều cấp (`dl_nhieu`), đột phá cả đàn, niết bàn cả đàn (chừa con đã hóa hình), nút ‹ › ở trang cá, đóng trang cá thì về danh sách.
+- Thử: `NGU_LIVE=10` tự leo tháp (`NGU_AI=1` là vượt ải). Kiểm Java tại chỗ: javac với android-all.jar của Robolectric (Maven). Kiểm Rust cho Android: cargo check --target aarch64-linux-android.

@@ -2,3 +2,4 @@ target/
 save_*.json
 *.tmp
 android_keystore/
+__pycache__/

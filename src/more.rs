@@ -133,7 +133,7 @@ impl State {
                 for i in 0..3 { let mut e = crate::fish::kid(&self.fish[i % self.fish.len()], &self.fish[(i + 1) % self.fish.len()]); e.t = 0.0; self.eggs.push(e); }
                 "Thêm 3 linh noãn, nở được ngay.".into()
             }
-            "cap" => { for f in self.fish.iter_mut() { f.lv += 10; f.cg = f.cg.max(f.lv / 10); } "Mọi đệ tử lên 10 cấp.".into() }
+            "cap" => { for f in self.fish.iter_mut() { f.lv = (f.lv + 10).min(459); f.cg = f.cg.max(f.lv / 10).min(CG_MAX); } "Mọi đệ tử lên 10 cấp (cao nhất là cấp 459).".into() }
             "ngay" => { self.day.d.clear(); self.day.got = 0; self.new_day(); "Đã làm mới điểm danh và nhiệm vụ hôm nay.".into() }
             "tat" => { self.adm = 0; "Đã tắt quyền quản trị.".into() }
             _ => String::new(),

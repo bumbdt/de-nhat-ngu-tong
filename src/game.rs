@@ -181,6 +181,26 @@ impl State {
             format!("{} không chịu nổi thiên kiếp, hao 30% kinh nghiệm, tu tiếp rồi thử lại.", f.n)
         }
     }
+    /// cả đàn độ kiếp một lượt, không diễn cảnh; trả về (số con đột phá, số con thất bại)
+    pub fn dot_pha_het(&mut self) -> (u32, u32) {
+        let mut kq = (0, 0);
+        for i in 0..self.fish.len() { if !self.kp_ok(i) { continue; } let ok = macroquad::rand::gen_range(0.0, 100.0) < self.kp_p(i); if self.break_up(i, ok).is_empty() { continue; } if ok { kq.0 += 1; } else { kq.1 += 1; } }
+        kq
+    }
+    /// cho đội hình ăn mồi đúng giai đoạn (trả tiền như thường) trước khi đánh tiếp; trả về số viên đã ăn
+    pub fn cho_doi_an(&mut self) -> u32 {
+        let mut n = 0;
+        for id in self.team.clone() { let Some(i) = self.find(&id) else { continue };
+            for _ in 0..8 { let f = &self.fish[i]; if crate::more::away(f) || !f.ill.is_empty() || f.hg >= 60.0 { break; }
+                let tt = f.tier().min(6); let k = ["cam", "coc", "lthao", "ntuy", "tlo", "dtin", "hdon"][tt]; let (k, g) = if self.bal(crate::economy::GT[tt]) >= vf(&fo(k)["c"]) { (k, crate::economy::GT[tt]) } else { ("cam", 0) }; let (c, no) = (vf(&fo(k)["c"]), f.food_for(k).0); if self.bal(g) < c { break; }
+                self.add_l(-c, g); let f = &mut self.fish[i]; f.hg = (f.hg + no.max(5.0) as f32).min(100.0); n += 1; } }
+        if n > 0 { self.st_add("fed", n as f64); } n
+    }
+    /// những con niết bàn được (chừa con đã hóa hình hoặc đang đi xa) và tổng ngọc cần
+    pub fn niet_ban_ds(&self) -> (Vec<usize>, f64) {
+        let v: Vec<usize> = (0..self.fish.len()).filter(|&i| { let f = &self.fish[i]; f.cg > 4 && f.rk() < 6 && f.hh.is_empty() && !crate::more::away(f) }).collect();
+        let c = v.iter().map(|&i| 10.0 + 10.0 * self.fish[i].rk() as f64).sum(); (v, c)
+    }
     /// tông cấp: kinh nghiệm từ các việc đã làm
     pub fn sect_need(&self) -> f64 { 40.0 + self.lv as f64 * 35.0 }
     pub fn sect_tick(&mut self) -> Option<String> {
@@ -298,14 +318,10 @@ impl State {
         #[cfg(not(target_os = "android"))]
         { std::path::PathBuf::from("save_denhatngutong2.json") }
     }
+    /// đóng gói ở đây, ghi tệp ở luồng riêng: bộ nhớ máy bận thì khung hình cũng không phải đợi
     pub fn save(&mut self) {
         self.t = now_ms();
-        let p = State::save_path();
-        if let Some(d) = p.parent() { let _ = std::fs::create_dir_all(d); }
-        if let Ok(j) = serde_json::to_string(self) {
-            let tmp = p.with_extension("tmp");
-            if let Err(e) = std::fs::write(&tmp, j).and_then(|_| std::fs::rename(&tmp, &p)) { crate::nhatky::loi1(format!("Không lưu được game: {}", e)); }
-        } else { crate::nhatky::loi1("Không đóng gói được dữ liệu lưu".into()); }
+        match serde_json::to_string(self) { Ok(j) => ghi_tep(Viec::Ghi(State::save_path(), j)), Err(_) => crate::nhatky::loi1("Không đóng gói được dữ liệu lưu".into()) }
     }
     /// sửa dữ liệu sau khi đọc (bản lưu cũ, mã sao lưu)
     pub fn fixup(&mut self) {
@@ -330,6 +346,25 @@ impl State {
         (State::default(), false)
     }
 }
+
+enum Viec { Ghi(std::path::PathBuf, String), Bao(std::sync::mpsc::Sender<()>) }
+static LOI_GHI: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+/// lỗi của luồng ghi tệp, đọc một lần rồi xóa
+pub fn loi_ghi() -> Option<String> { LOI_GHI.lock().ok().and_then(|mut l| l.take()) }
+fn ghi_tep(v: Viec) {
+    use std::sync::{mpsc, Mutex, OnceLock};
+    static TX: OnceLock<Mutex<mpsc::Sender<Viec>>> = OnceLock::new();
+    let tx = TX.get_or_init(|| { let (tx, rx) = mpsc::channel::<Viec>();
+        std::thread::spawn(move || while let Ok(v) = rx.recv() {
+            // nhiều lần lưu dồn lại thì chỉ cần ghi bản mới nhất
+            let mut ghi = None; let mut bao = vec![]; for v in std::iter::once(v).chain(rx.try_iter()) { match v { Viec::Ghi(p, j) => ghi = Some((p, j)), Viec::Bao(t) => bao.push(t) } }
+            if let Some((p, j)) = ghi { let tmp = p.with_extension("tmp"); if let Some(d) = p.parent() { let _ = std::fs::create_dir_all(d); } if let Err(e) = std::fs::write(&tmp, j).and_then(|_| std::fs::rename(&tmp, &p)) { if let Ok(mut l) = LOI_GHI.lock() { *l = Some(e.to_string()); } } }
+            for t in bao { let _ = t.send(()); }
+        }); Mutex::new(tx) });
+    if let Ok(t) = tx.lock() { let _ = t.send(v); }
+}
+/// đợi ghi xong mọi bản lưu đang chờ (lúc thoát)
+pub fn cho_ghi() { let (t, r) = std::sync::mpsc::channel(); ghi_tep(Viec::Bao(t)); let _ = r.recv_timeout(std::time::Duration::from_secs(5)); }
 
 pub fn fmt_num(v: f64) -> String {
     let v = v.round() as i64;

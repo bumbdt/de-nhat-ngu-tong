@@ -1,0 +1,63 @@
+[package]
+edition = "2021"
+rust-version = "1.60"
+name = "egui-miniquad"
+version = "0.16.0"
+authors = [
+    "Logachev Fedor <not.fl3@gmail.com>",
+    "Emil Ernerfeldt <emil.ernerfeldt@gmail.com>",
+]
+build = false
+include = [
+    "../LICENSE-APACHE",
+    "../LICENSE-MIT",
+    "**/*.rs",
+    "Cargo.toml",
+]
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Bindings between egui and miniquad"
+homepage = "https://github.com/not-fl3/egui-miniquad"
+keywords = [
+    "gui",
+    "imgui",
+    "immediate",
+    "portable",
+    "gamedev",
+]
+categories = [
+    "gui",
+    "game-development",
+]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/not-fl3/egui-miniquad"
+
+[lib]
+name = "egui_miniquad"
+path = "src/lib.rs"
+
+[dependencies.bytemuck]
+version = "1.9"
+
+[dependencies.egui]
+version = "0.31.1"
+features = ["bytemuck"]
+
+[dependencies.miniquad]
+version = "0.4.8"
+
+[dependencies.quad-url]
+version = "0.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.getrandom]
+version = "0.2.7"
+features = ["custom"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.quad-rand]
+version = "0.2.3"
+
+[target.'cfg(target_os = "macos")'.dependencies.copypasta]
+version = "0.10.0"

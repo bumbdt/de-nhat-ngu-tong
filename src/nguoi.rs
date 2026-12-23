@@ -1,46 +1,21 @@
 // Nhân dạng (hóa hình): giao nhân nửa người nửa cá. Phần người là tranh vẽ sẵn chia lớp (assets/nguoi.png, nguồn ở tools/nhan_dang),
-// nhuộm màu tóc và vây theo từng con; phần đuôi dùng chính shader thân cá nên giữ nguyên vảy, hoa văn và phẩm.
+// nhuộm màu tóc và vây theo từng con (hàm `giao` trong shader ở fx.rs); phần đuôi dùng chính shader thân cá nên giữ nguyên vảy, hoa văn và phẩm.
 use crate::draw::{alpha, mix, Gfx};
 use crate::fish::{Fish, Look};
-use crate::fx::{grid, pack, vx};
+use crate::fx::{grid, pack, vx, GIAO, THAN};
 use crate::nguoi_bang::BANG;
-use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation, MipmapFilterMode, TextureParams, TextureWrap};
+use macroquad::miniquad::{MipmapFilterMode, TextureParams, TextureWrap};
 use macroquad::prelude::*;
 
-const VS: &str = r#"#version 100
-attribute vec3 position; attribute vec2 texcoord; attribute vec4 color0; attribute vec4 normal;
-varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec2 inf; varying highp vec2 pos;
-uniform mat4 Model; uniform mat4 Projection;
-void main() {
-  gl_Position = Projection * Model * vec4(position, 1.0); uv = texcoord; col = color0 / 255.0; pos = position.xy;
-  float p = normal.x; float r = floor(p / 65536.0); p -= r * 65536.0; float g = floor(p / 256.0); col2 = vec3(r, g, p - g * 256.0) / 255.0; inf = normal.yz;
-}"#;
-const FS: &str = r#"#version 100
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec2 inf; varying highp vec2 pos;
-uniform sampler2D Texture; uniform vec4 _Time;
-vec3 nh(vec3 t, float g) { return g < 0.5 ? t * 2.0 * g : mix(t, vec3(1.0), 2.0 * g - 1.0); }
-void main() {
-  vec4 a = texture2D(Texture, uv); vec3 m = texture2D(Texture, vec2(uv.x, 0.75 + uv.y / 3.0)).rgb; vec3 c = a.rgb / max(a.a, 0.004); float g = dot(c, vec3(0.3333)); float t = _Time.x;
-  vec3 o = c * (1.0 - clamp(m.r + m.g, 0.0, 1.0)) + nh(col.rgb, g) * m.r + nh(col2, g) * m.g; o += o * m.b * (0.35 + 0.35 * sin(t * 2.2));
-  vec2 q = pos * 0.02; float k = 0.0; for (int i = 0; i < 2; i++) { float z = float(i); q += vec2(sin(q.y * 1.3 + t * 0.7 + z), cos(q.x * 1.2 - t * 0.6 + z * 1.7)) * 0.8; k += abs(sin(q.x) * cos(q.y)); } k = max(0.0, 1.0 - k); o += o * (1.0 - o) * k * k * 0.42;
-  o = mix(o, vec3(1.0), inf.y) * inf.x; gl_FragColor = vec4(o * a.a, a.a) * col.a;
-}"#;
-
-pub struct Ve { pub m: Option<Material>, pub t: Texture2D }
-pub fn load() -> Option<Ve> {
+pub struct Ve { pub t: Texture2D }
+pub fn load(fx: &Option<Material>) -> Option<Ve> {
     let t0 = get_time();
     let im = match Image::from_file_with_format(include_bytes!("../assets/nguoi.png"), Some(ImageFormat::Png)) { Ok(i) => i, Err(e) => { crate::nhatky::loi(format!("Không đọc được ảnh nhân dạng: {:?}", e)); return None; } };
     let t = unsafe { let c = get_internal_gl().quad_context;
         let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
         c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); Texture2D::from_miniquad_texture(id) };
-    let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
-    let m = if std::env::var("NGU_NOFX").is_ok() { None } else { match load_material(ShaderSource::Glsl { vertex: VS, fragment: FS }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, ..Default::default() }) { Ok(m) => Some(m), Err(e) => { crate::nhatky::loi(format!("Shader nhân dạng không chạy: {:?}", e)); None } } };
-    crate::nhatky::tin(format!("Nạp tranh nhân dạng {:.0} ms", (get_time() - t0) * 1000.0)); Some(Ve { m, t })
+    if let Some(m) = fx { m.set_texture("Ng", t.weak_clone()); }
+    crate::nhatky::tin(format!("Nạp tranh nhân dạng {:.0} ms", (get_time() - t0) * 1000.0)); Some(Ve { t })
 }
 
 /// dáng của một nhân dạng: vai trò, nam hay nữ, có sừng rồng không
@@ -73,30 +48,26 @@ impl Gfx {
         let lac = (t * 1.1).sin() * 0.018 + 0.05; let (cs, sn) = ((tilt * 0.40 * if face < 0.0 { -1.0 } else { 1.0 } + lac).cos(), (tilt * 0.40 * if face < 0.0 { -1.0 } else { 1.0 } + lac).sin());
         let nhun = (t * 1.5).sin() * 5.0;
         let tp = |p: Vec2| -> Vec2 { let (px, py) = (p.x + 12.0, p.y - TAM + nhun); vec2(x + (px * cs - py * sn) * z * fc, y + (px * sn + py * cs) * z) * s };
-        let (c1, c2) = mau(lk); let br = 0.3 + 0.7 * dim; let nn = vec4(pack(c2), br, sang, 0.0); let ct = if ve.m.is_some() { alpha(c1, 1.0) } else { WHITE };
+        let (c1, c2) = mau(lk); let br = 0.3 + 0.7 * dim; let co = self.fx.is_some(); let nn = if co { vec4(GIAO, pack(c2), br, sang) } else { Vec4::ZERO }; let ct = if co { alpha(c1, 1.0) } else { WHITE };
         let nho = z * s < 0.22; // hình quá nhỏ thì bớt lưới
         let manh = |ten: &str, f: &dyn Fn(Vec2) -> Vec2| {
             let Some((_, r)) = BANG.iter().find(|b| b.0 == ten) else { return }; let r = r.map(|v| v as f32); let (nx, ny) = if nho { (5, 5) } else { (((r[2] / 26.0) as usize).clamp(4, 11), ((r[3] / 26.0) as usize).clamp(4, 13)) };
             let mut vs = Vec::with_capacity((nx + 1) * (ny + 1)); for j in 0..=ny { let v = j as f32 / ny as f32; for i in 0..=nx { let u = i as f32 / nx as f32; let p = f(vec2(r[4] + u * r[2], r[5] + v * r[3])); vs.push(vx(tp(p), (r[0] + u * r[2]) / 2048.0, (r[1] + v * r[3]) / 2048.0, ct, nn)); } }
             let w = nx + 1; let mut ids: Vec<u16> = Vec::with_capacity(nx * ny * 6); for i in 0..ny { for j in 0..nx { let a = (i * w + j) as u16; let b = a + w as u16; ids.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]); } }
-            draw_mesh(&Mesh { vertices: vs, indices: ids, texture: Some(ve.t.weak_clone()) });
+            draw_mesh(&Mesh { vertices: vs, indices: ids, texture: if co { None } else { Some(ve.t.weak_clone()) } });
         };
         // vải và tóc: càng xa gốc càng bay, ngọn trễ nhịp hơn gốc
         let bay = |o: Vec2, l: f32, am: f32, sp: f32, ph: f32| move |p: Vec2| -> Vec2 { let q = (p - o).length() / l; let w = q.powf(1.6) * am; p + vec2((t * sp - q * 3.4 + ph + 1.2).sin() * w * 0.55, (t * sp - q * 3.4 + ph + p.x * 0.006).sin() * w) };
         let dau_o = vec2(4.0, -28.0); let gat = (t * 0.9 + 0.6).sin() * 0.022; let tho = |p: Vec2| vec2(p.x + (p.x - 2.0) * 0.012 * (t * 1.5).sin() * (1.0 - ((p.y - 70.0) / 80.0).powi(2)).max(0.0), p.y);
         let gan_o = vec2(-54.0, 34.0); let xa_o = vec2(44.0, 34.0); let ga = (t * 1.3 + 0.4).sin() * 0.030; let xg = (t * 1.3 + 1.9).sin() * 0.034; let vai = d.hh.as_str(); let g01 = d.nu as usize;
-        let truoc = |v: bool| { if let (Some(m), true) = (&ve.m, v) { gl_use_material(m); } }; let sau = || if ve.m.is_some() { gl_use_default_material(); };
         // ---- lớp sau lưng
-        truoc(true);
         if matches!(vai, "tuong" | "ve") { manh(&format!("choang_{}", vai), &bay(vec2(-10.0, 20.0), 330.0, 26.0, 1.9, 0.5)); }
         manh(if d.nu { "toc_1" } else { "toc_0" }, &|p| bay(vec2(4.0, -110.0), 330.0, 24.0, 2.1, 0.0)(rot(p, dau_o, gat * (1.0 - ((p.y + 60.0) / 200.0).clamp(0.0, 1.0)))));
         if vai == "sat" { manh("khan", &bay(vec2(-6.0, 2.0), 280.0, 24.0, 2.7, 1.0)); }
         manh(&format!("xa_{}", vai), &|p| { let p = rot(p, xa_o, xg); if matches!(vai, "su" | "tran") { let q = ((p.y - 60.0) / 130.0).max(0.0); p + vec2((t * 2.0 - q * 2.0).sin() * 9.0 * q * q, 0.0) } else { p } });
-        sau();
         // ---- đuôi
         self.duoi(k, lk, z, s, t, dim, sang, &tp, if d.nu { 0.92 } else { 1.0 });
         // ---- lớp trước
-        truoc(true);
         manh(&format!("vat_{}", vai), &|p| { let q = ((p.y - 176.0) / 150.0).max(0.0); let w = q.powf(1.3) * 13.0; p + vec2((t * 2.0 - q * 2.6 + p.x * 0.012).sin() * w - q * 3.0, (t * 2.0 - q * 2.2 + p.x * 0.02).cos() * w * 0.35) });
         manh(&format!("than_{}_{}", vai, g01), &tho);
         let dau = |p: Vec2| { let q = ((p.y + 36.0) / 110.0).max(0.0); rot(p, dau_o, gat) + vec2((t * 2.1 - q * 2.4 + p.x * 0.03).sin() * 11.0 * q.powf(1.5), 0.0) };
@@ -104,7 +75,6 @@ impl Gfx {
         manh(&format!("dau_{}_{}", if vai == "sat" { "sat" } else { "su" }, g01), &dau);
         let nh = (t * 0.23 + lk.a.r * 7.0).fract(); if nh < 0.028 || (nh > 0.05 && nh < 0.068 && lk.a.g > 0.4) || dim < 0.6 { manh(if d.nu { "nham_1" } else { "nham_0" }, &dau); }
         manh(&format!("gan_{}", vai), &|p| { let p = rot(p, gan_o, if vai == "ve" { ga * 1.6 } else { ga }); if matches!(vai, "su" | "tran") { let q = ((p.y - 120.0) / 140.0).max(0.0); p + vec2((t * 1.9 - q * 2.2 + 0.7).sin() * 11.0 * q * q, 0.0) } else { p } });
-        sau();
         if !nho && !self.lq && self.fx.is_some() && dim > 0.6 { self.thuat(vai, c2, z, t, &|p| tp(p) / s); }
     }
     /// chút linh quang riêng của từng vai trò
@@ -140,12 +110,12 @@ impl Gfx {
             // vây hông hai bên
             for (sd, c) in [(1.0f32, mix(f0, BLACK, 0.25)), (-1.0, f0)] { to(14, 6, 8.0, c, &|a, q| { let u = 0.10 + 0.13 * a; let g = 0.62 + 0.62 * a + (t * 2.0 + sd - q * 1.5).sin() * 0.13 * q; let l = 104.0 * (0.50 + 0.62 * (a * 2.9).sin() + 0.05 * (a * 26.0).cos()) * q; let n = nb(u) * sd; let d = huong(u); sp(u) + n * lp(&be, u) * mh * 0.86 + (n * (1.0 - g * 0.5) + d * g) * l + d * q * q * 34.0 - n * q * q * 20.0 * a + n * (t * 2.6 - q * 3.0 + a * 4.0).sin() * 6.0 * q * q }); }
             // thân đuôi
-            let n = vec4(32.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
+            let n = vec4(THAN + 32.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
             for i in 0..=m { let q = i as f32 / m as f32; let u = 0.735 * (1.0 - q) + 0.03; let (o, nn, b) = (sp(q), nb(q), lp(&be, q) * mh * if q > 0.90 { (1.0 - 0.92 * ((q - 0.90) / 0.10).powi(2)).sqrt() } else { 1.0 }); // cuối đuôi thon tròn, vây xòe ra từ hai bên
                 for j in 0..w { let v = j as f32 / (w - 1) as f32 * 2.0 - 1.0; vs.push(vx(tp(o - nn * v * b), u, v, mau_than(u, v), n)); } }
             grid(vs, w);
         };
-        if let Some(m) = &self.fx { gl_use_material(m); ve(); gl_use_default_material(); } else {
+        if self.fx.is_some() { ve(); } else {
             let to = |c: Color, a: Vec2, b: Vec2, d: Vec2| draw_triangle(tp(a), tp(b), tp(d), c); let e = sp(1.0); let h = huong(0.97); let n = nb(0.98); to(alpha(f0, 0.8), e, e + h * 60.0 + n * 100.0, e + h * 50.0); to(alpha(f0, 0.8), e, e + h * 60.0 - n * 100.0, e + h * 50.0);
             for i in 0..24 { let (p, q) = (i as f32 / 24.0, (i + 1) as f32 / 24.0); let (a, b) = (nb(p) * lp(&be, p) * mh, nb(q) * lp(&be, q) * mh); for (v0, v1) in [(-1.0f32, 0.0f32), (0.0, 1.0)] { let c = mau_than(0.735 * (1.0 - p), (v0 + v1) / 2.0); to(c, sp(p) - a * v0, sp(p) - a * v1, sp(q) - b * v0); to(c, sp(p) - a * v1, sp(q) - b * v0, sp(q) - b * v1); } }
         }

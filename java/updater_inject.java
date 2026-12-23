@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.Settings;
+import android.view.Display;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
@@ -148,6 +149,55 @@ import java.net.URL;
         }
     }
 
+    // Màn hình: xin chế độ có tần số quét cao nhất ở đúng độ phân giải đang dùng. Không xin thì hệ thống tự hạ xuống 60 hoặc 90 Hz.
+    private volatile float ngMaxHz = 60f;
+    private void ngTanSo() {
+        try {
+            Display d = getWindowManager().getDefaultDisplay();
+            Display.Mode cur = d.getMode();
+            Display.Mode best = cur;
+            for (Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == cur.getPhysicalWidth() && m.getPhysicalHeight() == cur.getPhysicalHeight() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            }
+            ngMaxHz = best.getRefreshRate();
+            LayoutParams p = getWindow().getAttributes();
+            p.preferredDisplayModeId = best.getModeId();
+            getWindow().setAttributes(p);
+        } catch (Throwable e) {}
+    }
+    private void ngNhipHinh(SurfaceHolder h) {
+        try { if (Build.VERSION.SDK_INT >= 30) h.getSurface().setFrameRate(ngMaxHz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT); } catch (Throwable e) {}
+    }
+    public int ngHz() {
+        try { return Math.round(getWindowManager().getDefaultDisplay().getRefreshRate()); } catch (Throwable e) { return 0; }
+    }
+    public int ngHzMax() { return Math.round(ngMaxHz); }
+
+    // gọi từ luồng vẽ. tid: số hiệu luồng, us: thời gian làm việc của khung hình (micro giây). Trả về 1 nếu máy nhận.
+    private NgNhip ngNhip = null;
+    private boolean ngNhipTat = false;
+    public int ngCong(int tid, int us) {
+        if (ngNhipTat) return 0;
+        try {
+            if (ngNhip == null) {
+                try { android.os.Process.setThreadPriority(tid, -8); } catch (Throwable e) {}
+                if (Build.VERSION.SDK_INT < 31) { ngNhipTat = true; return 0; }
+                ngNhip = new NgNhip(this, tid, (long) (0.5e9 / Math.max(60f, ngMaxHz)));
+            }
+            if (!ngNhip.bao(us * 1000L)) { ngNhipTat = true; return 0; }
+            return 1;
+        } catch (Throwable e) { ngNhipTat = true; return 0; }
+    }
+    // để riêng một lớp: máy Android cũ không có PerformanceHintManager thì lớp này không bao giờ được nạp
+    static class NgNhip {
+        private final android.os.PerformanceHintManager.Session s;
+        NgNhip(Context c, int tid, long dich) {
+            android.os.PerformanceHintManager m = (android.os.PerformanceHintManager) c.getSystemService(android.os.PerformanceHintManager.class);
+            s = m == null ? null : m.createHintSession(new int[]{tid}, dich);
+        }
+        boolean bao(long ns) { if (s == null) return false; s.reportActualWorkDuration(Math.max(1L, ns)); return true; }
+    }
+
     public void ngOpenUrl(final String url) {
         runOnUiThread(new Runnable() {
             public void run() {
@@ -159,4 +209,13 @@ import java.net.URL;
             }
         });
     }
+//% END
+
+//% MAIN_ACTIVITY_ON_CREATE
+        ngTanSo();
+        view.getHolder().addCallback(new SurfaceHolder.Callback() {
+            public void surfaceCreated(SurfaceHolder h) {}
+            public void surfaceDestroyed(SurfaceHolder h) {}
+            public void surfaceChanged(SurfaceHolder h, int f, int w, int c) { ngNhipHinh(h); }
+        });
 //% END

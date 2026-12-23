@@ -67,6 +67,11 @@ pub fn wide(ui: &mut eg::Ui, t: &str, on: bool, hi: bool) -> bool {
 pub fn btn(ui: &mut eg::Ui, t: &str, on: bool, w: f32) -> bool {
     let resp = ui.add_enabled(on, eg::Button::new(RichText::new(t).size(13.5)).min_size(eg::vec2(w, 34.0))); reg(&resp, t, on); let r = resp.clicked(); if r { sfx("tap"); } r
 }
+/// hàng nút chọn một trong nhiều; trả về ô vừa bấm
+pub fn chon(ui: &mut eg::Ui, ten: &[&str], cur: usize) -> Option<usize> {
+    let mut kq = None; let n = ten.len() as f32; let w = (ui.available_width() - 6.0 * (n - 1.0)) / n;
+    ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 6.0; for (i, t) in ten.iter().enumerate() { let r = ui.add(eg::Button::new(RichText::new(*t).size(13.0)).selected(i == cur).corner_radius(9).min_size(eg::vec2(w, 32.0))); reg(&r, t, true); if r.clicked() { sfx("tap"); kq = Some(i); } } }); kq
+}
 pub fn card<R>(ui: &mut eg::Ui, f: impl FnOnce(&mut eg::Ui) -> R) -> R {
     eg::Frame::NONE.fill(C_CARD).corner_radius(10).inner_margin(eg::Margin::symmetric(10, 8)).show(ui, |ui| { ui.set_width(ui.available_width()); f(ui) }).inner
 }
@@ -160,7 +165,8 @@ impl App {
                 ui.set_width(rect.width() - 24.0); ui.set_min_height(rect.height() - 24.0); ui.set_max_height(rect.height() - 24.0);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(&title).color(C_GOLD).heading());
-                    ui.with_layout(eg::Layout::right_to_left(eg::Align::Center), |ui| { if btn(ui, "Đóng", true, 70.0) { close = true; } });
+                    ui.with_layout(eg::Layout::right_to_left(eg::Align::Center), |ui| { if btn(ui, "Đóng", true, 70.0) { close = true; }
+                        if let Panel::Info(id) = &self.panel { let n = self.st.fish.len(); if let (Some(i), true) = (self.st.find(id), n > 1) { ui.spacing_mut().item_spacing.x = 5.0; let mut toi = None; if btn(ui, "›", true, 36.0) { toi = Some((i + 1) % n); } if btn(ui, "‹", true, 36.0) { toi = Some((i + n - 1) % n); } if let Some(j) = toi { self.panel = Panel::Info(self.st.fish[j].id.clone()); } } } });
                 });
                 // các thẻ
                 let tabs: Option<(Vec<&str>, u8)> = match &self.panel {
@@ -177,7 +183,7 @@ impl App {
                     ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 4.0;
                         for (i, l) in names.iter().enumerate() {
                             let on = !matches!(self.panel, Panel::Food | Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade) || i <= self.st.max_tier();
-                            let resp = ui.add_enabled(on, eg::Button::new(RichText::new(*l).size(13.0)).selected(i as u8 == cur).min_size(eg::vec2(tw, 32.0))); reg(&resp, l, on);
+                            let resp = ui.add_enabled(on, eg::Button::new(RichText::new(*l).size(13.0)).selected(i as u8 == cur).corner_radius(9).min_size(eg::vec2(tw, 32.0))); reg(&resp, l, on);
                             if resp.clicked() {
                                 sfx("tap");
                                 match &self.panel { Panel::Market(_) => self.panel = Panel::Market(i as u8), Panel::Tui(_) => self.panel = Panel::Tui(i as u8), Panel::Food => self.ft = i, Panel::Shop(_) => self.panel = Panel::Shop(i as u8), Panel::Info(_) => self.itab = i as u8, Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => self.stg = i, _ => {} }
@@ -333,9 +339,11 @@ impl App {
     }
     fn e_dp(&mut self, ui: &mut eg::Ui) {
         self.e_wallet(ui); note(ui, "Xây càng cao càng tốn, nhưng cộng thêm vĩnh viễn cho cả đàn.");
+        if let Some(k) = chon(ui, &["Nâng 1 cấp", "10 cấp", "Tối đa"], self.dpx) { self.dpx = k; }
         for i in 0..DL.len() {
-            let (c, n) = (self.st.dl_x(i), self.st.dl_n(i));
-            if row(ui, &format!("{}, cấp {}", DL[i].n, self.st.dl(DL[i].k)), DL[i].d, &if n > 0.0 { format!("{} + {} ngọc", fmt_num(c), n) } else { fmt_num(c) }, self.st.xu >= c && self.st.ngoc >= n) { if self.st.dl_up(i) { self.say(format!("{} lên cấp {}!", DL[i].n, self.st.dl(DL[i].k))); self.st.save(); } }
+            let (k, mut c, mut g) = self.st.dl_nhieu(i, [1, 10, 999][self.dpx]); if k == 0 { c = self.st.dl_x(i); g = self.st.dl_n(i); }
+            let mut lab = fmt_num(c); if g > 0.0 { lab += &format!(" + {} ngọc", g); } if self.dpx > 0 && k > 0 { lab = format!("+{} cấp\n{}", k, lab); }
+            if row(ui, &format!("{}, cấp {}", DL[i].n, self.st.dl(DL[i].k)), DL[i].d, &lab, k > 0) { let mut m = 0; while m < k && self.st.dl_up(i) { m += 1; } if m > 0 { self.say(format!("{} lên cấp {}!", DL[i].n, self.st.dl(DL[i].k))); self.st.save(); } }
         }
         h2(ui, "Túi Càn Khôn");
         if row(ui, "Mỏ tích được 24 giờ thay vì 8 giờ", "", if self.st.tui > 0 { "Đã có" } else { "20.000" }, self.st.tui == 0 && self.st.xu >= 2e4) { let _ = self.st.mo_take(); self.st.xu -= 2e4; self.st.tui = 1; self.say("Đã có Túi Càn Khôn."); self.st.save(); }
@@ -775,6 +783,16 @@ impl App {
         }
     }
     fn e_list(&mut self, ui: &mut eg::Ui) {
+        let dp = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count(); let (nb, ng) = self.st.niet_ban_ds();
+        if dp > 0 && wide(ui, &format!("Đột phá cả đàn ({} con)", dp), true, true) {
+            let (a, b) = self.st.dot_pha_het(); self.say(if b == 0 { format!("{} đệ tử vượt thiên kiếp!", a) } else { format!("{} đệ tử vượt thiên kiếp, {} con thất bại, hao 30% kinh nghiệm.", a, b) }); self.st.save();
+        }
+        if nb.len() > 1 {
+            let chac = self.sell_confirm.as_ref().map_or(false, |s| s.0 == "nietban"); let du = self.st.ngoc >= ng;
+            if wide(ui, &if chac { format!("Bấm lần nữa: {} con về cấp 1, tốn {} ngọc", nb.len(), fmt_num(ng)) } else { format!("Niết bàn cả đàn ({} con, {} ngọc)", nb.len(), fmt_num(ng)) }, du, chac) {
+                if chac { self.sell_confirm = None; let mut n = 0; for i in nb { if !self.st.rebirth(i).is_empty() { n += 1; } } self.say(format!("{} đệ tử niết bàn, mỗi con lên một phẩm và mọi chỉ số +10.", n)); self.st.save(); } else { self.sell_confirm = Some(("nietban".into(), 4.0)); }
+            }
+        }
         let mut open = None;
         for i in 0..self.st.fish.len() {
             let f = self.st.fish[i].clone(); let (md, _, bad) = f.mood();
@@ -790,7 +808,7 @@ impl App {
             reg(&r, &f.n, true);
             if r.clicked() { sfx("tap"); open = Some(f.id.clone()); }
         }
-        if let Some(id) = open { self.itab = 0; self.open(Panel::Info(id)); }
+        if let Some(id) = open { self.itab = 0; self.go(Panel::Info(id)); }
     }
     fn e_breed(&mut self, ui: &mut eg::Ui) {
         if !self.bmsg.is_empty() { ui.label(RichText::new(&self.bmsg).color(C_GOLD).size(14.5)); }
