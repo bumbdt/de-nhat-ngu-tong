@@ -134,7 +134,7 @@ impl App {
         } else { let e = eo(k.t / 0.45); let f = (1.0 - ((q3 - 0.82) / 0.18).max(0.0)).min(1.0); let z = 46.0 * (2.2 - 1.2 * e); let ty = tank.y + tank.h * 0.24;
             let c = if k.ok { mix(gc, hex("#ffe08a"), 0.55) } else { hex("#ff7a6a") }; if k.ok { g.fx_star(cx, ty - 12.0, 190.0 * e * (0.7 + 0.3 * (t * 2.0).sin()), alpha(c, 0.35 * f)); }
             self.otxt(&k.big, cx, ty, z, tank.w - 36.0, alpha(c, e * f)); self.otxt(&k.sub, cx, ty + 28.0, 15.0, tank.w - 40.0, alpha(hex("#fff6dc"), ((k.t - 0.35) * 3.0).clamp(0.0, 1.0) * f)); }
-        let b = self.kp_skip_r(); g.rrect(b.x, b.y, b.w, b.h, 9.0, Color::new(0.02, 0.05, 0.08, 0.62)); g.text_c("Bỏ qua", b.x + b.w / 2.0, b.y + 23.0, 13.0, alpha(INK, 0.9));
+        let b = self.kp_skip_r(); g.nut_ve(b.x, b.y, b.w, b.h, "Bỏ qua", da::K::Toi, false);
         unsafe { get_internal_gl().quad_gl.scissor(None); }
     }
     /// chữ thư pháp có viền, tự thu cho vừa bề ngang

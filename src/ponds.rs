@@ -1,5 +1,4 @@
 // Các hồ (Nội môn, Ngoại môn, Ấu đồ trì, Ôn dưỡng trì), hóa hình, tên cá, tân thủ
-use crate::data::*;
 use crate::fish::*;
 use crate::game::*;
 
@@ -17,7 +16,7 @@ pub const HH_COST: (f64, f64) = (5000.0, 20.0);
 /// các bước tân thủ: tiêu đề, nội dung
 pub const TUT: [(&str, &str); 7] = [
     ("Chào mừng Tông chủ!", "Linh trì này là tông môn của bạn, mỗi con cá là một đệ tử. Đệ tử ăn, lớn, tu luyện, độ kiếp, cuối cùng phi thăng thành tiên. Mình chỉ bạn vài bước đầu nhé."),
-    ("Cho cá ăn", "Chọn loại mồi ở thanh dưới, rồi chạm vào mặt nước để rải mồi. Cá ăn sẽ lớn và lên cấp."),
+    ("Cho cá ăn", "Bấm nút Cho ăn để cả hồ ăn no một lượt, hoặc chạm vào mặt nước để thả từng viên. Ô bên trái để đổi loại mồi. Cá ăn sẽ lớn và lên cấp."),
     ("Mục tiêu", "Dòng nhiệm vụ trên cùng luôn cho biết việc nên làm tiếp và phần thưởng."),
     ("Đệ tử", "Xem chỉ số, cảnh giới, pháp bảo, huyết mạch của từng con. Chạm thẳng vào một con cá trong bể cũng được."),
     ("Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn nở ra có thể gặp dị biến cực hiếm."),

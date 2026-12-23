@@ -1,7 +1,7 @@
 # Bộ cọ vẽ: mọi bộ phận vẽ bằng đường cong, tô khối, nét mực thon đầu, tóc theo từng sợi.
 import skia, numpy as np, cv2, math
 K = 3  # vẽ ở 3x rồi thu về
-def hexc(h, a=1.0): h = h.lstrip('#'); return (int(h[0:2],16)/255, int(h[2:4],16)/255, int(h[4:6],16)/255, a)
+def hexc(h, a=1.0): h = h.lstrip('#'); h = ''.join(c*2 for c in h) if len(h) == 3 else h; return (int(h[0:2],16)/255, int(h[2:4],16)/255, int(h[4:6],16)/255, a)
 def col(c, a=None):
     if isinstance(c, str): c = hexc(c)
     if isinstance(c, (int, float)): c = (c, c, c, 1.0)

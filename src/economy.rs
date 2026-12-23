@@ -6,7 +6,6 @@ use crate::game::*;
 use serde::{Deserialize, Serialize};
 
 pub const CU: [&str; 4] = ["hạ thạch", "trung thạch", "thượng thạch", "tiên thạch"];
-pub const CUF: [&str; 4] = ["Hạ phẩm linh thạch", "Trung phẩm linh thạch", "Thượng phẩm linh thạch", "Cực phẩm tiên thạch"];
 pub const GT: [usize; 7] = [0, 0, 0, 0, 1, 2, 3];
 pub const U: [f64; 7] = [20.0, 80.0, 300.0, 1000.0, 8.0, 8.0, 8.0];
 pub const RT: [f64; 7] = [10.0, 30.0, 100.0, 300.0, 2.0, 2.0, 2.0];
@@ -112,8 +111,6 @@ impl State {
         format!("{} dùng đan, {}.", f.n, m)
     }
 
-    // ---------- vượt ải ----------
-    pub fn ai_n(&self) -> u32 { self.ai }
     pub fn gate(&self, c: u32) -> bool { (c == 18 || c == 33 || c == 42) && self.ai < c * 5 }
     pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; !crate::more::away(f) && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
     /// thưởng ải c cửa s; sweep: quét lại

@@ -30,7 +30,7 @@ impl Gfx {
         self.lw = w / self.s;
         self.lh = h / self.s;
         self.chu.dau_khung();
-        if let Some(m) = &self.fx { gl_use_material(m); } // một shader cho cả khung hình (xem fx.rs)
+        if let Some(m) = &self.fx { m.set_uniform("Sc", self.s); gl_use_material(m); } // một shader cho cả khung hình (xem fx.rs)
     }
     /// nạp sẵn chữ ở các cỡ hay dùng theo đúng cỡ màn hình
     pub fn nap_chu(&self) -> (usize, usize) {
@@ -54,6 +54,8 @@ impl Gfx {
         for i in 1..n { ids.extend_from_slice(&[0, i, if i + 1 < n { i + 1 } else { 1 }]); }
         draw_mesh(&Mesh { vertices: vs, indices: ids, texture: None });
     }
+    /// thẻ nền của một mục
+    pub fn the(&self, x: f32, y: f32, w: f32, h: f32) { self.hop(x, y, w, h, crate::da::THE, crate::da::rgb(0x21424a), crate::da::rgb(0x152b30)); }
     pub fn rline(&self, x: f32, y: f32, w: f32, h: f32, t: f32, c: Color) {
         draw_rectangle_lines(x * self.s, y * self.s, w * self.s, h * self.s, t * self.s, c);
     }
@@ -94,16 +96,6 @@ impl Gfx {
         l.len() as f32 * size * 1.35
     }
 
-    /// Viên linh thạch (hạ phẩm)
-    pub fn gem(&self, x: f32, y: f32, r: f32, a: f32) {
-        let c1 = Color::new(0.62, 0.93, 0.80, a);
-        let c2 = Color::new(0.30, 0.70, 0.58, a);
-        let c3 = Color::new(0.92, 1.0, 0.96, a);
-        self.tri(vec2(x, y - r), vec2(x + r * 0.75, y - r * 0.2), vec2(x, y + r), c1);
-        self.tri(vec2(x, y - r), vec2(x - r * 0.75, y - r * 0.2), vec2(x, y + r), c2);
-        self.tri(vec2(x - r * 0.75, y - r * 0.2), vec2(x - r * 0.25, y - r * 0.2), vec2(x, y + r), alpha(c1, 0.6));
-        self.tri(vec2(x, y - r), vec2(x - r * 0.35, y - r * 0.2), vec2(x + r * 0.2, y - r * 0.2), c3);
-    }
 
     // ---------------- cá ----------------
     /// Vẽ cá loài k với ngoại hình lk. (x,y) logic, size: nửa thân, face: 1 phải / -1 trái, t: pha bơi, tilt: góc nghiêng

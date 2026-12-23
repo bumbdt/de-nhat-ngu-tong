@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-pub fn now() -> f64 { now_ms() / 1000.0 }
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
@@ -95,7 +94,6 @@ pub fn goal_val(s: &State, i: usize) -> Option<f64> {
 impl State {
     pub fn st_add(&mut self, k: &str, v: f64) { *self.st.entry(k.into()).or_insert(0.0) += v; }
     pub fn max_cg(&self) -> u32 { self.fish.iter().map(|f| f.cg).max().unwrap_or(0) }
-    pub fn max_lv(&self) -> u32 { self.fish.iter().map(|f| f.lv).max().unwrap_or(1) }
     pub fn max_tier(&self) -> usize { self.fish.iter().map(|f| f.tier()).max().unwrap_or(0) }
     pub fn expand_cost(&self) -> f64 { 300.0 * 2f64.powi(self.cap as i32 - 6) }
     /// còn chỗ đặt linh noãn (Ôn dưỡng trì nếu có, không thì Nội môn)
@@ -187,15 +185,23 @@ impl State {
         for i in 0..self.fish.len() { if !self.kp_ok(i) { continue; } let ok = macroquad::rand::gen_range(0.0, 100.0) < self.kp_p(i); if self.break_up(i, ok).is_empty() { continue; } if ok { kq.0 += 1; } else { kq.1 += 1; } }
         kq
     }
-    /// cho đội hình ăn mồi đúng giai đoạn (trả tiền như thường) trước khi đánh tiếp; trả về số viên đã ăn
-    pub fn cho_doi_an(&mut self) -> u32 {
-        let mut n = 0;
-        for id in self.team.clone() { let Some(i) = self.find(&id) else { continue };
-            for _ in 0..8 { let f = &self.fish[i]; if crate::more::away(f) || !f.ill.is_empty() || f.hg >= 60.0 { break; }
-                let tt = f.tier().min(6); let k = ["cam", "coc", "lthao", "ntuy", "tlo", "dtin", "hdon"][tt]; let (k, g) = if self.bal(crate::economy::GT[tt]) >= vf(&fo(k)["c"]) { (k, crate::economy::GT[tt]) } else { ("cam", 0) }; let (c, no) = (vf(&fo(k)["c"]), f.food_for(k).0); if self.bal(g) < c { break; }
-                self.add_l(-c, g); let f = &mut self.fish[i]; f.hg = (f.hg + no.max(5.0) as f32).min(100.0); n += 1; } }
-        if n > 0 { self.st_add("fed", n as f64); } n
+    /// cho các con này ăn mồi đúng giai đoạn tới khi độ no đạt `toi`, trả tiền từng viên; trả về (số con ăn, số viên, có thiếu tiền không)
+    pub fn cho_an_ds(&mut self, ds: &[usize], toi: f32) -> (u32, u32, bool) {
+        let (mut con, mut vien, mut thieu) = (0, 0, false);
+        for &i in ds {
+            let mut n = 0;
+            for _ in 0..10 {
+                let f = &self.fish[i]; if crate::more::away(f) || f.ill == "bung" || f.hg >= toi { break; }
+                let tt = f.tier().min(6); let g0 = crate::economy::GT[tt]; let k = ["cam", "coc", "lthao", "ntuy", "tlo", "dtin", "hdon"][tt]; let (k, g) = if self.bal(g0) >= vf(&fo(k)["c"]) { (k, g0) } else { ("cam", 0) }; let c = vf(&fo(k)["c"]); if self.bal(g) < c { thieu = true; break; }
+                let (no, gr, vui) = f.food_for(k); self.add_l(-c, g); let f = &mut self.fish[i]; f.hg = (f.hg + no.max(5.0) as f32).min(100.0); n += 1;
+                if f.ill.is_empty() { let xp = gr * 4.0 * f.lv as f64 * if f.pn == "tham" { 1.25 } else { 1.0 }; State::add_exp(f, xp); f.ex = 1.5; } f.joy = (f.joy + vui as f32).min(100.0);
+            }
+            if n > 0 { con += 1; vien += n; }
+        }
+        if vien > 0 { self.st_add("fed", vien as f64); } (con, vien, thieu)
     }
+    /// cho đội hình ăn trước khi đánh tiếp; trả về số viên đã ăn
+    pub fn cho_doi_an(&mut self) -> u32 { let ds: Vec<usize> = self.team.iter().filter_map(|id| self.find(id)).filter(|&i| self.fish[i].ill.is_empty()).collect(); self.cho_an_ds(&ds, 60.0).1 }
     /// những con niết bàn được (chừa con đã hóa hình hoặc đang đi xa) và tổng ngọc cần
     pub fn niet_ban_ds(&self) -> (Vec<usize>, f64) {
         let v: Vec<usize> = (0..self.fish.len()).filter(|&i| { let f = &self.fish[i]; f.cg > 4 && f.rk() < 6 && f.hh.is_empty() && !crate::more::away(f) }).collect();

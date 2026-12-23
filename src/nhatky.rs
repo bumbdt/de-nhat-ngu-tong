@@ -62,6 +62,8 @@ pub fn may() -> String { format!("{} {}, Android {}, chip {}, đồ họa {} ({}
 
 /// gọi cuối mỗi khung hình: tính (giây) là phần game tự tính, nộp là đưa lệnh vẽ cho card đồ họa, chờ là đợi card đồ họa và màn hình.
 /// Chờ nhiều mà vẫn dưới 120 là nghẽn ở card đồ họa; chờ ít là nghẽn ở CPU.
+/// cứ bao lâu ghi một dòng tốc độ; NGU_NHIP rút ngắn khi đo thử
+fn nhip() -> f32 { static N: std::sync::OnceLock<f32> = std::sync::OnceLock::new(); *N.get_or_init(|| std::env::var("NGU_NHIP").ok().and_then(|v| v.parse().ok()).unwrap_or(30.0)) }
 pub fn pha(tinh: f64, nop: f64) { L.with(|l| { let mut l = l.borrow_mut(); l.pha[0] += tinh; l.pha[1] += nop; l.pha[2] += 1.0; l.ve += macroquad::window::take_draw_count(); }) }
 impl App {
     /// gọi mỗi khung hình: đo tốc độ, theo dõi đổi màn, soát dữ liệu
@@ -73,7 +75,7 @@ impl App {
         else if raw > 0.12 && self.t > 3.0 { canh(format!("Khựng {:.0} ms ở {}", raw * 1000.0, where_())); }
         let line = L.with(|l| { let mut l = l.borrow_mut(); l.fl += raw; if l.fl > 2.0 { l.flush(); }
             if raw > 2.0 { return None; } l.n += 1; l.sum += raw; l.sec += raw; l.min += raw; l.worst = l.worst.max(raw); if raw > 1.0 / 45.0 { l.slow += 1; } if l.hist.len() < 9000 { l.hist.push(raw); }
-            if l.sec >= 1.0 { l.fps = l.n as f32 / l.sum.max(1e-4); l.sec = 0.0; if l.min < 30.0 { return None; } l.hist.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal)); let k = (l.hist.len() / 100).max(1); let av = l.hist[..k].iter().sum::<f32>() / k as f32; l.low = 1.0 / av.max(1e-4);
+            if l.sec >= 1.0 { l.fps = l.n as f32 / l.sum.max(1e-4); l.sec = 0.0; if l.min < nhip() { return None; } l.hist.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal)); let k = (l.hist.len() / 100).max(1); let av = l.hist[..k].iter().sum::<f32>() / k as f32; l.low = 1.0 / av.max(1e-4);
                 let k = l.pha[2].max(1.0); let (tinh, nop) = (l.pha[0] / k * 1000.0, l.pha[1] / k * 1000.0); let ve = l.ve as f64 / k; let cho = (l.sum as f64 * 1000.0 - (l.pha[0] + l.pha[1]) * 1000.0).max(0.0) / k; l.pha = [0.0; 3]; l.ve = 0;
                 let s = format!("Tốc độ {:.0} hình/giây, 1% chậm nhất {:.0}, khựng lâu nhất {:.0} ms, {} khung dưới 45, mỗi khung tính {:.1} nộp {:.1} chờ {:.1} ms, {:.0} lệnh vẽ, màn hình {} Hz, ở {}", l.fps, l.low, l.worst * 1000.0, l.slow, tinh, nop, cho, ve, crate::platform::hz(), where_()); l.n = 0; l.sum = 0.0; l.min = 0.0; l.worst = 0.0; l.slow = 0; l.hist.clear(); return Some(s); } None });
         if let Some(s) = line { ghi(Lv::Nhanh, s); }

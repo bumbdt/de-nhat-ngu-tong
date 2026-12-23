@@ -63,6 +63,7 @@ mod imp {
 mod imp {
     // NGU_FAKE_UPDATE=1 để giả lập có bản mới khi chạy thử trên máy tính
     fn fake() -> bool { std::env::var("NGU_FAKE_UPDATE").is_ok() }
+    #[allow(dead_code)] // chỉ bản Android dùng
     pub fn files_dir() -> Option<String> { None }
     pub fn version_code() -> i32 { 1 }
     pub fn check_update(_url: &str) {}

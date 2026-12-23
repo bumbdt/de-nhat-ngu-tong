@@ -147,7 +147,6 @@ pub fn cap1(s: &str) -> String { let mut c = s.chars(); match c.next() { Some(f)
 
 // ---- dị biến ----
 pub fn mu_def(k: &str) -> Option<&'static Value> { let v = &t("MU")[k]; if v.is_null() { None } else { Some(v) } }
-pub fn mu_tier(k: &str) -> usize { mu_def(k).map_or(0, |m| vi(&m[1]) as usize) }
 fn ptxt(v: f64) -> String { if v < 1.0 { format!("-{}%", ((1.0 - v) * 100.0).round()) } else if v >= 1.995 { format!("x{}", (v * 10.0).round() / 10.0).replace('.', ",") } else { format!("+{}%", ((v - 1.0) * 100.0).round()) } }
 pub fn eff_txt(e: &[(String, f64)]) -> String {
     let enx = t("ENX");
@@ -419,7 +418,6 @@ pub fn odds(a: &Fish, b: &Fish) -> [f64; 7] {
 }
 pub fn price(a: &Fish, b: &Fish) -> f64 { 100.0 * (1.0 + (a.rk() + b.rk()) as f64).powi(2) }
 pub fn rest_ms(f: &Fish, ok: bool) -> f64 { 45000.0 * (1.0 + 0.4 * f.rk() as f64) * if f.pn == "tinh" { 0.6 } else { 1.0 } / (1.0 + f.sv(4) / 150.0) * if ok { 1.0 } else { 0.5 } }
-pub const HATCH_MS: f64 = 60000.0;
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
@@ -531,8 +529,6 @@ pub fn hatch_fish(e: &Egg) -> Fish {
     f
 }
 
-/// tỉ lệ dị biến khi nở (%), tổng các bậc
-pub fn mu_pt(mup: f64) -> f64 { t("MUP").as_array().map_or(0.0, |a| a.iter().map(vf).sum::<f64>()) * (1.0 + 0.03 * mup.min(100.0)) }
 
 /// tung dị biến cho cá vừa nở; trả về bậc (-1 nếu không)
 pub fn mu_roll(f: &mut Fish, e: &Egg, parents_mu: usize, mup: &mut f64) -> i32 {

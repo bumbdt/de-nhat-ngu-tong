@@ -41,7 +41,7 @@ fn trang() -> TextureId { unsafe { get_internal_gl().quad_context }.new_texture_
 impl Chu {
     pub fn new() -> Chu {
         let f = |b: &[u8]| Font::from_bytes(b, FontSettings::default()).expect("phông chữ hỏng");
-        Chu { f: [f(include_bytes!("../assets/DejaVuSans.ttf")), f(include_bytes!("../assets/DejaVuSerif-Bold.ttf"))], k: Default::default(), sh: false }
+        Chu { f: [f(include_bytes!("../assets/chu_thuong.ttf")), f(include_bytes!("../assets/chu_tieu_de.ttf"))], k: Default::default(), sh: false }
     }
     /// tạo sẵn trang đầu rồi gắn vào shader
     pub fn gan(&mut self, fx: &Option<Material>) { let id = trang(); self.k.borrow_mut().tr.push((id, Xep::default())); if let Some(m) = fx { m.set_texture("Chu", Texture2D::from_miniquad_texture(id)); self.sh = true; } }

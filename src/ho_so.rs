@@ -1,0 +1,197 @@
+// Hồ sơ một con cá: đầu trang là sân khấu có cá bơi, bên dưới chia sáu thẻ: chăm sóc, chỉ số, tu luyện, trang bị, huyết mạch, tuyệt kỹ.
+use super::*;
+use crate::da::{self, rgb, K};
+use crate::ui_eg::*;
+use egui_macroquad::egui as eg;
+use eg::{Color32, RichText};
+use serde_json::Value;
+
+pub const THE_HS: [(&str, &str); 6] = [("Chăm sóc", "nd_than"), ("Chỉ số", "sn0"), ("Tu luyện", "sn3"), ("Trang bị", "eq13"), ("Huyết mạch", "rs_dt"), ("Tuyệt kỹ", "f_chop")];
+fn hieu(o: &Value) -> String { eff_txt(&o.as_object().map(|o| o.iter().map(|(k, v)| (k.clone(), vf(v))).collect::<Vec<_>>()).unwrap_or_default()) }
+/// thẻ chữ thường: tiêu đề vàng, nội dung dưới
+fn the_chu(ui: &mut eg::Ui, bieu: &str, tt: &str, c: Color32, nd: &str) { dong_the(ui, bieu, WHITE, "", false, |ui| { ui.label(RichText::new(tt).size(14.5).color(c)); if !nd.is_empty() { ui.label(RichText::new(nd).size(12.8)); } }); }
+/// dòng có công tắc bật tắt ở bên phải; trả về true khi chạm
+pub fn cong_tac(ui: &mut eg::Ui, bieu: &str, ten: &str, sub: &str, bat: bool) -> bool {
+    let l = da::the_hinh(ui, 40.0, 40.0, da::THE, None, &[], true, |ui| { ui.set_max_width(ui.available_width() - 60.0); ui.label(RichText::new(ten).size(14.5)); if !sub.is_empty() { note(ui, sub); } });
+    let cat = ui.clip_rect(); da::hinh(cat, bieu, l.anh.center().x, l.anh.center().y, 42.0, if bat { 1.0 } else { 0.7 }, if bat { 0.0 } else { 0.7 }); let r = l.cham.rect; let o = eg::Rect::from_center_size(eg::pos2(r.max.x - 37.0, r.center().y), eg::vec2(50.0, 26.0));
+    da::khoi(cat, o, da::VIEN, if bat { rgb(0x4fae76) } else { rgb(0x2a383b) }, if bat { rgb(0x2a6e48) } else { rgb(0x1a2427) }); let k = eg::Rect::from_center_size(eg::pos2(if bat { o.max.x - 13.0 } else { o.min.x + 13.0 }, o.center().y), eg::vec2(21.0, 21.0)); da::khoi(cat, k, da::VIEN, rgb(0xf4f8f2), rgb(0xb8c8c4));
+    reg(&l.cham, ten, true); let c = l.cham.clicked(); if c { sfx("tap"); } c
+}
+
+impl App {
+    pub fn e_info(&mut self, ui: &mut eg::Ui, id: &str) {
+        let Some(i) = self.st.find(id) else { self.panel = Panel::None; return };
+        self.hs_dau(ui, i);
+        match self.itab { 1 => self.hs_chi_so(ui, i), 2 => self.hs_tu(ui, i), 3 => self.hs_do(ui, i), 4 => self.hs_mach(ui, i), 5 => self.hs_ky(ui, i), _ => self.hs_cham(ui, i) }
+    }
+    /// sân khấu: cá (hoặc nhân dạng) giữa vầng sáng màu phẩm, cảnh giới và kinh nghiệm
+    fn hs_dau(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); let ng = !f.hh.is_empty() && f.ng == 0; let w = ui.available_width(); let h = if ng { 214.0 } else { 168.0 }; let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); let cat = ui.clip_rect(); let c = rk_color(f.rk());
+        da::khoi(cat, r, da::THE, mix(rgb(0x23505a), c, 0.24), rgb(0x0c1a1f));
+        let kep = cat.intersect(r.shrink(2.0)); if kep.is_positive() {
+            let f = f.clone(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| {
+                let (cx, cy) = (r.center().x, r.center().y + if ng { 22.0 } else { -2.0 }); let lk = look(&f); let dim = if f.ill.is_empty() { 1.0 } else { 0.75 }; let n = f.rk(); let le = hex(vs(&t_("LE")[&f.le][1]));
+                g.fx_circle(cx, r.max.y - 27.0, r.width() * 0.29, 0.24, alpha(mix(c, WHITE, 0.15), 0.55)); g.fx_aura(cx, cy, 104.0, alpha(mix(c, le, 0.35), 0.42), mix(c, WHITE, 0.6), n.clamp(1, 6), 3.0);
+                for j in 0..(8 + n * 2) { let z = j as f32; let q = (t * 0.16 * (0.7 + (z * 0.37).fract()) + z * 0.618).fract(); g.fx_star(r.min.x + r.width() * (z * 0.379 + 0.05).fract(), r.max.y - q * r.height(), 5.0 + 8.0 * (z * 0.43).fract(), alpha(mix(c, WHITE, 0.3), (q * 3.14).sin() * 0.8)); }
+                if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), cx, cy, 54.0, 1.0, t, 0.0, dim, 0.0); } else { let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.55).min(46.0) * [0.8, 0.9, 1.0][f.stage()]; g.fish(&f.k, &lk, cx + sz * 0.42, cy + (t * 1.3).sin() * 3.0, sz, 1.0, t * 0.9, (t * 0.7).sin() * 0.06, dim); }
+            })));
+        }
+        let (x, mut y) = (r.min.x + 9.0, r.min.y + 17.0); let _ = da::vien_tai(ui, x, y, rk_name(f.rk()), c); y += 22.0;
+        if let Some(b) = f.bd_v() { da::vien_tai(ui, x, y, vs(&b["n"]), if f.bd_bad() { rgb(0xb04a40) } else { rgb(0x3f86b8) }); y += 22.0; } if let Some(m) = f.mu.as_ref().and_then(|u| mu_def(&u.k)) { da::vien_tai(ui, x, y, vs(&m[0]), hex(vs(&m[2]))); }
+        for (j, l) in [&f.le, &f.le2].iter().enumerate() { if !l.is_empty() { da::hinh(cat, &format!("le_{}", l), r.max.x - 22.0 - j as f32 * 30.0, r.min.y + 21.0, 32.0, 1.0, 0.0); } }
+        da::hinh(cat, "sn0", r.min.x + 20.0, r.max.y - 18.0, 28.0, 1.0, 0.0); da::vua(ui, r.min.x + 36.0, r.max.y - 18.0, &fmt_num(f.cp()), 18.0, C_GOLD, 120.0, 0.0); da::vua(ui, r.max.x - 11.0, r.max.y - 17.0, &format!("Cỡ {}%", (f.g.as_ref().map_or(1.0, |g| g.z) * 100.0).round()), 12.0, C_INK, 120.0, 1.0);
+        let (r2, _) = ui.allocate_exact_size(eg::vec2(w, 20.0), eg::Sense::hover()); let rw = da::vua(ui, r2.max.x, r2.center().y, &format!("Cấp {} · {}", f.lv, STAGE[f.stage()]), 13.0, C_INK, 150.0, 1.0); da::vua(ui, r2.min.x + 2.0, r2.center().y, &format!("{}{}", if f.hl > 0 { "Chân Long, " } else { "" }, f.realm()), 15.5, C_GOLD, w - rw - 12.0, 0.0);
+        let day = f.full9(); let xn = if day { if f.cg >= CG_MAX { "Đã tới đỉnh cảnh giới".to_string() } else { format!("Đầy, chờ độ kiếp lên {}", cg_name(f.cg + 1)) } } else { format!("{}/{} · mỗi giây +{:.1}", fmt_num(f.xp.floor()), fmt_num(f.need()), self.st.exp_rate(i)).replace("+", "+") };
+        da::thanh(ui, w, 17.0, (f.xp / f.need()) as f32, if day { rgb(0xf3b93b) } else { rgb(0x3fa7b8) }, &xn);
+    }
+    fn hs_cham(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); let (md, desc, bad) = f.mood(); let w = ui.available_width();
+        dong_the(ui, if !f.ill.is_empty() { "nd_benh" } else if f.hg < 25.0 { "nd_no" } else { "nd_vui" }, WHITE, "", false, |ui| { ui.label(RichText::new(md).size(15.0).color(if bad { C_RED } else { C_GREEN })); note(ui, desc); });
+        let b = f.bl(); let bl = [0.0f32, 30.0, 100.0, 250.0, 500.0]; let bn = t("BN"); let bv = if b > 3 { 1.0 } else { (f.tm - bl[b]) / (bl[b + 1] - bl[b]) };
+        for (bt, q, c, s) in [("nd_no", f.hg / 100.0, if f.hg > 100.0 { rgb(0xe0562e) } else { rgb(0xe8a050) }, format!("Độ no {}%", f.hg.round())), ("nd_vui", f.joy / 100.0, rgb(0xd9727a), format!("Vui vẻ {}%", f.joy.round())), ("nd_than", bv, rgb(0xa596dc), if b < 4 { format!("{} · còn {} điểm tới {}", vs(&bn[b]), (bl[b + 1] - f.tm).ceil(), vs(&bn[b + 1])) } else { format!("{} · đã thân hết mức", vs(&bn[b])) })] {
+            da::hang(ui, 26.0, false, |ui| { ui.spacing_mut().item_spacing.x = 7.0; da::bt(ui, bt, 26.0); let ww = ui.available_width(); da::thanh(ui, ww, 17.0, q, c, &s); });
+        }
+        if !away(&f) && f.ill != "bung" { let du = f.hg < 90.0; if wide_i(ui, "u_tha", if du { "Cho ăn no" } else { "Cá đang no" }, du, true) { sfx("drop"); let (_, n, thieu) = self.st.cho_an_ds(&[i], 95.0); self.say(if n == 0 { "Không đủ linh thạch mua mồi.".into() } else { format!("{} ăn {} viên mồi{}", f.n, n, if thieu { ", hết linh thạch." } else { ", no bụng rồi." }) }); self.st.save(); } }
+        h2(ui, &format!("Chơi cùng {}", f.n)); let acts = [("pet", 30.0), ("talk", 45.0), ("hand", 60.0), ("show", 120.0), ("ball", 60.0), ("light", 60.0)]; let mut lam = None;
+        da::luoi(ui, 3, 6, 88.0, |ui, j, r| {
+            let (k, cd) = acts[j]; let q = &t("ACT")[k]; let left = (f.cdn.get(k).copied().unwrap_or(0.0) - now_ms()) / 1000.0; let ok = left <= 0.0; let resp = ui.interact(r, ui.id().with(("choi", k)), if ok { eg::Sense::click() } else { eg::Sense::hover() }); reg(&resp, vs(&q[0]), ok); if resp.clicked() { sfx("tap"); lam = Some((k, cd)); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; }
+            let an = ok && resp.is_pointer_button_down_on(); let (a, b) = if !ok { (rgb(0x182427), rgb(0x121c1f)) } else if an { (rgb(0x2f626a), rgb(0x1f454b)) } else { (rgb(0x244b53), rgb(0x16313a)) }; da::khoi(cat, r, da::THE, a, b); da::hinh(cat, &format!("ac_{}", k), r.center().x, r.min.y + 28.0, 42.0, if ok { 1.0 } else { 0.45 }, if ok { 0.0 } else { 1.0 });
+            da::vua(ui, r.center().x, r.min.y + 58.0, vs(&q[0]), 13.0, if ok { C_INK } else { C_DIM }, r.width() - 6.0, 0.5); da::vua(ui, r.center().x, r.min.y + 74.0, &if ok { ["Thân +3", "Thân +2", "Thân +5, tốn 3", "Kinh nghiệm", "20 giây", "15 giây"][j].to_string() } else { format!("Chờ {} giây", left.ceil()) }, 11.0, if ok { C_GOLD } else { C_DIM }, r.width() - 6.0, 0.5);
+        });
+        if let Some((k, cd)) = lam { let m = self.act(i, k, cd); self.say(m); if self.panel == Panel::None { return; } }
+        // thuốc
+        let med = t("MED"); let ds: Vec<usize> = (0..7).filter(|&n| if n == 0 { f.lv < 10 && !f.ill.is_empty() } else { self.st.med[n] > 0 && f.tier() <= n }).collect(); if !ds.is_empty() { h2(ui, if f.ill.is_empty() { "Đan hồi phục" } else { "Thuốc chữa bệnh" }); }
+        for n in ds { let have = self.st.med[n]; let c = vf(&med[n][1]); if row_c(ui, &format!("med{}", n), rk_color(n), &format!("{} (có {})", vs(&med[n][0]), have), vs(&med[n][2]), &if have > 0 { "Dùng".to_string() } else { fmt_num(c) }, have > 0 || self.st.xu >= c) { if have == 0 { self.st.xu -= c; self.st.med[n] += 1; } let m = self.st.use_med(i, n); self.say(m); self.st.save(); } }
+        h2(ui, "Sắp xếp"); let bw = (w - 7.0) / 2.0; let (mut a, mut b2) = (false, false);
+        ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; let k = eg::vec2(bw, 40.0); a = da::nut(ui, "Đổi tên", K::Xanh, k, true, None); b2 = da::nut(ui, if f.hh.is_empty() { "Hóa hình ở Tu luyện" } else if f.ng > 0 { "Hiện nhân dạng" } else { "Về nguyên hình cá" }, K::Xanh, k, true, None); });
+        if a { self.ask_open(AskK::Fish(f.id.clone()), format!("Đặt tên mới cho {}", f.n), f.n.clone()); } if b2 { if f.hh.is_empty() { self.itab = 2; } else { let q = &mut self.st.fish[i]; q.ng = if q.ng > 0 { 0 } else { 1 }; self.st.save(); } }
+        if !away(&f) { let here = State::home(&f).to_string(); for tk in ["chinh", "lon", "con"] { if tk == here || !self.st.own(tk) { continue; } let ok = self.st.cnt(tk) < self.st.cap_t(tk) && !(tk == "con" && f.stage() > 1); if wide(ui, &format!("Chuyển sang {} ({}/{})", tk_name(tk), self.st.cnt(tk), self.st.cap_t(tk)), ok, false) { self.st.fish[i].tk = tk.into(); self.say(format!("{} đã sang {}.", f.n, tk_name(tk))); self.st.save(); } } }
+        let cf = self.sell_confirm.as_ref().map_or(false, |(c, _)| *c == f.id); let lab = if cf { format!("Chạm lần nữa để tiễn {}", f.n) } else { format!("Tiễn xuống núi, nhận {} hạ thạch", fmt_num(f.worth())) };
+        if da::nut(ui, &lab, if cf { K::Do } else { K::Toi }, eg::vec2(w, 42.0), self.st.fish.len() > 1, None) {
+            if cf { let v = self.st.sell(i); self.sell_confirm = None; self.say(format!("{} đã xuống núi, tông môn nhận lễ tạ {} hạ thạch.", f.n, fmt_num(v))); self.open(Panel::List); self.st.save(); } else { self.sell_confirm = Some((f.id.clone(), 4.0)); }
+        }
+    }
+    fn hs_chi_so(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); let w = ui.available_width(); let mx = (0..6).map(|k| f.sv(k)).fold(60.0, f64::max) as f32;
+        let (r, _) = ui.allocate_exact_size(eg::vec2(w, 196.0), eg::Sense::hover()); let cat = ui.clip_rect(); let c = hex(vs(&t("LE")[&f.le][1])); let v: Vec<f32> = (0..6).map(|k| f.sv(k) as f32).collect();
+        if cat.intersects(r) {
+            let v2 = v.clone(); self.ov.push((cat, Box::new(move |g: &Gfx, t: f32| {
+                let (cx, cy, rr) = (r.center().x, r.center().y, 72.0); let pt = |i: usize, q: f32| { let a = -1.5708 + i as f32 * 1.0472; vec2(cx + a.cos() * q, cy + a.sin() * q) }; g.fx_aura(cx, cy, 92.0, alpha(c, 0.16), c, 1, 5.0);
+                for k in 1..=3 { for i in 0..6 { let (a, b) = (pt(i, rr * k as f32 / 3.0), pt((i + 1) % 6, rr * k as f32 / 3.0)); g.line(a.x, a.y, b.x, b.y, if k == 3 { 1.6 } else { 1.0 }, alpha(rgb(0xd8a94e), if k == 3 { 0.7 } else { 0.28 })); } } for i in 0..6 { let a = pt(i, rr); g.line(cx, cy, a.x, a.y, 1.0, alpha(rgb(0xd8a94e), 0.22)); }
+                let q = |i: usize| pt(i, rr * (0.12 + 0.88 * v2[i] / mx) * (1.0 + 0.012 * (t * 2.0 + i as f32).sin())); for i in 0..6 { let (a, b) = (q(i), q((i + 1) % 6)); g.tri(vec2(cx, cy), a, b, alpha(c, 0.50)); } for i in 0..6 { let (a, b) = (q(i), q((i + 1) % 6)); g.line(a.x, a.y, b.x, b.y, 2.2, mix(c, WHITE, 0.35)); } for i in 0..6 { let a = q(i); g.fx_star(a.x, a.y, 9.0, mix(c, WHITE, 0.5)); }
+            })));
+        }
+        for k in 0..6 { let a = -1.5708 + k as f32 * 1.0472; let (px, py) = (r.center().x + a.cos() * 96.0, r.center().y + a.sin() * 88.0); let canh = if k == 0 || k == 3 { 0.5 } else if k < 3 { 0.0 } else { 1.0 }; let x = if k == 0 || k == 3 { px } else if k < 3 { px - 8.0 } else { px + 8.0 }; let s = fmt_num(v[k] as f64); let bw = ui.painter().layout_no_wrap(s.clone(), eg::FontId::proportional(15.0), C_INK).size().x + 24.0; let x0 = x - bw * canh; da::hinh(cat, &format!("sn{}", k), x0 + 10.0, py, 23.0, 1.0, 0.0); da::vua(ui, x0 + 23.0, py, &s, 15.0, C_INK, 80.0, 0.0); if k != 0 && k != 3 { da::vua(ui, if k < 3 { x0 + 2.0 } else { x0 + bw }, py + 15.0, SN[k], 11.0, C_DIM, 90.0, if k < 3 { 0.0 } else { 1.0 }); } else { da::vua(ui, x0 + bw + 5.0, py, SN[k], 11.0, C_DIM, 90.0, 0.0); } }
+        // căn cốt
+        let h = f.hb.min(6) as usize; let co = h < 6; let gia = if co { format!("{} bản nguyên", fmt_num(HBX[h])) } else { "Tối đa".into() };
+        if dong_the(ui, "bn", WHITE, &gia, co && self.st.bn >= HBX[h.min(5)], |ui| { ui.label(RichText::new(format!("Căn cốt bậc {}", HB[h])).size(14.5).color(c32(hex(HBC[h])))); da::cham(ui, h, 6, hex(HBC[h])); note(ui, &format!("Chiến lực +{}%, thêm 22% mỗi bậc. Đang có {} bản nguyên.", h * 22, fmt_num(self.st.bn))); }) { if self.st.hb_up(i) { self.say(format!("{} thăng căn cốt lên bậc {}!", f.n, HB[h + 1])); self.st.save(); } }
+        let le = &t("LE")[&f.le]; the_chu(ui, &format!("le_{}", f.le), &if f.le2.is_empty() { format!("Linh căn {}", vs(&le[0])) } else { format!("Song linh căn {} và {}", vs(&le[0]), vs(&t("LE")[&f.le2][0])) }, c32(hex(vs(&le[1]))), &format!("Khắc {}, sinh {}.", vs(&t("LE")[vs(&t("LK")[&f.le])][0]), vs(&t("LE")[vs(&t("SINH")[&f.le])][0])));
+        let pn = &t("PN")[&f.pn]; the_chu(ui, "nd_vui", &format!("Tính cách: {}", vs(&pn[0])), C_GOLD, &format!("{}.", vs(&pn[1])));
+        if let Some(b) = f.bd_v() { the_chu(ui, "bf_bien", &format!("Dị tướng: {}", vs(&b["n"])), if f.bd_bad() { C_RED } else { Color32::from_rgb(140, 200, 255) }, &format!("{}.", vs(&b["d"]))); }
+        let xs: Vec<&str> = f.g.as_ref().map_or(vec![], |g| g.x.chars().filter_map(|c| t("XN")[c.to_string()].as_str()).collect()); if !xs.is_empty() { the_chu(ui, "f_dogiam", "Ngoại hình", C_GOLD, &format!("{}.", xs.join(", "))); }
+    }
+    fn hs_tu(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); let w = ui.available_width();
+        if f.cg == 0 { the_chu(ui, "f_canhgioi", "Chưa vào cảnh giới", C_GOLD, "Đạt cấp 10 là cá trưởng thành, kết đạo lữ được và bước vào cảnh giới Khấu Cung. Sau đó cứ đầy kinh nghiệm ở cấp x9 thì thiên kiếp giáng xuống để lên cảnh giới mới."); }
+        else if f.cg < CG_MAX {
+            let (cost, cg_) = brk(f.cg); let p = self.st.kp_p(i); let rd = f.full9(); let gt = self.st.gate(f.cg); let gi = ["Hạ giới", "Trung giới", "Thượng giới", "Tiên giới"]; let du = self.st.bal(cg_) >= cost;
+            // bậc thang: cảnh giới này sang cảnh giới sau
+            let (r, _) = ui.allocate_exact_size(eg::vec2(w, 92.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, if rd { da::VANG } else { da::THE }, rgb(0x2a3350), rgb(0x141a2c)); let y = r.min.y + 30.0;
+            for (c, x) in [(f.cg, r.min.x + 42.0), (f.cg + 1, r.max.x - 42.0)] { let m = rk_color(crate::economy::t_of_c(c)); let o = eg::Rect::from_center_size(eg::pos2(x, y), eg::vec2(40.0, 40.0)); let sau = c > f.cg; da::khoi(cat, o, da::VIEN, if sau { mix(m, BLACK, 0.45) } else { mix(m, WHITE, 0.1) }, if sau { mix(m, BLACK, 0.75) } else { mix(m, BLACK, 0.25) }); da::vua(ui, x, y, &c.to_string(), 16.0, if sau { C_INK } else { da::e32(rgb(0x1c1420)) }, 36.0, 0.5); da::vua(ui, x, y + 33.0, cg_name(c), 12.0, if sau { C_DIM } else { C_GOLD }, 84.0, 0.5); }
+            da::hinh(cat, "u_set", r.center().x, y - 4.0, 34.0, 1.0, 0.0); da::vua(ui, r.center().x, y + 20.0, &format!("Vượt qua {}%", p), 13.0, if p >= 70.0 { C_GREEN } else { C_GOLD }, 120.0, 0.5); let gia = fmt_num(cost); let gw = ui.painter().layout_no_wrap(gia.clone(), eg::FontId::proportional(12.5), C_INK).size().x; da::hinh(cat, xu_bt(cg_), r.center().x - gw / 2.0 - 2.0, y + 38.0, 19.0, 1.0, 0.0); da::vua(ui, r.center().x + 9.0, y + 38.0, &gia, 12.5, if du { C_INK } else { C_RED }, 120.0, 0.5);
+            note(ui, &if gt { format!("Muốn phi thăng {} phải phá xong ải {} ở Vượt ải.", gi[(self.st.my_g() + 1).min(3)], cg_name(f.cg)) } else if rd { if !du { format!("Đầy kinh nghiệm rồi, cần {} {} để độ kiếp.", fmt_num(cost), CU[cg_]) } else if self.st.tk_off > 0 { "Đã đủ điều kiện độ kiếp.".into() } else { "Thiên kiếp sắp giáng xuống.".into() } } else { format!("Đầy kinh nghiệm ở cấp {} thì thiên kiếp giáng xuống để lên {}. Vượt qua mới tốn linh thạch.", f.cg * 10 + 9, cg_name(f.cg + 1)) });
+            if rd && (self.st.tk_off > 0 || gt || !du) { if wide_i(ui, "u_set", "Độ kiếp ngay", self.st.kp_ok(i) && self.kp.is_none(), true) { self.panel = Panel::None; self.kiep(i); return; } }
+        } else { the_chu(ui, "f_phithang", "Chân Tiên", C_GOLD, "Bất tử bất diệt."); }
+        if cong_tac(ui, "sn3", "Bế quan", "Kinh nghiệm x3, cá không bơi ra ngoài", f.bq > 0) { let ff = &mut self.st.fish[i]; ff.bq = if ff.bq > 0 { 0 } else { 1 }; ff.zz = 0.0; let m = if ff.bq > 0 { format!("{} bắt đầu bế quan tu luyện.", ff.n) } else { format!("{} xuất quan.", ff.n) }; self.say(m); self.st.save(); }
+        if cong_tac(ui, "u_tu", "Tự độ kiếp", "Mọi đệ tử tự vượt kiếp khi đủ điều kiện", self.st.tk_off == 0) { self.st.tk_off = 1 - self.st.tk_off.min(1); self.st.save(); }
+        // đan tự luyện
+        let q = f.tier(); let mut co = false;
+        if f.cg < CG_MAX { for tt in 0..=q { for d in ["tu", "pha", "the"] { let n = self.st.has(d, tt); if n <= 0 { continue; } if !co { h2(ui, "Đan dược trong túi"); co = true; } let ok = match d { "tu" => !f.full9() && f.lv < 459, "pha" => tt == q && f.hk == 0, _ => true }; if row_c(ui, &format!("{}{}", d, tt), rk_color(tt), &format!("{} (còn {})", good_name(d, tt), n), &rcp_desc(match d { "tu" => 1, "pha" => 2, _ => 3 }, tt), "Dùng", ok) { let m = self.st.use_pill(i, d, tt); self.say(m); self.st.save(); } } } }
+        // hóa hình
+        if !f.hh.is_empty() { h2(ui, "Nhân dạng"); if dong_the(ui, "f_thuyquan", WHITE, if nguoi::nu(&f) { "Đổi dáng nam" } else { "Đổi dáng nữ" }, true, |ui| { ui.label(RichText::new(hh_name(&f.hh)).size(14.5).color(C_GOLD)); note(ui, &format!("Làm chủ tướng thủy quân: {}.", HH.iter().find(|h| h.0 == f.hh).map_or("", |h| h.2).to_lowercase())); }) { self.st.fish[i].gt = if nguoi::nu(&f) { 1 } else { 2 }; self.st.save(); } }
+        else if f.cg >= 5 {
+            h2(ui, "Hóa hình nhân dạng"); note(ui, &format!("Chọn một vai trò, thiên kiếp sẽ giáng xuống. Tỉ lệ thành {}%. Chọn rồi không đổi được.", self.st.hh_p(i).round())); da::dong(ui, &[("", "Tốn".into()), ("xu0", fmt_num(HH_COST.0)), ("ngoc", format!("{}", HH_COST.1))], 13.0, C_GOLD);
+            let ok = self.st.xu >= HH_COST.0 && self.st.ngoc >= HH_COST.1 && f.ill.is_empty() && self.kp.is_none(); let mut chon_ = None; if cong_tac(ui, "f_thuyquan", if nguoi::nu(&f) { "Dáng nữ" } else { "Dáng nam" }, "Chạm để đổi dáng", nguoi::nu(&f)) { self.st.fish[i].gt = if nguoi::nu(&f) { 1 } else { 2 }; self.st.save(); }
+            for (j, (k, n, d)) in HH.iter().enumerate() { let l = da::the_hinh(ui, 78.0, 118.0, da::THE, None, &[("Hóa hình", ok, K::Vang)], false, |ui| { ui.label(RichText::new(*n).size(15.0).color(C_GOLD)); note(ui, d); }); let cat = ui.clip_rect(); let a = l.anh; da::khoi(cat, a, da::O_DO, rgb(0xd8a94e), rgb(0x5f8a92)); let kep = cat.intersect(a.shrink(2.5)); if kep.is_positive() { let mut m = f.clone(); m.hh = k.to_string(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| g.nguoi(&m.k, &look(&m), &nguoi::dang(&m), a.center().x + 3.0, a.center().y + 12.0, 26.0, 1.0, t + j as f32 * 1.3, 0.0, 1.0, 0.0)))); } if l.nut.is_some() { chon_ = Some(*k); } }
+            if let Some(k) = chon_ { self.kiep_hh(i, k); return; }
+        } else { h2(ui, "Hóa hình nhân dạng"); note(ui, "Đạt Tráng Thọ (cấp 50) là hóa hình được."); }
+        h2(ui, "Đan dược đặc biệt"); let dan = t("DAN");
+        for k in 1..7usize { let d = &dan[k]; let c = vf(&d[3]); let ok = self.st.ngoc >= c && !(k == 1 && (f.full9() || f.lv >= 459)) && !(k == 5 && f.hk > 0) && !(k == 6 && !f.bd_bad()); if row_i(ui, &format!("dan{}", k), vs(&d[0]), vs(&d[1]), &format!("{} ngọc", c), ok) { let m = self.st.dan(i, k); self.say(m); self.st.save(); } }
+        if f.cg > 4 && f.rk() < 6 { h2(ui, "Niết bàn trùng sinh"); let c = 10.0 + 10.0 * f.rk() as f64; if row_c(ui, "t_ket", rk_color(f.rk() + 1), &format!("Lên {}", rk_name(f.rk() + 1)), "Mọi chỉ số +10, nhưng tu lại từ cấp 1", &format!("{} ngọc", c), self.st.ngoc >= c) { let m = self.st.rebirth(i); self.say(m); self.st.save(); } }
+        if f.cg > 8 && f.hl == 0 { h2(ui, "Hóa rồng"); if row_i(ui, "of_lua", "Vượt Long Môn", if f.rk() > 3 { "Hóa rồng, sức mạnh x1,5" } else { "Cần cá từ Đế phẩm trở lên" }, "50 ngọc", f.rk() > 3 && self.st.ngoc >= 50.0) { let m = self.st.dragon(i); self.say(m); self.st.save(); } }
+        if f.cg + 4 >= PTC {
+            h2(ui, "Phi thăng"); let why = self.st.pt_why(i); let cf = self.sell_confirm.as_ref().map_or(false, |(c, _)| *c == format!("pt{}", f.id)); note(ui, "Đệ tử rời tông môn bay lên thượng giới, tên khắc lên Phi Thăng Bảng. Mỗi điểm tiên duyên cho mọi đệ tử kinh nghiệm +3%, sức mạnh, máu, linh lực +2% vĩnh viễn.");
+            if row_i(ui, "f_phithang", &format!("Nhận {} tiên duyên", State::pt_td(&f)), &why, if cf { "Bấm lần nữa" } else { "Phi thăng" }, why.is_empty()) { if cf { if self.kp.is_none() && self.kiep_pt(i) { self.sell_confirm = None; return; } } else { self.sell_confirm = Some((format!("pt{}", f.id), 5.0)); } }
+        }
+    }
+    fn hs_do(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); h2(ui, "Pháp bảo");
+        for k in 0..3usize {
+            let e = f.eq.get(&k.to_string()).cloned(); let ten = ["Sức mạnh", "Thể lực", "Linh lực"][k];
+            match e {
+                Some(e) => {
+                    let (c, p) = (en_x(&e), en_p(&e)); let lab = if e.p < 15 { format!("Cường hóa\n{}", fmt_num(c)) } else { "Tối đa".into() };
+                    let l = da::the_hinh(ui, 62.0, 62.0, da::THE, None, &[(&lab, e.p < 15 && self.st.xu >= c, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{}{}", EQN[k], if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(15.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(["sn0", "sn1", "sn3"][k], format!("+{}", e.val())), ("", if e.p < 15 { format!("thành công {}%", p) } else { String::new() })], 12.5, C_GREEN); });
+                    da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true);
+                    if l.nut.is_some() { self.st.xu -= c; let ok = r() * 100.0 < p; let q = self.st.fish[i].eq.get_mut(&k.to_string()).unwrap(); if ok { q.p += 1; let p2 = q.p; sfx("magic"); self.say(format!("{} cường hóa thành công, lên +{}!", EQN[k], p2)); } else { self.say(format!("Cường hóa thất bại, {} vẫn giữ nguyên.", EQN[k].to_lowercase())); } self.st.save(); }
+                }
+                None => { let l = da::the_hinh(ui, 62.0, 62.0, da::THE, Some((rgb(0x182427), rgb(0x121c1f))), &[], false, |ui| { ui.label(RichText::new(EQN[k]).size(15.0).color(C_DIM)); note(ui, &format!("Chưa đeo, tăng {}", ten.to_lowercase())); }); da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}0", k), rgb(0x46606a), "", false); }
+            }
+        }
+        let bw = (ui.available_width() - 7.0) / 2.0; let (mut a, mut b) = (false, false); let nk = self.st.bag.len();
+        ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; a = da::nut(ui, "Đeo đồ tốt nhất", K::Vang, eg::vec2(bw, 40.0), nk > 0, None); b = da::nut(ui, &format!("Mở kho ({})", nk), K::Xanh, eg::vec2(bw, 40.0), true, Some("f_kho")); });
+        if a { self.st.equip_best(i); self.say(format!("{} đã trang bị pháp bảo tốt nhất.", f.n)); self.st.save(); } if b { self.go(Panel::Tui(0)); return; }
+        h2(ui, "Công pháp"); let mut kf: Vec<String> = self.st.kf.keys().cloned().collect(); kf.sort_by_key(|k| crate::extras::kft(k)); if kf.is_empty() { if row_i(ui, "kf_ngu", "Chưa có công pháp", "Mua một lần, con nào cũng học được", "Khu chợ", true) { self.go(Panel::Market(2)); return; } }
+        for k in kf { let on = f.kf == k; let q = &t("KF")[&k]; if row_c(ui, &format!("kf_{}", k), rk_color(crate::extras::kft(&k)), vs(&q[0]), vs(&q[1]), if on { "Đang học" } else { "Học" }, !on) { self.st.fish[i].kf = k.clone(); self.st.save(); } }
+        let mut ofs: Vec<String> = self.st.of.keys().cloned().collect(); ofs.sort_by_key(|k| crate::extras::oft(k)); if !ofs.is_empty() { h2(ui, "Trang phục"); }
+        for k in ofs { let on = f.o == k; if row_c(ui, &format!("of_{}", k), rk_color(crate::extras::oft(&k)), vs(&t("OF")[&k][0]), if on { "Đang mặc" } else { "" }, if on { "Cởi ra" } else { "Mặc" }, true) { self.st.fish[i].o = if on { String::new() } else { k.clone() }; self.st.save(); } }
+    }
+    fn hs_mach(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); let w = ui.available_width();
+        if let Some(u) = &f.mu { if let Some(m) = mu_def(&u.k) {
+            let tt = vi(&m[1]) as usize; h2(ui, "Dị biến"); let mut s = format!("{}.{}", mu_desc(&u.k), if f.mo.is_empty() { String::new() } else { format!(" Vốn nở từ linh noãn {}.", sp_name(&f.mo)) }); if let Some(b) = t("TPB")[&u.b].as_array() { s += &format!("\n{}: {}: {}.", vs(&t("BLS")[vi(&b[1]) as usize]), vs(&b[0]), hieu(&b[2])); }
+            the_chu(ui, "bf_bien", &format!("{} · {}", vs(&m[0]), vs(&t("MUT")[tt][0]).to_lowercase()), c32(hex(vs(&m[2]))), &s);
+            if u.c == "seal" {
+                let can = 10 + 20 * (u.big_l - u.n); let c = seal_x(u, tt); let lab = if u.n > 0 { format!("{} ngọc", c) } else { "Đã giải hết".into() };
+                if dong_the(ui, "u_khoa", WHITE, &lab, u.n > 0 && f.lv >= can && self.st.ngoc >= c, |ui| { ui.label(RichText::new(format!("{} {} tầng", seal_n(tt), u.big_l)).size(14.5).color(C_RED)); da::cham(ui, (u.big_l - u.n) as usize, u.big_l as usize, rgb(0x6fd08a)); note(ui, &if u.n > 0 { format!("Sức mạnh quá lớn, trời đất không dung nên bị phong ấn, còn {} tầng. Giải tầng tới cần cấp {}.", u.n, can) } else { "Mọi tầng phong ấn đã được giải.".into() }); }) { self.st.ngoc -= c; if let Some(u) = self.st.fish[i].mu.as_mut() { u.n -= 1; } self.say("Giải được một tầng phong ấn, sức mạnh dị biến tăng lên."); self.st.save(); }
+            } else if let Some(c) = t("NGR")[&u.c].as_array() {
+                let cst = cu_x(tt); if dong_the(ui, "u_so", WHITE, &format!("Giải, {} ngọc", cst), self.st.ngoc >= cst, |ui| { ui.label(RichText::new(format!("Nguyền rủa {}", vs(&c[0]))).size(14.5).color(C_RED)); note(ui, &format!("{}, {}.", vs(&c[2]), hieu(&c[3]))); }) { self.st.ngoc -= cst; if let Some(u) = self.st.fish[i].mu.as_mut() { u.c.clear(); u.g = 1; } self.say(format!("Đã giải {}.", vs(&c[0]))); self.st.save(); }
+            } else if u.g > 0 { note(ui, "Đã giải nguyền."); }
+        } }
+        h2(ui, "Huyết mạch thần thú"); let hm = f.hm.as_ref().filter(|h| hx(&h.k).is_some());
+        if let Some(h) = hm {
+            let d = hx(&h.k).unwrap(); let tt = hx_tier(&h.k); let c = hm_cost(h.l); let mau = hex(vs(&t("HXT")[tt][1])); let co = h.l < 20;
+            if dong_the(ui, "rs_dt", WHITE, &if co { format!("Nâng cấp\n{} ngọc", c) } else { "Tối đa".into() }, co && self.st.ngoc >= c, |ui| { ui.label(RichText::new(format!("{} cấp {}", vs(&d[0]), h.l)).size(15.0).color(c32(mau))); da::hang(ui, 18.0, true, |ui| { ui.spacing_mut().item_spacing = eg::vec2(5.0, 3.0); da::vien(ui, vs(&t("HXT")[tt][0]), mau); da::vien(ui, vs(&t("HXL")[vi(&d[2]) as usize]), rgb(0xd8c8a0)); }); note(ui, &format!("{}.", hx_desc(&h.k, h.l))); }) { self.st.ngoc -= c; if let Some(h) = self.st.fish[i].hm.as_mut() { h.l += 1; } self.st.save(); }
+        } else { the_chu(ui, "rs_dt", "Chưa có huyết mạch", C_DIM, "Rút từ Hỗn Độn Trì bên dưới, gặp dị biến khi nở, hoặc thừa hưởng từ cá cha mẹ."); }
+        // hồ hỗn độn: khung kết quả cao cố định nên các nút không bao giờ nhảy chỗ
+        h2(ui, "Hỗn Độn Trì"); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 176.0), eg::Sense::hover()); let cat = ui.clip_rect(); let cho = self.hd_r.clone().filter(|(id, _)| *id == f.id); let mau = cho.as_ref().map_or(rgb(0x7a5ae0), |(_, k)| hex(vs(&t("HXT")[hx_tier(k)][1])));
+        da::khoi(cat, r, if cho.is_some() { da::VANG } else { da::THE }, mix(rgb(0x1c1a3c), mau, 0.16), rgb(0x0c0b1c)); let kep = cat.intersect(r.shrink(2.0)); let sang = cho.is_some(); if kep.is_positive() { self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| { let (cx, cy) = (r.min.x + 62.0, r.min.y + 62.0); g.fx_vortex(cx, cy, 58.0, 0.86, mau, mix(mau, WHITE, 0.55), if sang { 1.0 } else { 0.65 }); if sang { g.fx_star(cx, cy, 46.0 + 5.0 * (t * 3.0).sin(), mix(mau, WHITE, 0.4)); } }))); }
+        let (x, tw) = (r.min.x + 128.0, w - 140.0); let bw = (w - 24.0 - 7.0) / 2.0; let nut = |j: usize| eg::Rect::from_min_size(eg::pos2(r.min.x + 12.0 + j as f32 * (bw + 7.0), r.max.y - 50.0), eg::vec2(bw, 40.0)); let id = ui.id().with("hondon");
+        if let Some((_, k)) = cho {
+            let tt = hx_tier(&k); da::vua(ui, x, r.min.y + 20.0, vs(&hx(&k).unwrap()[0]), 17.0, c32(mau), tw, 0.0); da::vien_tai(ui, x, r.min.y + 41.0, vs(&t("HXT")[tt][0]), mau); let g = ui.painter().layout(format!("{}.", hx_desc(&k, hm.map_or(1, |h| h.l))), eg::FontId::proportional(12.0), C_INK, tw); ui.painter().with_clip_rect(cat.intersect(eg::Rect::from_min_size(eg::pos2(x, r.min.y + 54.0), eg::vec2(tw, 68.0)))).galley(eg::pos2(x, r.min.y + 55.0), g, C_INK);
+            if da::nut_tai(ui, id.with(0), nut(0), "Nhận huyết mạch", K::Vang, true, None) { let l = hm.map_or(1, |h| h.l); self.st.fish[i].hm = Some(Hm { k: k.clone(), l }); self.hd_r = None; self.say(format!("{} đổi sang huyết mạch {}.", f.n, vs(&hx(&k).unwrap()[0]))); self.st.save(); }
+            if da::nut_tai(ui, id.with(1), nut(1), "Bỏ, giữ cái cũ", K::Xanh, true, None) { self.hd_r = None; }
+        } else {
+            da::vua(ui, x, r.min.y + 22.0, "Ngưng tụ huyết mạch", 15.0, C_GOLD, tw, 0.0); let g = ui.painter().layout(format!("Đổi sang huyết mạch mới vẫn giữ nguyên cấp. Còn {} lần nữa chắc chắn ra Thánh huyết trở lên (thượng phẩm: Thần huyết trở lên).", 10 - self.st.hdp as i32), eg::FontId::proportional(12.0), C_DIM, tw); ui.painter().galley(eg::pos2(x, r.min.y + 35.0), g, C_DIM);
+            da::vua(ui, r.center().x, r.max.y - 30.0, "Chọn cách rút bên dưới", 12.5, C_DIM, w - 20.0, 0.5);
+        }
+        let rut = self.hd_r.is_none(); let mut lam = None;
+        da::luoi(ui, 2, 4, 44.0, |ui, j, r| { let q = j % 2; let n = if j < 2 { 1.0 } else { 10.0 }; let c = vf(&t("HDC")[q]) * n; if da::nut_tai(ui, ui.id().with(("rut", j)), r, &format!("{}{}\n{} ngọc", if q == 0 { "Rút thường" } else { "Thượng phẩm" }, if j < 2 { "" } else { " x10" }, fmt_num(c)), if q == 0 { K::Xanh } else { K::Vang }, rut && self.st.ngoc >= c, None) { lam = Some((q, n as usize, c)); } });
+        if let Some((q, n, c)) = lam { self.st.ngoc -= c; let mut hdp = self.st.hdp; let mut tot: Option<String> = None; for _ in 0..n { let k = hd_roll(q, &mut hdp); if tot.as_ref().map_or(true, |a| hx_tier(&k) > hx_tier(a)) { tot = Some(k); } } self.st.hdp = hdp; sfx("magic"); self.hd_r = tot.map(|k| (f.id.clone(), k)); self.st.save(); }
+        note(ui, "Rút 10 lần thì giữ lại sợi tốt nhất trong mười sợi.");
+    }
+    fn hs_ky(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); note(ui, "Đủ nộ, cá tung lần lượt từng tuyệt kỹ đang dùng. Tuyệt kỹ tung ngay sau tuyệt kỹ của hành sinh ra nó được cộng 25%, nối chuỗi tối đa 75%."); let cur = sk_set(&f);
+        for (sl, name) in [("L", "Tuyệt kỹ linh căn"), ("R", "Tuyệt kỹ cảnh giới"), ("B", "Tuyệt kỹ huyết mạch")] {
+            h2(ui, name); let all = sk_all(sl);
+            let list: Vec<&str> = match sl { "L" => all.into_iter().filter(|k| k.starts_with(&f.le) || (!f.le2.is_empty() && k.starts_with(&f.le2))).collect(), "R" => { let ok: Vec<&str> = all.iter().copied().filter(|k| sk_ok(&f, k)).collect(); let nx = all.iter().copied().find(|k| !sk_ok(&f, k)); ok.into_iter().chain(nx).collect() } _ => all.into_iter().filter(|k| sk_ok(&f, k)).collect() };
+            if list.is_empty() { note(ui, if f.hm.is_some() { "Huyết mạch này chưa có tuyệt kỹ riêng, từ Linh huyết trở lên mới có." } else { "Chưa có huyết mạch. Rút ở Hỗn Độn Trì để có tuyệt kỹ huyết mạch." }); }
+            for k in list {
+                let ok = sk_ok(&f, k); let on = cur.iter().any(|c| c == k); let el = sk_el(k); let col = hex(vs(&t("LE")[el][1]));
+                let l = da::the_hinh(ui, 44.0, 44.0, if on { da::VANG } else { da::THE }, if ok { None } else { Some((rgb(0x182427), rgb(0x121c1f))) }, &[(if on { "Đang dùng" } else if ok { "Dùng" } else { "Chưa mở" }, ok && !on, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{}{}", sk_name(k), if f.sk_i == k { " (kế thừa)" } else { "" })).size(14.5).color(if ok { C_INK } else { C_DIM })); note(ui, &format!("{}.{}", sk_desc(k), if ok { String::new() } else { format!(" {}.", sk_req(k)) })); });
+                da::o_tai(ui.clip_rect(), l.anh, &format!("le_{}", el), col, "", ok); if l.nut.is_some() { self.st.fish[i].sk.insert(sl.into(), k.into()); self.st.save(); }
+            }
+        }
+    }
+}
+fn t_(k: &str) -> &'static Value { t(k) }

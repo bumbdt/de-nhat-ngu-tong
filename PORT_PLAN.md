@@ -111,3 +111,15 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Lưu game ghi tệp ở luồng riêng. Nhật ký thêm: mỗi khung tính / nộp / chờ bao nhiêu ms, số lệnh vẽ, Hz màn hình. Chờ nhiều mà dưới 120 là nghẽn GPU, chờ ít là nghẽn CPU.
 - Tự đánh tiếp (`leo`), tự cho đội hình ăn (`cho_doi_an`), động phủ nâng nhiều cấp (`dl_nhieu`), đột phá cả đàn, niết bàn cả đàn (chừa con đã hóa hình), nút ‹ › ở trang cá, đóng trang cá thì về danh sách.
 - Thử: `NGU_LIVE=10` tự leo tháp (`NGU_AI=1` là vượt ải). Kiểm Java tại chỗ: javac với android-all.jar của Robolectric (Maven). Kiểm Rust cho Android: cargo check --target aarch64-linux-android.
+
+## 1.13.0 — diện mạo mới
+- `src/da.rs`: lớp áo giao diện. Khung vẽ bằng shader loại 24 (`Gfx::hop`, kiểu THE NUT BANG VIEN RANH DAY VANG O_DO GACH), biểu tượng loại 23 (`Gfx::bt`, ảnh `Bt`).
+  Thứ tự vẽ một bảng: `khoi` (khung) -> egui (chỉ còn chữ) -> `hinh` (biểu tượng) -> `ov` (cá, cảnh) -> `de`, `de_chu` (khóa, số lượng, chấm đỏ). Đừng tô nền bằng egui, sẽ đè lên khung.
+- Thành phần dùng lại: `the_hinh` (thẻ có ô hình, nội dung, các nút), `luoi` (lưới ô cùng cỡ, không bao giờ tràn), `vua` (chữ tự thu vừa bề rộng), `o_tai` (ô vật phẩm), `the_dau` và `the_hai_dong` (thẻ đầu trang), `vi_tien`, `dong`, `cham`, `thanh`, `hang`.
+  Trong ui_eg: `row`, `row_i`, `row_c`, `dong_the`, `dong_viec`, `luoi_ca`, `luoi_do`, `doi_dau`, `can_do`, `trong`. Nhãn nút như "1.500", "5 ngọc", "800 + 3 ngọc" tự đổi thành biểu tượng tiền (`tach`).
+- Biểu tượng: `tools/nhan_dang/bt.py`. Xem một nhóm: `python3 bt.py tiền_tố`; xong thì `python3 bt.py nuong` ghi lại `assets/bieu_tuong.png` và `src/bt_bang.rs`. Tối đa 256 ô, đang dùng 242.
+- Phông: chữ thường Be Vietnam Pro, tiêu đề Philosopher (giấy phép OFL trong assets/phep_chu). Hai phông này không có mũi tên, dùng dấu › .
+- `src/hud.rs` thanh trên, thanh dưới, thẻ hồ, thông báo, hộp tính năng mới, hộp tân thủ. `src/ho_so.rs` trang cá sáu thẻ (itab 0..5).
+- Đang nhập chữ thì bảng tạm ẩn, chỉ còn hộp nhập.
+- Đã xóa hơn 60 hàm trang kiểu cũ. Còn vẽ thẳng bằng macroquad: trận đấu, lò đan, Linh Tuyền, đua cá, bong bóng, chiến trường, bản đồ lịch luyện, vòng quay, vách đá.
+- Thử: NGU_PANEL thêm do mach ky rank ptt (NGU_MAC=1 mở chọn cá đeo) ren sthuoc sbe cho0..cho5; NGU_NHIP=4 ghi dòng tốc độ mỗi 4 giây.
