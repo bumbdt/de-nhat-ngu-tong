@@ -1,6 +1,6 @@
 {
- "code": 29,
- "name": "1.11.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.11.0.apk",
- "notes": "Thêm Nhật ký lỗi (Hoạt động, mục Khác): tự ghi lỗi, chỗ khựng và nút vừa bấm, chép một chạm để gửi. Tự giữ bản lưu dự phòng: nếu tệp lưu bị hỏng, game khôi phục thay vì tạo bể mới. Sửa số ngọc lớn đè lên Tông cấp."
+ "code": 30,
+ "name": "1.12.0",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.12.0.apk",
+ "notes": "Vẽ lại hoàn toàn dáng hóa hình: giao nhân nửa người nửa cá, năm vai trò có y phục và binh khí riêng, có dáng nam và nữ, giữ vảy và màu của từng con. Xem trước cả năm dáng trước khi chọn, cảnh lột xác mới. Chữ nét hơn, mở trang đỡ khựng, sửa lỗi chữ có lúc hóa ô đen."
 }
