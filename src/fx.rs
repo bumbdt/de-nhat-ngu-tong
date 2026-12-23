@@ -122,10 +122,21 @@ vec4 rock(float t) {
   vec3 c = mix(col.rgb, col.rgb * 1.5, ns(p * 9.0 + inf.z)) * (0.35 + 0.95 * d); float ms = smoothstep(0.45, 0.75, d + (ns(p * 7.0) - 0.5) * 0.5); c = mix(c, col2 * (0.4 + 0.8 * d), ms * 0.75); c += caus(pos * 0.03, t) * d * 0.22;
   float a = smoothstep(1.0, 0.95, r) * smoothstep(0.55, 0.45, p.y) * col.a; return vec4(c * a, a);
 }
+vec4 slash(float q) { vec2 p = uv; float r = length(p); float a = atan(p.y, p.x); float hd = -2.5 + 5.6 * (1.0 - pow(1.0 - q, 3.0)); float tail = clamp((hd - a) / 3.4, 0.0, 1.0); float on = step(a, hd) * (1.0 - tail); float w = 0.30 * sin(clamp((a + 2.5) / 5.0, 0.0, 1.0) * 3.1416) + 0.01; float d = (0.90 - r) / w; float m = step(0.0, d) * step(d, 1.0) * (1.0 - d); float e = smoothstep(0.05, 0.0, abs(r - 0.88)); float fd = 1.0 - smoothstep(0.55, 1.0, q); vec3 c = mix(col.rgb, col2, clamp(m * m + e, 0.0, 1.0)); return vec4(c * (m * 1.1 + e * 1.3) * on * fd * col.a * 1.5, 0.0); }
+vec4 flame(float t) { // gốc ở v = 1, ngọn ở v = -1
+  float y = (1.0 - uv.y) * 0.5; float n = fb(vec2(uv.x * 1.5 + inf.z * 3.1, y * 2.2 - t * 2.6 + inf.z)); float n2 = ns(vec2(uv.x * 3.5 + inf.z, y * 5.0 - t * 4.2)); float x = uv.x + (n - 0.5) * 1.1 * y; float w = (1.0 - y) * (0.62 + 0.3 * n2) * smoothstep(0.0, 0.12, y + 0.05); float b = clamp((w - abs(x)) / 0.42, 0.0, 1.0); b *= smoothstep(1.0, 0.65, y + (n - 0.5) * 0.7);
+  vec3 c = mix(col.rgb * 0.7, col.rgb, smoothstep(0.0, 0.35, b)); c = mix(c, col2, smoothstep(0.55, 1.0, b) * 0.85); return vec4(c * b * 0.95 * col.a, b * 0.5 * col.a); }
+vec4 wavek(float t) { // sóng cuộn dâng từ trái sang phải
+  float y = (1.0 - uv.y) * 0.5, x = uv.x; float crest = 0.80 + 0.12 * sin(x * 4.0 + t * 3.0) - 0.55 * max(0.0, -x) - pow(max(0.0, x), 3.0) * 0.9; float d = crest - y; float in1 = smoothstep(0.0, 0.03, d); float st = 0.5 + 0.5 * sin(d * 34.0 - t * 7.0 + x * 5.0 + fb(vec2(x * 3.0, y * 3.0)) * 6.0); float foam = smoothstep(0.16, 0.0, d + (ns(vec2(x * 9.0 + t * 3.0, y * 9.0)) - 0.5) * 0.12) * in1; float a = in1 * smoothstep(-1.0, -0.4, x) * smoothstep(0.0, 0.15, y + 0.05) * col.a;
+  vec3 c = mix(col.rgb * 0.55, col.rgb * 1.15, st * 0.6 + y * 0.5); c = mix(c, col2, clamp(foam + pow(st, 6.0) * 0.4, 0.0, 1.0)); return vec4(c * a * 0.9, a * 0.62); }
+vec4 bolt() { float x = uv.x, sd = inf.z; float e = 1.0 - abs(x); float o = (ns(vec2(x * 3.0 + sd * 7.0, sd)) - 0.5) * 1.3 + (ns(vec2(x * 9.0 + sd * 3.0, sd + 4.0)) - 0.5) * 0.6; o *= smoothstep(0.0, 0.25, e); float d = abs(uv.y - o); float o2 = o + (ns(vec2(x * 6.0 + sd, sd + 9.0)) - 0.5) * 1.1 * smoothstep(-0.4, 0.6, x); float d2 = abs(uv.y - o2); float g = exp(-d * 9.0) * 0.8 + smoothstep(0.07, 0.01, d) * 1.4 + exp(-d2 * 16.0) * 0.4 + smoothstep(0.04, 0.0, d2) * 0.7; g *= smoothstep(1.0, 0.7, abs(uv.y)); return vec4(mix(col.rgb, vec3(1.0), clamp(g * 0.6 - 0.15, 0.0, 1.0)) * g * inf.w, 0.0); }
+vec4 ringk() { float r = length(uv), q = inf.z; if (r > 1.0) return vec4(0.0); float R = 0.95 * (1.0 - pow(1.0 - q, 2.6)); float w = 0.22 * (1.0 - q) + 0.015; float m = smoothstep(w, 0.0, abs(r - R)) ; float in1 = smoothstep(R, R - 0.5, r) * 0.0 + step(r, R) * pow(r / max(R, 0.01), 4.0) * 0.35; return vec4(mix(col.rgb, vec3(1.0), m * m * 0.7) * (m + in1) * (1.0 - q) * smoothstep(1.0, 0.93, r) * col.a * 1.3, 0.0); }
+vec4 shieldk(float t) { float r = length(uv); if (r > 1.0) return vec4(0.0); float z = sqrt(1.0 - r * r); vec2 p = uv / (0.55 + z * 0.6) * 5.0; vec2 s = vec2(1.0, 1.732); vec2 a = mod(p, s) - s * 0.5, b = mod(p - s * 0.5, s) - s * 0.5; vec2 h = dot(a, a) < dot(b, b) ? a : b; vec2 ah = abs(h); float hx = max(ah.x, dot(ah, vec2(0.5, 0.866))); float ln1 = smoothstep(0.42, 0.5, hx); vec2 id = p - h; float tw = 0.5 + 0.5 * sin(t * 2.2 + h1(id) * 30.0); float fr = pow(1.0 - z, 2.0); float sw = smoothstep(0.16, 0.0, abs(fract(t * 0.35) * 3.0 - 1.5 - uv.y)); float v = fr * 0.85 + ln1 * (0.16 + 0.3 * fr + 0.5 * sw) + tw * tw * 0.07 + smoothstep(0.35, 0.0, length(uv - vec2(-0.35, -0.5))) * 0.25; return vec4(mix(col.rgb, vec3(1.0), fr * 0.4) * v * smoothstep(1.0, 0.96, r) * inf.w, 0.0); }
 void main() {
   float t = _Time.x, k = inf.x; vec4 o;
   if (k < 0.5) o = body(t); else if (k < 1.5) o = fin(t); else if (k < 2.5) o = aura(t); else if (k < 3.5) o = eye(t); else if (k < 4.5) o = circ(t);
-  else if (k < 5.5) o = trail(t); else if (k < 6.5) o = star(); else if (k < 7.5) o = water(t); else if (k < 8.5) o = floorl(t); else o = rock(t);
+  else if (k < 5.5) o = trail(t); else if (k < 6.5) o = star(); else if (k < 7.5) o = water(t); else if (k < 8.5) o = floorl(t); else if (k < 9.5) o = rock(t);
+  else if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else if (k < 14.5) o = ringk(); else o = shieldk(t);
   gl_FragColor = o;
 }"#;
 
@@ -152,6 +163,18 @@ impl Gfx {
     pub fn fx_aura(&self, x: f32, y: f32, r: f32, c: Color, c2: Color, rk: usize, seed: f32) { self.on(|| self.sq(x, y, r, r * 0.86, c, vec4(2.0, pack(c2), seed, rk as f32))); }
     pub fn fx_circle(&self, x: f32, y: f32, r: f32, flat: f32, c: Color) { self.on(|| self.sq(x, y, r, r * flat, c, vec4(4.0, 0.0, 0.0, 0.0))); }
     pub fn fx_star(&self, x: f32, y: f32, r: f32, c: Color) { self.on(|| self.sq(x, y, r, r, c, vec4(6.0, 0.0, 0.0, 0.0))); }
+    pub fn fx_ring(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, q: f32) { if !self.on(|| self.sq(x, y, rx, ry, c, vec4(14.0, 0.0, q, 0.0))) { self.ring(x, y, rx * q.max(0.05), 2.0, alpha(c, 1.0 - q)); } }
+    pub fn fx_shield(&self, x: f32, y: f32, r: f32, c: Color, a: f32) { if !self.on(|| self.sq(x, y, r, r, c, vec4(15.0, 0.0, 0.0, a))) { self.ring(x, y, r, 2.0, c); } }
+    /// hình chữ nhật xoay: từ a tới b, rộng w mỗi bên
+    fn strip(&self, a: Vec2, b: Vec2, w: f32, c: Color, n: Vec4) { let d = (b - a).normalize_or_zero(); let o = vec2(-d.y, d.x) * w; let s = self.s; quad([(a - o) * s, (b - o) * s, (b + o) * s, (a + o) * s], c, n); }
+    pub fn fx_bolt(&self, a: Vec2, b: Vec2, w: f32, c: Color, sd: f32, i: f32) { if !self.on(|| self.strip(a, b, w, c, vec4(13.0, 0.0, sd % 50.0, i))) { self.line(a.x, a.y, b.x, b.y, 2.0, alpha(c, i)); } }
+    /// lửa cháy từ gốc p theo hướng d
+    pub fn fx_flame(&self, p: Vec2, d: Vec2, l: f32, w: f32, c: Color, c2: Color, sd: f32) { if !self.on(|| { let o = vec2(-d.y, d.x) * w; let e = p + d * l; let s = self.s; quad([(e - o) * s, (e + o) * s, (p + o) * s, (p - o) * s], c, vec4(11.0, pack(c2), sd % 50.0, 0.0)); }) { let o = vec2(-d.y, d.x) * w * 0.5; self.tri(p - o, p + o, p + d * l * 0.8, alpha(c, 0.7)); } }
+    pub fn fx_wave(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, c2: Color, q: f32) { if !self.on(|| self.sq(x, y, rx, ry, c, vec4(12.0, pack(c2), q, 0.0))) { self.ell(x, y, rx.abs() * 0.5, ry * 0.7, 0.0, alpha(c, 0.4)); } }
+    pub fn fx_slash(&self, x: f32, y: f32, r: f32, rot: f32, c: Color, c2: Color, q: f32) { if !self.on(|| { let (cs, sn) = (rot.cos() * r, rot.sin() * r); let s = self.s; let p = |a: f32, b: f32| vec2(x + a * cs - b * sn, y + a * sn + b * cs) * s; quad([p(-1.0, -1.0), p(1.0, -1.0), p(1.0, 1.0), p(-1.0, 1.0)], c, vec4(10.0, pack(c2), q, 0.0)); }) { self.line(x - rot.cos() * r, y - rot.sin() * r, x + rot.cos() * r, y + rot.sin() * r, 3.0, alpha(c, 1.0 - q)); } }
+    /// dải sáng mờ dần ở mép; a0, a1: độ mờ hai đầu (0 đậm, 1 mờ)
+    pub fn fx_beam(&self, a: Vec2, b: Vec2, w: f32, c: Color, a0: f32, a1: f32) { if w < 0.1 || (a - b).length() < 0.5 { return; } let (p, q) = if a1 > a0 { (b, a) } else { (a, b) }; let flat = a0 == a1;
+        if !self.on(|| { let d = (q - p).normalize_or_zero(); let o = vec2(-d.y, d.x) * w; let s = self.s; let n = vec4(5.0, pack(mix(c, WHITE, 0.5)), 0.0, 0.0); let e = if flat { 0.25 } else { 1.0 }; draw_mesh(&Mesh { vertices: vec![vx((p - o) * s, 0.0, 0.0, c, n), vx((p + o) * s, 0.0, 1.0, c, n), vx((q - o) * s, e, 0.0, c, n), vx((q + o) * s, e, 1.0, c, n)], indices: vec![0, 1, 2, 1, 3, 2], texture: None }); }) { self.line(a.x, a.y, b.x, b.y, w * 0.5, alpha(c, 0.5)); } }
     /// vệt sáng theo đường bơi, điểm đầu là mới nhất
     pub fn fx_trail(&self, p: &[Vec2], w: f32, c: Color, c2: Color) {
         if p.len() < 3 { return; }

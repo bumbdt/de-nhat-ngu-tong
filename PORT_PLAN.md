@@ -70,3 +70,7 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Cá vẽ bằng shader (src/fx.rs): một shader cho thân, vây, mắt, hào quang, pháp trận, vệt sáng, ánh nước, đá, rong. Loại hình và màu phụ gói trong `normal` của đỉnh.
 - Máy không biên dịch được shader thì tự dùng cách vẽ cũ (NGU_NOFX=1 để thử). Dưới 40 hình/giây trong 4 giây thì tắt ánh nước (Gfx.lq).
 - NGU_PANEL=ngu: trang trưng bày loài theo phẩm; NGU_W, NGU_H: cỡ cửa sổ.
+
+## 1.8.0
+- Hiệu ứng trận (src/vfx.rs): Battle.v là hàng đợi hình, t < 0 là lúc chiêu đang bay. Chỉ để nhìn, không đổi kết quả trận. Shader thêm kiểu 10 đến 15 trong src/fx.rs (đã hết chỗ, muốn thêm phải mở rộng mod 16).
+- Màn xuất chiêu: Battle.cut. Thử một chiêu: NGU_PANEL=fight NGU_SK=hoa3 (NGU_CUT=1 để xem màn xuất chiêu).
