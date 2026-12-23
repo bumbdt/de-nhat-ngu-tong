@@ -72,5 +72,10 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - NGU_PANEL=ngu: trang trưng bày loài theo phẩm; NGU_W, NGU_H: cỡ cửa sổ.
 
 ## 1.8.0
-- Hiệu ứng trận (src/vfx.rs): Battle.v là hàng đợi hình, t < 0 là lúc chiêu đang bay. Chỉ để nhìn, không đổi kết quả trận. Shader thêm kiểu 10 đến 15 trong src/fx.rs (đã hết chỗ, muốn thêm phải mở rộng mod 16).
+- Hiệu ứng trận (src/vfx.rs): Battle.v là hàng đợi hình, t < 0 là lúc chiêu đang bay. Chỉ để nhìn, không đổi kết quả trận. Shader thêm kiểu 10 đến 15 trong src/fx.rs.
 - Màn xuất chiêu: Battle.cut. Thử một chiêu: NGU_PANEL=fight NGU_SK=hoa3 (NGU_CUT=1 để xem màn xuất chiêu).
+
+## 1.9.0
+- Cảnh độ kiếp, hóa hình, phi thăng (src/kiep.rs). Pha: 0 tụ mây, 1 giáng sét, 2 lặng, 3 kết quả. Thiên kiếp ghi kết quả ở đầu pha 3; hóa hình và phi thăng ghi ngay khi bấm, cảnh chỉ diễn lại.
+- Loại hình trong shader nay là mod 32 (0 đến 18 đã dùng).
+- Thử: NGU_LIVE=0/1/2 chạy thật; NGU_PANEL=kiep với NGU_KT (giây), NGU_KC (cảnh giới), NGU_KM (loại), NGU_KOK (0 thua) để chụp hình.

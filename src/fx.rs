@@ -13,7 +13,7 @@ void main() {
   gl_Position = Projection * Model * vec4(position, 1.0);
   uv = texcoord; col = color0 / 255.0; pos = position.xy;
   float p = normal.y; float r = floor(p / 65536.0); p -= r * 65536.0; float g = floor(p / 256.0); col2 = vec3(r, g, p - g * 256.0) / 255.0;
-  float kind = mod(normal.x, 16.0); inf = vec4(kind, floor(normal.x / 16.0 + 0.001), normal.z, normal.w);
+  float kind = mod(normal.x, 32.0); inf = vec4(kind, floor(normal.x / 32.0 + 0.001), normal.z, normal.w);
 }"#;
 
 const FS: &str = r#"#version 100
@@ -132,11 +132,14 @@ vec4 wavek(float t) { // sóng cuộn dâng từ trái sang phải
 vec4 bolt() { float x = uv.x, sd = inf.z; float e = 1.0 - abs(x); float o = (ns(vec2(x * 3.0 + sd * 7.0, sd)) - 0.5) * 1.3 + (ns(vec2(x * 9.0 + sd * 3.0, sd + 4.0)) - 0.5) * 0.6; o *= smoothstep(0.0, 0.25, e); float d = abs(uv.y - o); float o2 = o + (ns(vec2(x * 6.0 + sd, sd + 9.0)) - 0.5) * 1.1 * smoothstep(-0.4, 0.6, x); float d2 = abs(uv.y - o2); float g = exp(-d * 9.0) * 0.8 + smoothstep(0.07, 0.01, d) * 1.4 + exp(-d2 * 16.0) * 0.4 + smoothstep(0.04, 0.0, d2) * 0.7; g *= smoothstep(1.0, 0.7, abs(uv.y)); return vec4(mix(col.rgb, vec3(1.0), clamp(g * 0.6 - 0.15, 0.0, 1.0)) * g * inf.w, 0.0); }
 vec4 ringk() { float r = length(uv), q = inf.z; if (r > 1.0) return vec4(0.0); float R = 0.95 * (1.0 - pow(1.0 - q, 2.6)); float w = 0.22 * (1.0 - q) + 0.015; float m = smoothstep(w, 0.0, abs(r - R)) ; float in1 = smoothstep(R, R - 0.5, r) * 0.0 + step(r, R) * pow(r / max(R, 0.01), 4.0) * 0.35; return vec4(mix(col.rgb, vec3(1.0), m * m * 0.7) * (m + in1) * (1.0 - q) * smoothstep(1.0, 0.93, r) * col.a * 1.3, 0.0); }
 vec4 shieldk(float t) { float r = length(uv); if (r > 1.0) return vec4(0.0); float z = sqrt(1.0 - r * r); vec2 p = uv / (0.55 + z * 0.6) * 5.0; vec2 s = vec2(1.0, 1.732); vec2 a = mod(p, s) - s * 0.5, b = mod(p - s * 0.5, s) - s * 0.5; vec2 h = dot(a, a) < dot(b, b) ? a : b; vec2 ah = abs(h); float hx = max(ah.x, dot(ah, vec2(0.5, 0.866))); float ln1 = smoothstep(0.42, 0.5, hx); vec2 id = p - h; float tw = 0.5 + 0.5 * sin(t * 2.2 + h1(id) * 30.0); float fr = pow(1.0 - z, 2.0); float sw = smoothstep(0.16, 0.0, abs(fract(t * 0.35) * 3.0 - 1.5 - uv.y)); float v = fr * 0.85 + ln1 * (0.16 + 0.3 * fr + 0.5 * sw) + tw * tw * 0.07 + smoothstep(0.35, 0.0, length(uv - vec2(-0.35, -0.5))) * 0.25; return vec4(mix(col.rgb, vec3(1.0), fr * 0.4) * v * smoothstep(1.0, 0.96, r) * inf.w, 0.0); }
+vec4 cloud(float t) { vec2 p = uv; float n = fb(p * vec2(1.7, 1.3) + vec2(inf.w + t * 0.12, inf.w * 1.7 - t * 0.05)); float n2 = fb(p * 3.6 + vec2(inf.w - t * 0.2, t * 0.09)); float d = 1.0 - length(p * vec2(1.0, 1.05)) + (n - 0.5) * 1.1; float a = smoothstep(0.12, 0.55, d) * smoothstep(1.0, 0.8, length(p)); float sh = clamp(0.35 + (n2 - 0.4) * 1.6 - p.y * 0.35, 0.0, 1.0); vec3 c = col.rgb * (0.55 + 1.1 * sh); c += col2 * inf.z * (smoothstep(0.35, 0.85, n2 + p.y * 0.35) * 0.9 + pow(ns(p * 2.0 + t * 1.5 + inf.w), 5.0) * 1.6 * inf.z); a *= col.a; return vec4(c * a, a); }
+vec4 vortex(float t) { float r = length(uv); if (r > 1.0) return vec4(0.0); float a = atan(uv.y, uv.x); float s = 0.5 + 0.5 * sin(a * 3.0 + log(r + 0.03) * 6.0 + t * 2.2); float s2 = 0.5 + 0.5 * sin(a * 5.0 + log(r + 0.03) * 9.0 + t * 3.4); float n = fb(vec2(a * 2.0 + sin(a), r * 5.0 - t)); float g = (pow(s, 3.0) * 0.7 + pow(s2, 5.0) * 0.45) * (0.5 + n) * smoothstep(1.0, 0.45, r); float core = exp(-r * r * 22.0) * 1.3; return vec4((mix(col.rgb, col2, clamp(core + g * 0.35, 0.0, 1.0)) * (g + core)) * col.a * inf.z, 0.0); }
+vec4 pillar(float t) { float x = uv.x, y = uv.y; float c = exp(-x * x * 26.0) * 1.0 + exp(-x * x * 5.0) * 0.5; float st = pow(ns(vec2(x * 9.0, y * 3.0 + t * 3.2)), 3.0) * 1.3 + pow(ns(vec2(x * 22.0, y * 6.0 + t * 5.5)), 6.0) * 1.8; float e = smoothstep(1.0, 0.55, abs(x)); float v = (c + st * 0.8 * exp(-x * x * 3.0)) * e * smoothstep(1.0, 0.86, y); return vec4(mix(col.rgb, col2, clamp(exp(-x * x * 30.0) + st * 0.3, 0.0, 1.0)) * v * col.a, 0.0); }
 void main() {
   float t = _Time.x, k = inf.x; vec4 o;
   if (k < 0.5) o = body(t); else if (k < 1.5) o = fin(t); else if (k < 2.5) o = aura(t); else if (k < 3.5) o = eye(t); else if (k < 4.5) o = circ(t);
   else if (k < 5.5) o = trail(t); else if (k < 6.5) o = star(); else if (k < 7.5) o = water(t); else if (k < 8.5) o = floorl(t); else if (k < 9.5) o = rock(t);
-  else if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else if (k < 14.5) o = ringk(); else o = shieldk(t);
+  else if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else if (k < 14.5) o = ringk(); else if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else o = pillar(t);
   gl_FragColor = o;
 }"#;
 
@@ -164,6 +167,10 @@ impl Gfx {
     pub fn fx_circle(&self, x: f32, y: f32, r: f32, flat: f32, c: Color) { self.on(|| self.sq(x, y, r, r * flat, c, vec4(4.0, 0.0, 0.0, 0.0))); }
     pub fn fx_star(&self, x: f32, y: f32, r: f32, c: Color) { self.on(|| self.sq(x, y, r, r, c, vec4(6.0, 0.0, 0.0, 0.0))); }
     pub fn fx_ring(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, q: f32) { if !self.on(|| self.sq(x, y, rx, ry, c, vec4(14.0, 0.0, q, 0.0))) { self.ring(x, y, rx * q.max(0.05), 2.0, alpha(c, 1.0 - q)); } }
+    /// mây: lit là độ sáng chớp trong mây (0..1)
+    pub fn fx_cloud(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, c2: Color, lit: f32, sd: f32) { if !self.on(|| self.sq(x, y, rx, ry, c, vec4(16.0, pack(c2), lit, sd))) { self.ell(x, y, rx * 0.7, ry * 0.6, 0.0, alpha(c, c.a * 0.6)); } }
+    pub fn fx_vortex(&self, x: f32, y: f32, r: f32, flat: f32, c: Color, c2: Color, i: f32) { if r < 1.0 { return; } if !self.on(|| self.sq(x, y, r, r * flat, c, vec4(17.0, pack(c2), i, 0.0))) { self.ell(x, y, r * 0.6, r * flat * 0.6, 0.0, alpha(c, 0.3)); } }
+    pub fn fx_pillar(&self, x: f32, y0: f32, y1: f32, w: f32, c: Color, c2: Color) { if !self.on(|| self.sq(x, (y0 + y1) / 2.0, w, (y1 - y0) / 2.0, c, vec4(18.0, pack(c2), 0.0, 0.0))) { self.rect(x - w * 0.4, y0, w * 0.8, y1 - y0, alpha(c, c.a * 0.35)); } }
     pub fn fx_shield(&self, x: f32, y: f32, r: f32, c: Color, a: f32) { if !self.on(|| self.sq(x, y, r, r, c, vec4(15.0, 0.0, 0.0, a))) { self.ring(x, y, r, 2.0, c); } }
     /// hình chữ nhật xoay: từ a tới b, rộng w mỗi bên
     fn strip(&self, a: Vec2, b: Vec2, w: f32, c: Color, n: Vec4) { let d = (b - a).normalize_or_zero(); let o = vec2(-d.y, d.x) * w; let s = self.s; quad([(a - o) * s, (b - o) * s, (b + o) * s, (a + o) * s], c, n); }
@@ -188,7 +195,7 @@ impl Gfx {
     /// rong lá: thân uốn, lá là dải vây mềm
     pub fn fx_kelp(&self, x: f32, y: f32, h: f32, w: f32, t: f32, c: Color, c2: Color) -> bool {
         self.on(|| { let s = self.s; let n = 16; let at = |q: f32| vec2(x + ((t * 0.9 + q * 3.2 + x).sin() * 0.075 + (t * 0.37 + x * 2.0).sin() * 0.05) * h * q, y - q * h);
-            let nn = vec4(1.0 + 16.0 * 2.0, pack(c2), 0.0, 0.8);
+            let nn = vec4(1.0 + 32.0 * 2.0, pack(c2), 0.0, 0.8);
             for i in 1..n { let q = i as f32 / n as f32; let p = at(q); let sd = if i % 2 == 0 { 1.0 } else { -1.0 }; let l = w * (2.6 - q * 1.5); let an = -1.0 + (t * 1.1 + i as f32 * 0.6 + x).sin() * 0.16; let d = vec2(an.cos() * sd, an.sin()); let o = vec2(-d.y, d.x); let mut vs = vec![];
                 for j in 0..=5 { let k = j as f32 / 5.0; let m = p + d * l * k + vec2(0.0, -k * k * l * 0.25); let b = o * w * 0.34 * (k * 2.7 + 0.35).sin().max(0.0); vs.push(vx((m - b) * s, k * 0.94, 0.05, c, nn)); vs.push(vx((m + b) * s, k * 0.94, 0.95, c, nn)); } grid(vs, 2); }
             let mut vs = vec![]; for i in 0..=n { let q = i as f32 / n as f32; let p = at(q); let b = w * 0.16 * (1.0 - q * 0.7); vs.push(vx((p - vec2(b, 0.0)) * s, 0.1, 0.1, mix(c, c2, q * 0.5), nn)); vs.push(vx((p + vec2(b, 0.0)) * s, 0.1, 0.9, mix(c, c2, q * 0.5), nn)); } grid(vs, 2); })
@@ -220,7 +227,7 @@ impl Gfx {
         let (f0, f1) = (dv(mix(f0, lk.a, 0.2)), dv(f1));
         let seed = (k.bytes().map(|b| b as u32).sum::<u32>() + (lk.a.r * 91.0) as u32 + (lk.f.g * 57.0) as u32) % 64;
         let det = ((size * s - 9.0) / 22.0).clamp(0.0, 0.9); let sw = seed as f32 + 64.0 * lk.r as f32 + det;
-        let fnm = |rays: f32| vec4(1.0 + 16.0 * rays, pack(f1), t % 100.0, sw);
+        let fnm = |rays: f32| vec4(1.0 + 32.0 * rays, pack(f1), t % 100.0, sw);
         self.on(|| {
             // một mảnh vây: gốc -> ngọn, theo từng tia, ngọn trễ nhịp hơn gốc
             let sheet = |rays: usize, seg: usize, nr: f32, c: Color, f: &dyn Fn(f32, f32) -> Vec2| { let n = fnm(nr); let mut vs = Vec::with_capacity((rays + 1) * (seg + 1)); for i in 0..=rays { let a = i as f32 / rays as f32; for j in 0..=seg { let q = j as f32 / seg as f32; let p = f(a, q); vs.push(vx(tp(p.x, p.y), q, a, c, n)); } } grid(vs, seg + 1); };
@@ -247,10 +254,10 @@ impl Gfx {
                 sheet(12, 5, 6.0, if back { mix(f0, BLACK, 0.35) } else { f0 }, &|a, q| { let an = 0.35 + a * 0.85 + fl * 0.22 * (0.4 + q); let r = size * 0.62 * big * (0.72 + 0.4 * (a * 2.6).sin()) * q; vec2(o.x - an.cos() * r, o.y + an.sin() * r + (a - 0.5) * size * 0.10) }); };
             pec(true);
             // bờm lửa
-            if lk.x.contains('m') { let (c0, c1) = (dv(hex("#ff5a1e")), dv(hex("#ffe08a"))); for i in 0..7 { let u = 0.58 + i as f32 * 0.052; let (pt, _) = prof(u); let o = vec2(ux(u), wave(u) - pt * hgt * 0.8); let l = size * (0.62 + 0.2 * (t * 5.0 + i as f32 * 1.7).sin()); let nn = vec4(1.0 + 16.0, pack(c1), 0.0, 192.8); let mut vs = vec![]; for j in 0..=6 { let q = j as f32 / 6.0; let b = size * 0.13 * (1.0 - q); let p = vec2(o.x - q * l * 0.75 + (t * 7.0 + q * 5.0 + i as f32).sin() * size * 0.06 * q, o.y - q * l * 0.7); let (a1, a2) = (tp(p.x - b, p.y), tp(p.x + b, p.y)); vs.push(vx(a1, q * 0.93, 0.06, c0, nn)); vs.push(vx(a2, q * 0.93, 0.94, c0, nn)); } grid(vs, 2); } }
+            if lk.x.contains('m') { let (c0, c1) = (dv(hex("#ff5a1e")), dv(hex("#ffe08a"))); for i in 0..7 { let u = 0.58 + i as f32 * 0.052; let (pt, _) = prof(u); let o = vec2(ux(u), wave(u) - pt * hgt * 0.8); let l = size * (0.62 + 0.2 * (t * 5.0 + i as f32 * 1.7).sin()); let nn = vec4(1.0 + 32.0, pack(c1), 0.0, 192.8); let mut vs = vec![]; for j in 0..=6 { let q = j as f32 / 6.0; let b = size * 0.13 * (1.0 - q); let p = vec2(o.x - q * l * 0.75 + (t * 7.0 + q * 5.0 + i as f32).sin() * size * 0.06 * q, o.y - q * l * 0.7); let (a1, a2) = (tp(p.x - b, p.y), tp(p.x + b, p.y)); vs.push(vx(a1, q * 0.93, 0.06, c0, nn)); vs.push(vx(a2, q * 0.93, 0.94, c0, nn)); } grid(vs, 2); } }
             // thân
             let pat = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
-            let nb = vec4(16.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
+            let nb = vec4(32.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
             for i in 0..=m { let u = i as f32 / m as f32; let (pt, pb) = prof(u); let y0 = wave(u); let (ct, cb) = if lk.m.len() >= 2 { let c = grad(&lk.m, u); (mix(c, BLACK, 0.10), mix(c, lk.b, 0.6)) } else { (mix(lk.a, BLACK, 0.08), lk.b) };
                 for j in 0..w { let v = j as f32 / (w - 1) as f32 * 2.0 - 1.0; let z = ((v + 0.55) / 1.35).clamp(0.0, 1.0); let c = mix(ct, cb, z * z * (3.0 - 2.0 * z)); let yy = if v < 0.0 { v * pt } else { v * pb } * hgt + y0; vs.push(vx(tp(ux(u), yy), u, v, dv(c), nb)); } }
             grid(vs, w);
