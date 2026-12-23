@@ -5,7 +5,7 @@ use crate::vfx::Vfx;
 /// m: 0 thiên kiếp, 1 hóa hình kiếp, 2 phi thăng. ph: 0 tụ mây, 1 giáng sét, 2 lặng, 3 kết quả
 pub struct Kp { pub id: String, pub m: u8, pub f: Fish, pub hh: String, pub n: u32, pub i: u32, pub ph: u8, pub t: f32, pub ok: bool, pub from: Vec2, pub fl: f32, pub a: f32, pub shake: f32, pub bolts: Vec<(Vec2, Vec2, f32, f32, f32)>, pub v: Vec<Vfx>, pub big: String, pub sub: String, pub msg: String, pub hit: bool }
 const GATHER: f32 = 1.7; const HUSH: f32 = 0.75; const LONG: f32 = 1.25; const EACH: f32 = 0.62;
-fn dur3(k: &Kp) -> f32 { if k.m == 2 { 4.6 } else if k.ok { 3.2 } else { 2.3 } }
+fn dur3(k: &Kp) -> f32 { if k.m == 2 { 4.6 } else if k.ok { if k.m == 1 { 4.6 } else { 3.2 } } else { 2.3 } }
 /// màu lôi kiếp theo giới: lam tím, vàng kim, đỏ máu, trắng ngũ sắc
 fn kcol(c: u32) -> (Color, Color) { if c >= 42 { (hex("#ffe6ff"), hex("#c86aff")) } else if c >= 33 { (hex("#ffc0b0"), hex("#ff3a4a")) } else if c >= 18 { (hex("#fff0b0"), hex("#ffb020")) } else { (hex("#dfe8ff"), hex("#6a7cff")) } }
 fn eo(q: f32) -> f32 { 1.0 - (1.0 - q.clamp(0.0, 1.0)).powi(3) }
@@ -69,7 +69,7 @@ impl App {
         None
     }
     fn kp_c(&self) -> Vec2 { let t = self.tank(); vec2(t.x + t.w * 0.5, t.y + t.h * 0.54) }
-    fn kp_l(&self, k: &Kp) -> f32 { (self.fsize(&k.f) * 1.3).clamp(30.0, 58.0) }
+    fn kp_l(&self, k: &Kp) -> f32 { (self.fsize(&k.f) * 1.3).clamp(if k.m == 1 { 50.0 } else { 30.0 }, 58.0) }
     pub fn kp_draw(&self) {
         let Some(k) = &self.kp else { return };
         let g = &self.g; let tank = self.tank(); let t = self.t; let s = g.s; let l = self.kp_l(k); let c0 = self.kp_c(); let cg = if k.ph == 3 && k.ok && k.m == 0 { k.f.cg.saturating_sub(1) } else { k.f.cg };
@@ -104,7 +104,13 @@ impl App {
         // linh khí hút vào cá lúc tụ lực
         if k.ph < 3 { let sp = if k.ph == 2 { 1.6 } else { 0.7 }; for j in 0..18 { let z = j as f32; let u = (t * sp * (0.6 + (z * 0.37).fract() * 0.6) + z * 0.13).fract(); let an = z * 2.4 + u * 1.6; let rr = l * 4.4 * (1.0 - u) + l * 0.4; g.fx_star(p.x + an.cos() * rr, p.y + an.sin() * rr * 0.8, 11.0 * u, alpha(if j % 3 == 0 { kc } else { hex("#ffe9a0") }, u * e0)); } g.fx_aura(p.x, p.y, l * 2.4, alpha(hex("#ffd98a"), 0.6 * e0), core, 5, 2.0); }
         let lk = look(&k.f);
-        if !k.f.hh.is_empty() && k.f.ng == 0 { g.human(&k.f.k, &lk, p.x, p.y, fl * 0.9, 1.0, t * 1.3, dim); } else { g.fish(&k.f.k, &lk, p.x, p.y, fl, 1.0, t * if k.ph == 3 && k.m == 2 { 2.4 } else { 1.2 }, tilt, dim); }
+        let ng = !k.f.hh.is_empty() && k.f.ng == 0;
+        if ng && k.m == 1 && k.ph == 3 && k.ok { // lột xác: cá sáng dần rồi co lại, bóng người trắng vươn lên và hiện màu
+            let u = (k.t / 0.55).min(1.0); let v = ((k.t - 0.30) / 0.75).clamp(0.0, 1.0); let ve = eo(v);
+            if u < 1.0 { let mut l0 = lk.clone(); for c in [&mut l0.a, &mut l0.b, &mut l0.f, &mut l0.k] { *c = mix(*c, WHITE, 0.4 + 0.6 * u); } l0.m.clear(); l0.fm.clear(); g.fish(&k.f.k, &l0, p.x, p.y, l * (1.0 - 0.75 * u * u), 1.0, t * 3.0, -1.1 * u, 1.0); }
+            if v > 0.0 { g.nguoi(&k.f.k, &lk, &crate::nguoi::dang(&k.f), p.x, p.y + l * 0.5 * (1.0 - ve), l * 1.24 * (0.35 + 0.65 * ve), 1.0, t * 1.2, 0.0, 1.0, (1.0 - (k.t - 0.75) / 0.8).clamp(0.0, 1.0)); }
+            if k.t < 1.6 { g.fx_star(p.x, p.y, l * 3.4 * (k.t * 3.0).min(1.0) * (1.0 - k.t / 1.6), WHITE); }
+        } else if ng { g.nguoi(&k.f.k, &lk, &crate::nguoi::dang(&k.f), p.x, p.y, fl * 1.15, 1.0, t * 1.2, tilt, dim, 0.0); } else { g.fish(&k.f.k, &lk, p.x, p.y, fl, 1.0, t * if k.ph == 3 && k.m == 2 { 2.4 } else { 1.2 }, tilt, dim); }
         // kết giới mòn dần theo số đạo sét
         if k.ph < 3 && k.m != 2 { let u = if k.n > 0 { k.i as f32 / k.n as f32 } else { 0.0 }; let sc = mix(hex("#ffe08a"), hex("#ff7a4a"), u); g.fx_shield(p.x, p.y, l * 1.85 * e0, sc, (1.25 - u * 0.75 + k.fl * 0.9) * e0);
             for j in 0..(k.i as usize * 2).min(12) { let a = j as f32 * 2.1 + 0.6; let d = vec2(a.cos(), a.sin()); let n = vec2(-d.y, d.x); let b = p + d * l * 1.8; let m = p + d * l * 1.35 + n * l * 0.16 * if j % 2 == 0 { 1.0 } else { -1.0 }; let e = p + d * l * (0.95 + 0.2 * (j as f32 * 1.7).sin()); g.line(b.x, b.y, m.x, m.y, 1.5, alpha(WHITE, 0.75)); g.line(m.x, m.y, e.x, e.y, 1.0, alpha(WHITE, 0.55)); } }

@@ -86,6 +86,7 @@ pub struct Fish {
     pub o: String,
     pub mp: u32, pub hq: f64, pub kq: f64, pub ah: Option<u8>, pub aht: f64, // lịch luyện
     pub hb: u32, pub hh: String, pub ng: u8, // căn cốt, hóa hình
+    pub gt: u8,                      // dáng nhân dạng: 0 theo mã cá, 1 nam, 2 nữ
     pub xa: u32, pub back: f64, pub home: String, // thám hiểm                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]

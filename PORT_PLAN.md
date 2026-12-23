@@ -89,3 +89,11 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Nhật ký (src/nhatky.rs): nhatky.txt là phiên này, nhatky_truoc.txt là phiên trước, nằm cạnh tệp lưu. Gọi nhatky::tin/canh/loi/loi1 khi thêm tính năng mới. Báo cáo có dạng "=== NHẬT KÝ ... ===", cá ghi theo loài/phẩm/cấp/cảnh giới.
 - Tệp lưu: mỗi lần mở đọc được thì cất save2.bak.json; hỏng thì giữ save2.hong.json và lấy bản dự phòng.
 - NGU_LIVE=8 mở trang nhật ký, NGU_LIVE=9 gây văng thử.
+
+## 1.12.0
+- Nhân dạng (src/nguoi.rs): giao nhân vẽ sẵn chia lớp trong assets/nguoi.png, phần đuôi dùng shader thân cá nên giữ vảy, hoa văn, phẩm của từng con. Màu tóc và màu vây nhuộm lúc vẽ bằng mặt nạ (đỏ: tóc, lục: vây và dải lụa, lam: phát sáng) nằm ở 1/4 dưới của tấm ảnh.
+- Tranh tạo bằng code: tools/nhan_dang (kit cọ vẽ, dau mặt, toc tóc, than áo giáp, tay binh khí, dong gộp ảnh). Sửa xong chạy `python3 tools/nhan_dang/dong.py`, nó ghi lại assets/nguoi.png và src/nguoi_bang.rs.
+- Thêm vai trò mới: thêm màu vào PAL (than.py), nhánh trong far và near (tay.py), tên vào R5 (dong.py); test du_bo_phan báo thiếu tranh.
+- Fish.gt: 0 theo mã cá, 1 nam, 2 nữ. Đổi ở trang cá, thẻ Chỉ số.
+- Kho chữ riêng (src/chu.rs) thay kho chữ của macroquad: không nới, không chép lại cả kho. Mọi chữ kiểu cũ đi qua Gfx::text, title_text, tw, ttw; đừng gọi draw_text của macroquad.
+- Thử: NGU_PANEL=nguoi0, nguoi1 (cỡ lớn), nguoi2 (cỡ trong bể); NGU_HH=1 cho cả bể hóa hình; NGU_LIVE=7 mở trang chọn vai trò; NGU_PANEL=kiep NGU_KM=1 NGU_HR=0..4 NGU_KT=8.3 chụp cảnh hóa hình.

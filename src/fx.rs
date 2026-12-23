@@ -85,7 +85,7 @@ vec4 fin(float t) {
 }
 vec4 aura(float t) {
   vec2 p = uv; float r = length(p); if (r > 1.0) return vec4(0.0); float a = atan(p.y, p.x); float rk = inf.w;
-  float w = fb(vec2(a * 1.6 + sin(a) * 1.5, r * 3.0 - t * 0.9 + inf.z)); float w2 = ns(vec2(cos(a) * 4.0 + 5.0, sin(a) * 4.0 + r * 5.0 - t * 1.3));
+  float w = fb(vec2(cos(a) * 2.4 + 6.0 + inf.z, sin(a) * 2.4 + r * 3.0 - t * 0.9 + inf.z)); float w2 = ns(vec2(cos(a) * 4.0 + 5.0, sin(a) * 4.0 + r * 5.0 - t * 1.3));
   float g = pow(1.0 - r, 1.6) * 0.55; float f = smoothstep(0.42, 0.95, w * 0.75 + w2 * 0.45) * smoothstep(1.0, 0.55, r) * smoothstep(0.1, 0.6, r);
   vec3 c = mix(col.rgb, col2, f); return vec4(c * (g + f * 0.75) * col.a, 0.0);
 }
@@ -155,9 +155,9 @@ pub fn load() -> Option<Material> {
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
     match load_material(ShaderSource::Glsl { vertex: VS, fragment: FS }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
 }
-fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
-fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }
-fn grid(vs: Vec<Vertex>, w: usize) { // w: số đỉnh mỗi hàng
+pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
+pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }
+pub fn grid(vs: Vec<Vertex>, w: usize) { // w: số đỉnh mỗi hàng
     let rows = vs.len() / w; let mut ids: Vec<u16> = Vec::with_capacity(rows * w * 6);
     for i in 0..rows - 1 { for j in 0..w - 1 { let a = (i * w + j) as u16; let b = a + w as u16; ids.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]); } }
     draw_mesh(&Mesh { vertices: vs, indices: ids, texture: None });

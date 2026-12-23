@@ -1,4 +1,5 @@
 // Vẽ: tỉ lệ màn hình, chữ, cá, cảnh bể
+use crate::chu::{THUONG, TIEU_DE};
 use crate::data::*;
 use macroquad::prelude::*;
 
@@ -11,11 +12,13 @@ pub struct Gfx {
     pub s: f32,
     pub lw: f32,
     pub lh: f32,
-    pub font: Font,
-    pub title: Font,
+    /// kho chữ (thường và tiêu đề)
+    pub chu: crate::chu::Chu,
     /// shader vẽ cá và ánh nước (None: máy không hỗ trợ, dùng cách vẽ cũ)
     pub fx: Option<Material>,
     pub lq: bool,
+    /// tranh và shader nhân dạng
+    pub ng: Option<crate::nguoi::Ve>,
 }
 
 impl Gfx {
@@ -24,6 +27,11 @@ impl Gfx {
         self.s = (w / 420.0).max(0.5);
         self.lw = w / self.s;
         self.lh = h / self.s;
+        self.chu.dau_khung();
+    }
+    /// nạp sẵn chữ ở các cỡ hay dùng theo đúng cỡ màn hình
+    pub fn nap_chu(&self) -> (usize, usize) {
+        let mut l: Vec<(u8, u16)> = [10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 15.0, 16.0, 18.0].iter().map(|c| (THUONG, self.fs(*c))).collect(); l.push((TIEU_DE, self.fs(19.0))); l.dedup(); self.chu.nap(&l)
     }
     pub fn rect(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { draw_rectangle(x * self.s, y * self.s, w * self.s, h * self.s, c); }
     pub fn rrect(&self, x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
@@ -54,13 +62,13 @@ impl Gfx {
 
     fn fs(&self, size: f32) -> u16 { (size * self.s).round().clamp(6.0, 200.0) as u16 }
     pub fn text(&self, t: &str, x: f32, y: f32, size: f32, c: Color) {
-        draw_text_ex(t, x * self.s, y * self.s, TextParams { font: Some(&self.font), font_size: self.fs(size), color: c, ..Default::default() });
+        self.chu.ve(THUONG, t, x * self.s, y * self.s, self.fs(size), c);
     }
     pub fn title_text(&self, t: &str, x: f32, y: f32, size: f32, c: Color) {
-        draw_text_ex(t, x * self.s, y * self.s, TextParams { font: Some(&self.title), font_size: self.fs(size), color: c, ..Default::default() });
+        self.chu.ve(TIEU_DE, t, x * self.s, y * self.s, self.fs(size), c);
     }
-    pub fn tw(&self, t: &str, size: f32) -> f32 { measure_text(t, Some(&self.font), self.fs(size), 1.0).width / self.s }
-    pub fn ttw(&self, t: &str, size: f32) -> f32 { measure_text(t, Some(&self.title), self.fs(size), 1.0).width / self.s }
+    pub fn tw(&self, t: &str, size: f32) -> f32 { self.chu.rong(THUONG, t, self.fs(size)) / self.s }
+    pub fn ttw(&self, t: &str, size: f32) -> f32 { self.chu.rong(TIEU_DE, t, self.fs(size)) / self.s }
     pub fn text_c(&self, t: &str, cx: f32, y: f32, size: f32, c: Color) { self.text(t, cx - self.tw(t, size) / 2.0, y, size, c); }
     /// Ngắt dòng theo bề rộng; trả về các dòng
     pub fn wrap(&self, t: &str, size: f32, w: f32) -> Vec<String> {
@@ -93,23 +101,6 @@ impl Gfx {
 
     // ---------------- cá ----------------
     /// Vẽ cá loài k với ngoại hình lk. (x,y) logic, size: nửa thân, face: 1 phải / -1 trái, t: pha bơi, tilt: góc nghiêng
-    /// nhân ngư: thân người, đuôi cá
-    pub fn human(&self, k: &str, lk: &crate::fish::Look, x: f32, y: f32, size: f32, face: f32, t: f32, dim: f32) {
-        self.fish(k, lk, x - face * size * 0.3, y + size * 0.15, size * 0.8, face, t, 0.0, dim);
-        let skin = alpha(Color::from_rgba(242, 208, 176, 255), dim); let hair = alpha(lk.a, dim); let robe = alpha(lk.b, dim);
-        let (bx, by) = (x + face * size * 0.42, y - size * 0.25);
-        self.ell(bx, by, size * 0.3, size * 0.5, 0.15 * face, robe);
-        self.tri(vec2(bx - size * 0.3, by + size * 0.1), vec2(bx + size * 0.3, by + size * 0.1), vec2(bx, by + size * 0.55), robe);
-        let sw = (t * 2.0).sin() * 0.15;
-        self.line(bx, by - size * 0.2, bx + face * size * 0.55, by + size * (0.1 + sw), size * 0.1, skin);
-        let (hx, hy) = (bx + face * size * 0.05, by - size * 0.72);
-        self.circ(hx - face * size * 0.08, hy - size * 0.02, size * 0.3, hair);
-        self.circ(hx, hy, size * 0.25, skin);
-        self.ell(hx - face * size * 0.12, hy - size * 0.16, size * 0.24, size * 0.13, -0.3 * face, hair);
-        self.tri(vec2(hx - face * size * 0.25, hy - size * 0.1), vec2(hx - face * size * 0.35, hy + size * 0.55), vec2(hx - face * size * 0.12, hy + size * 0.1), hair);
-        self.circ(hx + face * size * 0.12, hy, size * 0.035 + 0.6, alpha(Color::from_rgba(30, 20, 20, 255), dim));
-        self.circ(bx, by + size * 0.02, size * 0.06, alpha(Color::from_rgba(255, 216, 74, 255), dim));
-    }
     pub fn fish(&self, k: &str, lk: &crate::fish::Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32, dim: f32) {
         if self.fish_fx(k, lk, x, y, size, face, t, tilt, dim) { return; }
         let shp = shape(k);
