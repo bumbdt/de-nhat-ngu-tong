@@ -1,6 +1,6 @@
 // Boss khu vực và boss thế giới (assets/boss.webp, sinh bởi tools/nhan_dang/boss.py). Mỗi tranh vẽ trên một lưới đỉnh nên biết thở, đung đưa, lao tới.
 use super::*;
-use crate::boss_bang::{CAO, T};
+use crate::boss_bang::{CAO, RONG, T};
 use crate::fx::{grid, vx, QUAI};
 
 /// cách cử động: d lắc ngang ở phần đầu, n phập phồng, b bơi (cả thân dập dềnh), g số nhịp mỗi giây
@@ -23,7 +23,7 @@ impl Gfx {
         for i in 0..=ny { let fy = i as f32 / ny as f32; for j in 0..=nx { let fx_ = j as f32 / nx as f32; let (a, b) = (fx_ * w - ox, fy * h - oy); let cao = (-b / oy.max(1.0)).clamp(0.0, 1.2);
             let tho = 1.0 + m.n * (p * 2.0).sin(); let mut px = a * (1.0 - m.n * 0.5 * (p * 2.0).sin()); let mut py = b * tho; // thở
             px += m.d * cao * cao * (p + cao * 1.4).sin() - lao * 34.0 * cao; py += m.b * (p + a * 0.012).sin() * cao.min(1.0) + lao * 5.0 * cao; // lắc, bơi, lao tới (mặt quay trái)
-            v.push(vx(vec2(x + px * k * lat, y + py * k) * s, (q[0] + fx_ * q[2]) / 2048.0, (q[1] + fy * q[3]) / CAO, c, nor)); } }
+            v.push(vx(vec2(x + px * k * lat, y + py * k) * s, (q[0] + fx_ * q[2]) / RONG, (q[1] + fy * q[3]) / CAO, c, nor)); } }
         grid(v, nx + 1);
     }
     /// điểm (a, b) trên tranh boss lúc này nằm ở đâu trên màn hình, tính cả thở và lắc (đúng công thức của `quai`, không lao tới)

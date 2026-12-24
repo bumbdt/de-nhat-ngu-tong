@@ -1,0 +1,24 @@
+# Tranh vẽ bằng AI mã nguồn mở
+
+Từ bản 1.19.0, cá, boss và nhân vật dùng tranh do AI vẽ, chạy ngay trên máy (chỉ CPU, 7 GB RAM là đủ), không tốn phí.
+
+| Thứ | Dùng làm gì | Giấy phép | Nguồn |
+|---|---|---|---|
+| FLUX.2 klein 4B, bản INT8 của OpenVINO | vẽ tranh từ lời tả | Apache 2.0 | huggingface.co/OpenVINO/FLUX.2-klein-4B-int8-ov, bản `55d5dfb459d6062aca6d491e553f6d3890d1f9c8` |
+| BiRefNet lite | tách nền | MIT | huggingface.co/onnx-community/BiRefNet_lite-ONNX, bản `de15b22ba131738a16dff04aab8bdf8dc32e3ac1` |
+| OpenVINO 2026.5.1 | chạy hai mô hình trên CPU | Apache 2.0 | `pip install openvino==2026.5.1 tokenizers==0.22.2` |
+
+## Các bước
+1. `python3 -I loi_ca.py viec.json 4 koi,rong` viết lời tả (cá). Boss và nhân vật: `loi_boss.py`. Hình người, phong cảnh: `loi_khac.py`.
+2. `KLEIN_MA=288 KLEIN_DQ=32 python3 -I ve.py viec.json ra/` vẽ. Tranh 736x448 mất khoảng 100 giây trên 2 nhân CPU, 896x704 khoảng 190 giây. Mỗi khâu là một tiến trình riêng để vừa bộ nhớ.
+3. `python3 -I tachnen.py ra/x_t.png ra/x.png` tách nền. Đừng chạy cùng lúc với bước 2, sẽ hết bộ nhớ.
+4. Gom tranh đã chọn vào một thư mục, tên tệp là mã loài: `python3 ca.py nuong <thư mục>` (cá) hoặc `python3 boss.py nuong <thư mục>` (boss, nhân vật).
+   Xem thử cá trước khi nướng: `python3 ca.py xem <thư mục> /tmp/x.png koi,rong`.
+
+## Cách tả
+- Cá: thân đỏ ngọc, vây xanh lam, bụng trắng. Đó là mã màu, `ca.py` tách thành ba kênh rồi shader nhuộm theo gen. Đừng viết "mask" hay "flat color", tranh sẽ phẳng như hoạt hình.
+- Loài dáng lạ thì tả hình bóng trước ("The silhouette of this fish is a nearly perfect circle: ...") rồi mới tới tên loài.
+- Luôn có "isolated on a plain flat light gray background, no shadow". Mọi con quay mặt sang trái.
+- Boss: tả đặc điểm theo cốt truyện trong `assets/truyen.txt`, thêm "Semi-realistic Chinese xianxia fantasy mobile game boss art".
+
+Tranh gốc đã tách nền nằm ở nhánh `tranh-goc` của kho này.

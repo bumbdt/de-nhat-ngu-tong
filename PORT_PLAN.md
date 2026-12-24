@@ -193,3 +193,13 @@ Phần "20 cấp có một hoạt động" mà người chơi yêu cầu. Nhật
 - Cân bằng (mô phỏng): vừa 24 đến 30 ngày, chăm 17 đến 20, ít khoảng 45; đủ 75 sao sau 30 đến 45 ngày; trung bình khoảng hai trận mỗi boss, tệ nhất 14 đến 15 trận.
 - Thử: NGU_PANEL=bc4 (bc4_1 người mới), bd4_1, bp4_0, bl0..bl11, bf4_1, bx, bg, dv4_1; NGU_HAT đổi hạt giống. Kịch bản bấm theo tên nút, chụp ảnh từng bước: `rt/kb.sh <thư mục> <số khung> "Hành trình;Vào;Vào bí cảnh;di;~160;Cất vào"` (`Kb` trong thu.rs). Bản lưu giống người chơi thật: `rt/nhu_that.py`.
   Bảng đo: `bang_suc`, `bang_doi_manh`, `do_nhanh` (đều `--ignored`), `MP_BI=1|2|3`.
+
+## 1.19.0 — đàn cá vẽ lại bằng tranh
+Người chơi thấy cá và boss còn giống game trẻ em, dịch vụ vẽ trả tiền thì đắt. Từ bản này tranh do AI mã nguồn mở vẽ ngay trên máy làm việc, không tốn phí: xem `tools/tranh_ai/README.md` (mô hình, giấy phép, cách tả, các bước).
+- `src/ca.rs`: `Gfx::ca_ve` vẽ một con cá bằng lưới 21 x 8 đỉnh trên tranh `assets/ca.webp` (4096 x 2432, lưới ô 8 x 8, mỗi ô 512 x 304). Bảng đo ở `src/ca_bang.rs` do `tools/tranh_ai/ca.py` sinh ra: mũi, gốc đuôi, lưng, bụng, mắt, hệ số cỡ. Phần vẽ cá bằng công thức cũ đã bỏ; `Gfx::fish` chỉ còn bản dự phòng cho máy không chạy được shader.
+- Ba kênh màu của ca.webp không phải màu thật: R thân, G vây, B trung tính. Shader loại 29 `ca()` nhân với màu gen, thêm hoa văn (`hoav`), ánh ngũ sắc theo phẩm, ánh nước. Alpha của vây giảm dần về ngọn, shader dùng chính nó để chuyển màu gốc vây sang ngọn vây.
+  Dữ liệu gói trong đỉnh: `col.rgb` màu thân, `col.a` vị trí lưng tới bụng, `normal.x` = loại + 32 x (hoa văn, phẩm, độ đậm, x mũi, dài thân), `normal.y` màu hoa văn, `normal.z`, `normal.w` màu gốc vây và ngọn vây. Số gói nội suy có thể lệch chút nên luôn `floor(x + 0.5)`.
+- Mảnh rời tên bắt đầu bằng `_`: `_canh` vây bướm (gen b), `_sung` sừng (gen s). Bờm lửa (gen m), râu (gen r), đuôi đôi (gen k) vẽ bằng lưới riêng trong ca.rs.
+- Thêm loài mới: vẽ tranh, bỏ vào thư mục rồi nướng lại; test `du_ca` nhắc nếu thiếu. Còn trống 0 ô, hết ô thì tăng `HANG`.
+- Boss `muc` đã thay tranh, boss.webp tạm nới ra 4096 (`boss_bang::RONG`). Các boss khác sẽ thay bằng `tools/tranh_ai/boss.py`.
+- Thử: `NGU_PANEL=ngu NGU_LOAI=koi,rong NGU_CO=50` xem cá cỡ lớn; `NGU_SH=src/fx.rs` nạp shader đang sửa mà không cần dựng lại; `rt/nguto.sh`.

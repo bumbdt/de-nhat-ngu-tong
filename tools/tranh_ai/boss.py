@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Xếp tranh boss và nhân vật (đã tách nền, quay mặt sang trái) vào assets/boss.webp, ghi src/boss_bang.rs.
+
+dùng: python3 boss.py nuong <thư mục tranh>
+Tranh nào không có trong thư mục (di vật, vảy, đầu và đuôi rồng) thì lấy ở tools/tranh_ai/goc_boss.webp, vốn cắt từ bộ vẽ bằng mã (tools/nhan_dang/boss.py).
+Cỡ trong game của từng con giữ theo CO: rộng, cao tối đa tính bằng đơn vị.
+"""
+import os, sys, json, math
+import numpy as np
+from PIL import Image
+
+RONG = 4096
+DPV = 2.3          # điểm ảnh trên một đơn vị, tranh mới
+DAY = os.path.dirname(os.path.abspath(__file__))
+GOC = os.path.join(DAY, "..", "..")
+# khung lớn nhất trong game (rộng, cao); nhân vật đứng thì chủ yếu theo chiều cao
+CO = {
+    "cua": (300, 225), "ran": (262, 262), "muc": (286, 254), "huyet": (276, 276), "than": (268, 236), "phuong": (276, 284), "co": (236, 288), "loi": (290, 246),
+    "long": (312, 304), "giao": (318, 318), "kinh": (340, 236), "xa": (330, 300), "ho": (322, 240), "hau": (286, 280), "sa": (300, 252), "ve": (252, 300), "do": (280, 296),
+    "con": (388, 312), "roi": (214, 292), "sua": (274, 296), "quy": (344, 262), "bang": (324, 312), "mac": (250, 306), "cu": (316, 300), "khu": (350, 350),
+    "rua": (170, 226), "ha": (172, 244), "su": (190, 258), "mon": (372, 340),
+}
+CHAN = {"kinh": 26, "ho": 24, "con": 26, "cu": 14, "sua": 8}      # con nào bơi, bay lơ lửng thì gốc nằm dưới chân tranh bấy nhiêu đơn vị
+
+
+def doc_goc():
+    b = json.load(open(os.path.join(DAY, "goc_boss.json")))
+    im = Image.open(os.path.join(DAY, "goc_boss.webp")).convert("RGBA")
+    return {k: (im.crop((v[0], v[1], v[0] + v[2], v[1] + v[3])), v[4:]) for k, v in b.items()}
+
+
+def main():
+    d = sys.argv[2]
+    M = {}
+    for k, (im, g) in doc_goc().items():                    # tranh cũ: alpha đã nhân sẵn
+        M[k] = (np.asarray(im).astype(np.float32) / 255, g)
+    for f in sorted(os.listdir(d)):
+        k = os.path.splitext(f)[0]
+        im = np.asarray(Image.open(os.path.join(d, f)).convert("RGBA")).astype(np.float32) / 255
+        al = im[..., 3]
+        ys, xs = np.nonzero(al > .04)
+        im = im[max(0, ys.min() - 1):ys.max() + 2, max(0, xs.min() - 1):xs.max() + 2].copy()
+        im[..., :3] *= im[..., 3:]
+        h, w = im.shape[:2]
+        rw, rh = CO[k]
+        s = min(rw / w, rh / h)                             # đơn vị trên một điểm ảnh
+        z = min(1.0, DPV * s)
+        nw, nh = max(1, round(w * z)), max(1, round(h * z))
+        kenh = [np.asarray(Image.fromarray(im[..., i]).resize((nw, nh), Image.LANCZOS)) for i in range(4)]
+        a = np.clip(np.dstack(kenh), 0, 1)
+        a[..., :3] = np.minimum(a[..., :3], a[..., 3:])
+        # gốc ngang: trọng tâm phần chân (một phần ba dưới), để lắc quanh chỗ đứng
+        duoi = a[int(nh * .66):, :, 3]
+        cx = float((duoi.sum(0) * np.arange(nw)).sum() / max(1e-3, duoi.sum()))
+        cx = .5 * cx + .5 * nw / 2
+        uw, uh = w * s, h * s
+        M[k] = (a, [round(uw, 1), round(uh, 1), round(cx / nw * uw, 1), round(uh - 5 + CHAN.get(k, 0), 1)])
+    ds = sorted(M.items(), key=lambda q: -q[1][0].shape[0])
+    y, dat = 2, []
+    while ds:
+        x, cao, con = 2, ds[0][1][0].shape[0], []
+        for k, v in ds:
+            h, w = v[0].shape[:2]
+            if x + w + 2 <= RONG:
+                dat.append((k, v, x, y)); x += w + 3
+            else:
+                con.append((k, v))
+        ds, y = con, y + cao + 3
+    CAO = (y + 63) // 64 * 64
+    A = np.zeros((CAO, RONG, 4), np.float32)
+    o = {}
+    for k, (a, g), x, yy in dat:
+        h, w = a.shape[:2]
+        A[yy:yy + h, x:x + w] = a
+        o[k] = [x, yy, w, h] + list(g)
+    p = os.path.join(GOC, "assets/boss.webp")
+    Image.fromarray((A * 255 + .5).astype(np.uint8), "RGBA").save(p, "WEBP", quality=88, alpha_quality=95, method=6, exact=True)
+    with open(os.path.join(GOC, "src/boss_bang.rs"), "w") as f:
+        f.write("// Sinh ra bởi tools/tranh_ai/boss.py, đừng sửa tay.\n/// bề rộng, bề cao ảnh boss.webp\n"
+                f"pub const RONG: f32 = {RONG}.0;\npub const CAO: f32 = {CAO}.0;\n"
+                "/// tên, ô trong ảnh (x, y, rộng, cao điểm ảnh), cỡ (rộng, cao đơn vị), gốc tính từ góc trên trái\n"
+                f"pub const T: [(&str, [f32; 8]); {len(o)}] = [\n")
+        for k in sorted(o):
+            f.write('    ("%s", [%s]),\n' % (k, ", ".join("%.1f" % v for v in o[k])))
+        f.write("];\n")
+    print(len(o), "tranh", RONG, "x", CAO, os.path.getsize(p) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()

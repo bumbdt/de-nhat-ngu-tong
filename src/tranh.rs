@@ -8,17 +8,17 @@ use macroquad::prelude::Vertex;
 
 /// ảnh webp (nén mất bớt, alpha nhân sẵn) thành mảng RGBA
 fn doc_webp(b: &[u8]) -> Result<Image, String> { let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(b)).map_err(|e| e.to_string())?; let (w, h) = d.dimensions(); let mut v = vec![0; d.output_buffer_size().ok_or("quá lớn")?]; d.read_image(&mut v).map_err(|e| e.to_string())?; if !d.has_alpha() { v = v.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(); } Ok(Image { bytes: v, width: w as u16, height: h as u16 }) }
-/// giải mã năm ảnh lớn song song rồi đưa lên card đồ họa (ghi thời gian vào nhật ký)
+/// giải mã sáu ảnh lớn song song rồi đưa lên card đồ họa (ghi thời gian vào nhật ký)
 pub fn nap(fx: &Option<Material>) -> Option<nguoi::Ve> {
     let t0 = get_time(); let doc = |b: &'static [u8]| std::thread::spawn(move || Image::from_file_with_format(b, Some(ImageFormat::Png)).map_err(|e| format!("{:?}", e)));
-    let l = [("nhân dạng", "Ng", doc(include_bytes!("../assets/nguoi.png"))), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", doc(include_bytes!("../assets/canh.png"))), ("bản đồ", "Ln", doc(include_bytes!("../assets/nui.png"))), ("boss", "Bs", std::thread::spawn(|| doc_webp(include_bytes!("../assets/boss.webp"))))]; let mut ng = None;
+    let l = [("nhân dạng", "Ng", doc(include_bytes!("../assets/nguoi.png"))), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", doc(include_bytes!("../assets/canh.png"))), ("bản đồ", "Ln", doc(include_bytes!("../assets/nui.png"))), ("boss", "Bs", std::thread::spawn(|| doc_webp(include_bytes!("../assets/boss.webp")))), ("cá", "Ca", std::thread::spawn(|| doc_webp(include_bytes!("../assets/ca.webp"))))]; let mut ng = None;
     for (ten, lay, h) in l {
         let im = match h.join() { Ok(Ok(i)) => i, Ok(Err(e)) => { nhatky::loi(format!("Không đọc được ảnh {}: {}", ten, e)); continue; } Err(_) => { nhatky::loi(format!("Giải mã ảnh {} bị lỗi", ten)); continue; } };
         let t = unsafe { let c = get_internal_gl().quad_context; let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
             c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); Texture2D::from_miniquad_texture(id) };
         if let Some(m) = fx { m.set_texture(lay, t.weak_clone()); } if lay == "Ng" { ng = Some(nguoi::Ve { t }); } else { std::mem::forget(t); }
     }
-    nhatky::tin(format!("Nạp năm ảnh lớn {:.0} ms", (get_time() - t0) * 1000.0)); ng
+    nhatky::tin(format!("Nạp sáu ảnh lớn {:.0} ms", (get_time() - t0) * 1000.0)); ng
 }
 pub fn o(ten: &str) -> Option<&'static [f32; 8]> { T.binary_search_by(|p| p.0.cmp(ten)).ok().map(|i| &T[i].1) }
 impl Gfx {

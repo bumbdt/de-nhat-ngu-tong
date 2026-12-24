@@ -4,7 +4,6 @@
 // shader hay đổi ảnh là một lệnh vẽ mới, và trên điện thoại chính số lệnh vẽ làm tụt hình.
 use crate::data::*;
 use crate::draw::{alpha, mix, Gfx};
-use crate::fish::Look;
 use macroquad::prelude::*;
 
 const VS: &str = r#"#version 100
@@ -25,7 +24,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec4 inf; varying highp vec2 pos;
-uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform float Sc;
+uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform sampler2D Ca; uniform float Sc;
 #define NEN_Y 1674.0
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -181,6 +180,32 @@ vec4 hop(float t) {
   float bg = st < 3.5 || st > 5.5 ? (1.0 - smoothstep(0.0, 5.0 * Sc, sdb(uv - vec2(0.0, 1.6 * Sc), b, r))) * 0.40 * (1.0 - a) : 0.0; return vec4(c * a, a + bg) * col.a;
 }
 vec3 mo(float p) { p = floor(p + 0.5); float r = floor(p / 65536.0); p -= r * 65536.0; float g = floor(p / 256.0); return vec3(r, g, p - g * 256.0) / 255.0; }
+// cá bằng tranh: Ca có R thân, G vây, B trung tính. col.rgb màu thân ở đỉnh, col.a là v (0 lưng, 1 bụng), col2 màu hoa văn, inf.z inf.w màu gốc vây, ngọn vây
+// inf.y gói: hoa văn 3 bit, phẩm 3 bit, độ đậm 4 bit, x của mũi 4 bit, dài thân 5 bit (mỗi nấc 16 điểm ảnh)
+float hoav(float pat, float u, float v, float cv, float seed, float t) {
+  vec2 sp = vec2(u * 5.0 + seed * 3.7, cv * 1.5 + seed); float m = 0.0;
+  if (pat < 1.5) { vec2 g = vec2(u * 9.0, cv * 3.2); vec2 id = floor(g); vec2 o = vec2(h1(id + seed), h1(id + seed + 9.0)) * 0.5 + 0.25; float d = length(fract(g) - o); m = smoothstep(0.30, 0.20, d) * step(0.35, h1(id + seed + 4.0)) * smoothstep(0.75, 0.2, v); }
+  else if (pat < 2.5) { float w = (ns(vec2(cv * 3.0, seed)) - 0.5) * 0.05; for (int i = 0; i < 3; i++) { float c = 0.24 + float(i) * 0.25 + w; m = max(m, smoothstep(0.058, 0.040, abs(u - c - v * v * 0.02))); } }
+  else if (pat < 3.5) { float w = u * 34.0 + (fb(sp * 1.3) - 0.5) * 11.0; m = smoothstep(0.30, 0.66, sin(w)) * smoothstep(0.75, -0.1, v) * smoothstep(0.05, 0.2, u) * smoothstep(0.95, 0.8, u); }
+  else if (pat < 4.5) { float f = fb(sp * vec2(0.9, 1.0)) - v * 0.13; m = smoothstep(0.49, 0.55, f); }
+  else if (pat < 5.5) { m = smoothstep(0.18, 0.10, abs(cv + 0.12 + sin(u * 9.0) * 0.03)) * smoothstep(0.04, 0.16, u) * smoothstep(0.98, 0.9, u); }
+  else if (pat < 6.5) { float f = fb(vec2(u * 7.0 + t * 0.16, cv * 2.0 - t * 0.1 + seed)); m = smoothstep(0.35, 0.75, f - v * 0.35); }
+  else { vec2 g = vec2(u * 11.0, cv * 4.0); vec2 id = floor(g); vec2 f = fract(g) - 0.5; float tw = 0.5 + 0.5 * sin(t * 2.5 + h1(id + seed) * 40.0); float s = max(0.0, 1.0 - length(f) * 3.2) + max(0.0, 0.12 - abs(f.x) * abs(f.y) * 22.0) * step(length(f), 0.42); m = clamp(s * tw * 1.7, 0.0, 1.0) * step(0.5, h1(id + seed + 2.0)); }
+  return m;
+}
+vec4 ca(float t) {
+  vec4 a = texture2D(Ca, uv); if (a.a < 0.008) return vec4(0.0);
+  float n = floor(inf.y + 0.5); float xl = floor(n / 16384.0); n -= xl * 16384.0; float x0 = floor(n / 1024.0); n -= x0 * 1024.0; float ap = floor(n / 64.0); n -= ap * 64.0; float rk = floor(n / 8.0), pat = n - rk * 8.0;
+  float u = 1.0 - (fract(uv.x * 8.0) * 32.0 - x0) / xl, v = col.a * 2.0 - 1.0; float cv = asin(clamp(v, -0.999, 0.999)) * 0.6366; vec3 f0 = mo(inf.z), f1 = mo(inf.w), b = col.rgb;
+  float l = a.r / max(a.a, 0.01), m = 0.0; if (pat > 0.5 && a.r > 0.02) { m = hoav(pat, u, v, cv, floor(fract(dot(col2, vec3(12.99, 78.23, 37.72))) * 64.0), t); m = clamp(m * (0.72 + 0.55 * l), 0.0, 1.0); }
+  b = mix(b, col2, m); float q = clamp((1.0 - a.a) * 2.38, 0.0, 1.0), g1 = a.g / max(a.a, 0.01); vec3 f = mix(f0, f1, q * q * (3.0 - 2.0 * q));
+  vec3 c = a.r * b * (0.52 + 1.02 * l) + a.g * f * (0.46 + 0.92 * g1) + a.b * mix(vec3(1.0), b, 0.50) * (0.80 + 0.20 * v) * (ap < 14.5 ? 0.05 + 0.047 * ap : 1.0);
+  c = max(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 1.28), vec3(0.0));
+  float w = clamp(0.04 + rk * 0.065, 0.0, 0.42); c = mix(c, c * (0.58 + 0.86 * rain(u * 1.3 + v * 0.55 + l * 0.35 + t * 0.05)), w * (0.40 + 0.60 * l));
+  c += (a.r * b + a.b * 0.15) * caus(pos * 0.028, t) * 0.36 * clamp(0.45 - v, 0.0, 1.0);
+  if (rk > 1.5) { vec2 g = vec2(u * 17.0, cv * 5.0); vec2 id = floor(g); float tw = pow(0.5 + 0.5 * sin(t * 1.7 + h1(id) * 60.0), 18.0); c += a.r * tw * smoothstep(0.30, 0.0, length(fract(g) - 0.5)) * step(0.62, h1(id + 5.0)) * (0.20 + 0.14 * rk); }
+  return vec4(min(c, vec3(a.a * 1.25)), a.a) * (ap / 15.0);
+}
 vec4 nen(float t) { // nền bể: bầu nước và bốn lớp cảnh, mép lấy từ kênh R G B A của tranh
   float i = floor((uv.x * 2048.0 - 1.0) / 409.0), x = (uv.x * 2048.0 - 1.0 - i * 409.0) / 408.0, y = (uv.y * 2048.0 - NEN_Y) / 372.0, h = 1.0 - col.a; vec3 xa = col2, gan = mo(inf.z), sg = mo(inf.w); float X = x * 2.0 - 1.0;
   float lx = clamp(x + sin(t * 1.1 + x * 9.0 + y * 5.0) * 0.007 * smoothstep(1.0, 0.72, y), 0.004, 0.996); vec4 d = texture2D(Cn, uv), u = texture2D(Cn, uv - vec2(0.0010, 0.0017)); d.a = texture2D(Cn, vec2((1.0 + i * 409.0 + lx * 408.0) / 2048.0, uv.y)).a;
@@ -196,7 +221,7 @@ void main() {
   else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
   else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
   else if (k < 20.5) o = body(t); else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
-  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 26.5) o = nen(t); else if (k < 27.5) o = nui(); else o = quai();
+  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 26.5) o = nen(t); else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else o = ca(t);
   gl_FragColor = o;
 }"#;
 
@@ -210,15 +235,16 @@ pub const TRANH: f32 = 25.0;
 pub const NEN: f32 = 26.0;
 pub const NUI: f32 = 27.0;
 pub const QUAI: f32 = 28.0;
+pub const CA: f32 = 29.0;
 pub fn load() -> Option<Material> {
     if std::env::var("NGU_NOFX").is_ok() { return None; }
     use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation};
     // alpha nhân sẵn: alpha 0 là ánh sáng cộng thêm, alpha 1 là vật thể đặc
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
     // bỏ ghi chú trước khi gửi cho máy: chuẩn GLSL ES chỉ cho phép chữ ASCII, có máy từ chối cả trong ghi chú
-    let gon = |s: &str| s.lines().map(|l| l.split("//").next().unwrap_or("").trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"); let (vs, mut fs) = (gon(VS), gon(FS)); if let Ok(l) = std::env::var("NGU_TAT") { for k in l.split(',') { fs = fs.replace(&format!("o = {}(t)", k), "o = vec4(0.0)").replace(&format!("o = {}()", k), "o = vec4(0.0)"); } } // đo từng loại hình tốn bao nhiêu
+    let gon = |s: &str| s.lines().map(|l| l.split("//").next().unwrap_or("").trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"); let ngoai = std::env::var("NGU_SH").ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| s.split("r#\"").nth(2).and_then(|x| x.split("\"#").next()).map(|x| x.to_string())); /* thử shader sửa trong fx.rs mà không cần dựng lại: NGU_SH=src/fx.rs */ let (vs, mut fs) = (gon(VS), gon(ngoai.as_deref().unwrap_or(FS))); if let Ok(l) = std::env::var("NGU_TAT") { for k in l.split(',') { fs = fs.replace(&format!("o = {}(t)", k), "o = vec4(0.0)").replace(&format!("o = {}()", k), "o = vec4(0.0)"); } } // đo từng loại hình tốn bao nhiêu
     debug_assert!(vs.is_ascii() && fs.is_ascii());
-    match load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into(), "Cn".into(), "Ln".into(), "Bs".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
+    match load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into(), "Cn".into(), "Ln".into(), "Bs".into(), "Ca".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
 }
 pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
 pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }
@@ -277,80 +303,6 @@ impl Gfx {
             for i in 1..n { let q = i as f32 / n as f32; let p = at(q); let sd = if i % 2 == 0 { 1.0 } else { -1.0 }; let l = w * (2.6 - q * 1.5); let an = -1.0 + (t * 1.1 + i as f32 * 0.6 + x).sin() * 0.16; let d = vec2(an.cos() * sd, an.sin()); let o = vec2(-d.y, d.x); let mut vs = vec![];
                 for j in 0..=5 { let k = j as f32 / 5.0; let m = p + d * l * k + vec2(0.0, -k * k * l * 0.25); let b = o * w * 0.34 * (k * 2.7 + 0.35).sin().max(0.0); vs.push(vx((m - b) * s, k * 0.94, 0.05, c, nn)); vs.push(vx((m + b) * s, k * 0.94, 0.95, c, nn)); } grid(vs, 2); }
             let mut vs = vec![]; for i in 0..=n { let q = i as f32 / n as f32; let p = at(q); let b = w * 0.16 * (1.0 - q * 0.7); vs.push(vx((p - vec2(b, 0.0)) * s, 0.1, 0.1, mix(c, c2, q * 0.5), nn)); vs.push(vx((p + vec2(b, 0.0)) * s, 0.1, 0.9, mix(c, c2, q * 0.5), nn)); } grid(vs, 2); })
-    }
-
-    /// cá vẽ bằng shader. face nằm giữa -1 và 1 thì cá đang quay đầu
-    pub fn fish_fx(&self, k: &str, lk: &Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32, dim: f32) -> bool {
-        if self.fx.is_none() { return false; }
-        let shp = shape(k); let s = self.s;
-        let pf: Vec<[f32; 3]> = shp["pf"].as_array().map(|a| a.iter().map(|p| [vf(&p[0]) as f32, vf(&p[1]) as f32, vf(&p[2]) as f32]).collect()).unwrap_or(vec![[0., 0.2, 0.2], [1., 0.2, 0.2]]);
-        let tail = vs(&shp["tail"]); let tlen = vf(&shp["tl"]) as f32 * lk.t.clamp(0.5, 2.0);
-        let fin_of = |v: &serde_json::Value| [vf(&v[0]) as f32, vf(&v[1]) as f32, vf(&v[2]) as f32];
-        let (dor, an) = (fin_of(&shp["dor"]), fin_of(&shp["an"]));
-        let len = size * 2.3 * shp["len"].as_f64().unwrap_or(1.0) as f32; let hk = lk.h.clamp(0.6, 1.6); let hgt = size * 0.95;
-        // quay đầu: bề ngang co lại theo góc quay, không co về 0
-        let fc = if face.abs() < 0.16 { 0.16 * if face < 0.0 { -1.0 } else { 1.0 } } else { face };
-        let (cs, sn) = (tilt.cos(), tilt.sin());
-        let tp = |lx: f32, ly: f32| -> Vec2 { let lx = lx * fc; vec2(x + lx * cs - ly * sn, y + lx * sn + ly * cs) * s };
-        let dv = |c: Color| { let g = 0.3 + 0.7 * dim; Color::new(c.r * g, c.g * g, c.b * g, if dim < 0.6 { 0.35 + dim } else { 1.0 }) };
-        // sống lưng cá: sóng lớn dần về đuôi (kiểu ABZU)
-        let wave = |u: f32| { let q = 1.0 - u; (t * 6.0 - q * -0.0 + u * 4.2).sin() * size * (0.015 + 0.10 * q * q) };
-        // Catmull-Rom cho đường viền mượt
-        let prof = |u: f32| -> (f32, f32) { let n = pf.len(); let mut i = 0; while i + 2 < n && u > pf[i + 1][0] { i += 1; } let g = |j: i32| pf[j.clamp(0, n as i32 - 1) as usize]; let (a, b, c, d) = (g(i as i32 - 1), g(i as i32), g(i as i32 + 1), g(i as i32 + 2)); let q = ((u - b[0]) / (c[0] - b[0]).max(1e-4)).clamp(0.0, 1.0); let f = |z: usize| (0.5 * (2.0 * b[z] + (c[z] - a[z]) * q + (2.0 * a[z] - 5.0 * b[z] + 4.0 * c[z] - d[z]) * q * q + (3.0 * b[z] - a[z] - 3.0 * c[z] + d[z]) * q * q * q)).max(0.03) * hk;
-            // bo tròn mõm
-            let m = if u > 0.93 { (1.0 - ((u - 0.93) / 0.07).powi(2)).max(0.0).sqrt() } else { 1.0 }; (f(1) * m, f(2) * m) };
-        let ux = |u: f32| (u - 0.5) * len;
-        let grad = |v: &Vec<Color>, q: f32| { let z = q * (v.len() - 1) as f32; let i = (z.floor() as usize).min(v.len() - 2); mix(v[i], v[i + 1], z - i as f32) };
-        let (f0, f1) = if lk.fm.len() >= 2 { (*lk.fm.last().unwrap(), lk.fm[0]) } else { (mix(lk.f, lk.a, 0.35), mix(lk.f, WHITE, 0.25)) };
-        let (f0, f1) = (dv(mix(f0, lk.a, 0.2)), dv(f1));
-        let seed = (k.bytes().map(|b| b as u32).sum::<u32>() + (lk.a.r * 91.0) as u32 + (lk.f.g * 57.0) as u32) % 64;
-        let det = ((size * s - 9.0) / 22.0).clamp(0.0, 0.9); let sw = seed as f32 + 64.0 * lk.r as f32 + det;
-        let fnm = |rays: f32| vec4(1.0 + 32.0 * rays, pack(f1), t % 100.0, sw);
-        self.on(|| {
-            // một mảnh vây: gốc -> ngọn, theo từng tia, ngọn trễ nhịp hơn gốc
-            let sheet = |rays: usize, seg: usize, nr: f32, c: Color, f: &dyn Fn(f32, f32) -> Vec2| { let n = fnm(nr); let mut vs = Vec::with_capacity((rays + 1) * (seg + 1)); for i in 0..=rays { let a = i as f32 / rays as f32; for j in 0..=seg { let q = j as f32 / seg as f32; let p = f(a, q); vs.push(vx(tp(p.x, p.y), q, a, c, n)); } } grid(vs, seg + 1); };
-            let (top0, bot0) = prof(0.03);
-            let tails: &[f32] = if lk.x.contains('k') { &[-0.34, 0.34] } else { &[0.0] };
-            for &off in tails {
-                let tl = tlen * size * (1.12 + 0.05 * lk.r as f32); let base = vec2(ux(0.0), wave(0.0));
-                let spread = match tail { "fork" | "moon" => 0.72, "half" => 0.98, "veil" => 0.86, "tri" | "sword" => 0.5, _ => 0.62 };
-                let soft = match tail { "veil" | "half" | "flame" => 0.34, "moon" | "stub" => 0.1, _ => 0.2 };
-                sheet(26, 9, 11.0, f0, &|a, q| { let kq = a * 2.0 - 1.0;
-                    let rr = tl * match tail { "fan" => 1.0 + 0.05 * (kq * 13.0).cos(), "half" => 1.02 + 0.06 * (kq * 22.0).cos(), "veil" => 0.86 + 0.42 * (kq * 4.2 + 0.4).sin().abs(), "fork" => 0.46 + 0.68 * kq.abs().powf(1.4), "moon" => 0.26 + 0.9 * kq * kq, "flame" => 0.6 + 0.6 * (kq * 5.0 + t * 0.4).sin().abs(), "sword" => if kq > 0.5 { 0.8 + 3.0 * (kq - 0.5) } else { 0.78 + 0.1 * kq * kq }, "stub" => 0.9 + 0.05 * (kq * 12.0).cos(), "tri" => 0.8 + 0.3 * (1.0 - kq.abs() * 3.0).max(0.0), _ => 1.0 - 0.14 * kq * kq };
-                    let an = std::f32::consts::PI - kq * spread * (0.55 + 0.45 * q) + off * (1.0 - q * 0.3) + (t * 6.0 - 1.0 - q * 1.6).sin() * 0.26 * q.sqrt();
-                    let r = rr * q; let rip = (t * 4.6 - q * 5.0 + kq * 3.4 + off * 3.0).sin() * soft * q * q * size * 0.55;
-                    vec2(base.x + size * 0.12 + an.cos() * r, base.y + kq * (top0 + bot0) * 0.42 * hgt * (1.0 - q) - an.sin() * 0.0 + (std::f32::consts::PI - an).sin() * r * 1.05 + rip + soft * 0.5 * q * q * size) });
-            }
-            let dk = lk.d.clamp(0.5, 2.2);
-            let edge = |spec: [f32; 3], top: bool| { let h = spec[2] * if top { dk } else { 1.0 } * size * 1.12;
-                sheet(18, 5, 9.0, f0, &|a, q| { let u = spec[0] + (spec[1] - spec[0]) * a; let (pt, pb) = prof(u); let e = if top { -pt } else { pb } * hgt; let fh = (std::f32::consts::PI * (0.10 + 0.80 * a.powf(0.8))).sin().max(0.0).powf(0.8) * h * (1.0 + 0.07 * (a * 40.0).cos()); let rip = (t * 4.0 + a * 5.0 - q * 2.5).sin() * 0.09 * q * h;
-                    vec2(ux(u) - q * q * size * (0.30 + 0.25 * (1.0 - a)) + rip, e * 0.80 + wave(u) + if top { -fh * q } else { fh * q }) }); };
-            edge(dor, true); edge(an, false);
-            // vây ngực phía xa
-            let big = if lk.x.contains('b') { 1.9 } else { 1.0 };
-            let pec = |back: bool| { let (pt, pb) = prof(0.70); let o = vec2(ux(0.70), wave(0.70) + (pb - pt) * hgt * 0.2 + pb * hgt * if back { 0.55 } else { 0.38 }); let fl = (t * 3.4 + if back { 1.6 } else { 0.0 }).sin();
-                sheet(12, 5, 6.0, if back { mix(f0, BLACK, 0.35) } else { f0 }, &|a, q| { let an = 0.35 + a * 0.85 + fl * 0.22 * (0.4 + q); let r = size * 0.62 * big * (0.72 + 0.4 * (a * 2.6).sin()) * q; vec2(o.x - an.cos() * r, o.y + an.sin() * r + (a - 0.5) * size * 0.10) }); };
-            pec(true);
-            // bờm lửa
-            if lk.x.contains('m') { let (c0, c1) = (dv(hex("#ff5a1e")), dv(hex("#ffe08a"))); for i in 0..7 { let u = 0.58 + i as f32 * 0.052; let (pt, _) = prof(u); let o = vec2(ux(u), wave(u) - pt * hgt * 0.8); let l = size * (0.62 + 0.2 * (t * 5.0 + i as f32 * 1.7).sin()); let nn = vec4(1.0 + 32.0, pack(c1), 0.0, 192.8); let mut vs = vec![]; for j in 0..=6 { let q = j as f32 / 6.0; let b = size * 0.13 * (1.0 - q); let p = vec2(o.x - q * l * 0.75 + (t * 7.0 + q * 5.0 + i as f32).sin() * size * 0.06 * q, o.y - q * l * 0.7); let (a1, a2) = (tp(p.x - b, p.y), tp(p.x + b, p.y)); vs.push(vx(a1, q * 0.93, 0.06, c0, nn)); vs.push(vx(a2, q * 0.93, 0.94, c0, nn)); } grid(vs, 2); } }
-            // thân
-            let pat = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
-            let nb = vec4(THAN + 32.0 * pat, pack(dv(lk.k)), t % 100.0, sw); let (m, w) = (34, 9); let mut vs = Vec::with_capacity((m + 1) * w);
-            for i in 0..=m { let u = i as f32 / m as f32; let (pt, pb) = prof(u); let y0 = wave(u); let (ct, cb) = if lk.m.len() >= 2 { let c = grad(&lk.m, u); (mix(c, BLACK, 0.10), mix(c, lk.b, 0.6)) } else { (mix(lk.a, BLACK, 0.08), lk.b) };
-                for j in 0..w { let v = j as f32 / (w - 1) as f32 * 2.0 - 1.0; let z = ((v + 0.55) / 1.35).clamp(0.0, 1.0); let c = mix(ct, cb, z * z * (3.0 - 2.0 * z)); let yy = if v < 0.0 { v * pt } else { v * pb } * hgt + y0; vs.push(vx(tp(ux(u), yy), u, v, dv(c), nb)); } }
-            grid(vs, w);
-            pec(false);
-            // sừng rồng
-            if lk.x.contains('s') { let (pt, _) = prof(0.84); for o in [0.05f32, 0.0] { let c = dv(if o > 0.0 { hex("#a8823e") } else { hex("#f2d998") }); let nn = vec4(1.0, pack(dv(hex("#fff4d0"))), 0.0, 0.5); let mut vs = vec![]; for j in 0..=7 { let q = j as f32 / 7.0; let p = vec2(ux(0.85 - o) - q * size * 0.62, wave(0.85) - pt * hgt * 0.8 - (q * 1.9).sin() * size * 0.42); let b = size * 0.07 * (1.0 - q * 0.85); vs.push(vx(tp(p.x, p.y - b), q * 0.8, 0.1, c, nn)); vs.push(vx(tp(p.x, p.y + b), q * 0.8, 0.9, c, nn)); } grid(vs, 2); } }
-            // mắt: tròng ánh kim, mí xếch
-            let (pt, _) = prof(0.875); let e = vec2(ux(0.875), wave(0.875) - pt * hgt * 0.26); let er = (size * 0.12).max(1.3) * if shp["big"].is_null() { 1.0 } else { 1.1 };
-            let ic = match lk.r { 0 => hex("#d8a23a"), 1 => hex("#f0b838"), 2 => hex("#ffc94a"), 3 => hex("#ff8a3a"), 4 => hex("#ffe27a"), 5 => hex("#d07aff"), _ => hex("#8af0ff") };
-            let c4 = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(a, b): (f32, f32)| tp(e.x + a * er, e.y + b * er)); quad(c4, dv(ic), vec4(3.0, pack(dv(lk.a)), 0.0, 0.0));
-            if lk.r >= 3 { let p = tp(e.x, e.y) / s; self.sq(p.x + er * 0.3 * fc, p.y - er * 0.35, er * 1.9, er * 1.5, alpha(ic, 0.22 + 0.1 * (t * 1.3).sin()), vec4(6.0, 0.0, 0.0, 0.0)); }
-            // râu rồng
-            if lk.x.contains('r') || !shp["bar"].is_null() { let long = if lk.x.contains('r') { 1.25 } else { 0.42 }; let (pt, pb) = prof(0.96); let c = dv(if long > 1.0 { hex("#ffe9a8") } else { mix(lk.b, lk.f, 0.4) }); let nn = vec4(1.0, pack(c), 0.0, 0.5);
-                for sd in [-0.35f32, 1.0] { let mut vs = vec![]; for j in 0..=12 { let q = j as f32 / 12.0; let p = vec2(ux(0.965) - q * size * long * 0.85, wave(0.96) + (pb - pt) * hgt * 0.2 + pb * hgt * 0.45 + (0.55 + sd * 0.4) * q * size * 0.55 * long.min(1.0) + (t * 2.6 - q * 4.5 + sd).sin() * size * 0.13 * q * long + q * size * 0.16); let b = size * 0.032 * (1.0 - q * 0.75) + 0.25; vs.push(vx(tp(p.x, p.y - b), q * 0.8, 0.1, c, nn)); vs.push(vx(tp(p.x, p.y + b), q * 0.8, 0.9, c, nn)); } grid(vs, 2); } }
-        })
     }
 }
 /// gen dựng sẵn cho trang trưng bày (thử hình)

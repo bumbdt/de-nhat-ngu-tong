@@ -38,6 +38,8 @@ mod tranh;
 mod canh_bang;
 mod nui_bang;
 mod boss_bang;
+mod ca;
+mod ca_bang;
 mod quai;
 mod chuong;
 mod luat;
@@ -1111,8 +1113,8 @@ async fn main() {
         app.eg_frame();
         if std::env::var("NGU_PANEL").map_or(false, |p| p == "ngu") { // trưng bày: loài theo hàng, phẩm theo cột
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#10363c"));
-            let ks = ["koi", "vang", "xiem", "tien", "rong", "bay", "he", "map"]; let pt = ["patch", "scale", "flame", "tiger", "dot", "star", "band"]; let xs = ["", "", "b", "r", "k", "rs", "rsm"];
-            for (i, k) in ks.iter().enumerate() { for j in 0..4 { let r = [0, 2, 4, 6][j]; let r = if i % 2 == 1 { [1, 3, 5, 4][j] } else { r }; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, pt[(i + j * 2) % 7], xs[r], (i * 47 + j * 80) as f64)); let lk = look(&f); let (x, y) = (62.0 + j as f32 * 102.0, 60.0 + i as f32 * 104.0); if r >= 5 { g.fx_circle(x, y, 50.0, 0.92, alpha(rk_color(r), 0.34)); } if r >= 2 { g.fx_aura(x, y, 46.0, alpha(rk_color(r), 0.16 + 0.07 * r as f32), WHITE, r, 0.0); } g.fish(k, &lk, x + 4.0, y, 21.0, 1.0, app.t * 1.3 + i as f32 + j as f32, 0.0, 1.0); } }
+            let ds = std::env::var("NGU_LOAI").unwrap_or("koi,vang,xiem,tien,rong,bay,he,map".into()); let ks: Vec<&str> = ds.split(',').collect(); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(21.0); let cot = if co > 30.0 { 2 } else { 4 }; let pt = ["patch", "scale", "flame", "tiger", "dot", "star", "band"]; let xs = ["", "", "b", "r", "k", "rs", "rsm"]; let (bw, bh) = (420.0 / cot as f32, if co > 30.0 { 172.0 } else { 104.0 });
+            for (i, k) in ks.iter().enumerate() { for j in 0..cot { let r = [0, 2, 4, 6, 1, 3, 5, 4][(j + i * cot) % 8]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, pt[(i + j * 2) % 7], if std::env::var("NGU_TRON").is_ok() { "" } else { xs[r] }, (i * 47 + j * 80) as f64)); let lk = look(&f); let (x, y) = (bw * (j as f32 + 0.5), 66.0 + i as f32 * bh); if r >= 5 { g.fx_circle(x, y, bh * 0.48, 0.92, alpha(rk_color(r), 0.34)); } if r >= 2 { g.fx_aura(x, y, bh * 0.44, alpha(rk_color(r), 0.16 + 0.07 * r as f32), WHITE, r, 0.0); } g.fish(k, &lk, x + co * 0.3, y, co, 1.0, app.t * 1.3 + i as f32 + j as f32, 0.0, 1.0); } }
         }
         if let Some(j) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("nguoi").map(|v| v.parse::<usize>().unwrap_or(0))) { // trưng bày nhân dạng: nguoi0, nguoi1 (sáu dáng mỗi trang), nguoi2 là cỡ trong bể
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#10303e")); let ks = ["koi", "rong", "xiem", "tien", "vang", "he", "bay", "map", "dia", "long"]; let pt = ["patch", "scale", "flame", "tiger", "dot", "star", "band"];

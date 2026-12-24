@@ -94,7 +94,7 @@ impl Gfx {
     // ---------------- cá ----------------
     /// Vẽ cá loài k với ngoại hình lk. (x,y) logic, size: nửa thân, face: 1 phải / -1 trái, t: pha bơi, tilt: góc nghiêng
     pub fn fish(&self, k: &str, lk: &crate::fish::Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32, dim: f32) {
-        if self.fish_fx(k, lk, x, y, size, face, t, tilt, dim) { return; }
+        if self.ca_ve(k, lk, x, y, size, face, t, tilt, dim) { return; }
         let shp = shape(k);
         let (ca, cb, cf, ck) = (alpha(lk.a, dim), alpha(lk.b, dim), alpha(lk.f, dim), alpha(lk.k, dim));
         let pf: Vec<[f32; 3]> = shp["pf"].as_array().map(|a| a.iter().map(|p| [vf(&p[0]) as f32, vf(&p[1]) as f32, vf(&p[2]) as f32]).collect()).unwrap_or(vec![[0., 0.2, 0.2], [1., 0.2, 0.2]]);

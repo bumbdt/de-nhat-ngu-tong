@@ -18,7 +18,7 @@ impl State {
 impl Gfx {
     /// một vảy rồng xoay góc g; bong: 1 là bóng đen
     pub fn lan(&self, vang: bool, x: f32, y: f32, k: f32, g: f32, bong: f32, a: f32) {
-        let Some(q) = quai::o(if vang { "lan" } else { "landen" }) else { return }; if self.fx.is_none() { self.circ(x, y, 14.0 * k, if vang { rgb(0xffc23a) } else { rgb(0x4a3a78) }); return; } let s = self.s; let (cs, sn) = (g.cos(), g.sin()); let (u0, v0, u1, v1) = (q[0] / 2048.0, q[1] / boss_bang::CAO, (q[0] + q[2]) / 2048.0, (q[1] + q[3]) / boss_bang::CAO); let n = vec4(fx::QUAI, 0.0, 0.0, bong); let c = Color::new(1.0, 1.0, 1.0, a);
+        let Some(q) = quai::o(if vang { "lan" } else { "landen" }) else { return }; if self.fx.is_none() { self.circ(x, y, 14.0 * k, if vang { rgb(0xffc23a) } else { rgb(0x4a3a78) }); return; } let s = self.s; let (cs, sn) = (g.cos(), g.sin()); let (u0, v0, u1, v1) = (q[0] / boss_bang::RONG, q[1] / boss_bang::CAO, (q[0] + q[2]) / boss_bang::RONG, (q[1] + q[3]) / boss_bang::CAO); let n = vec4(fx::QUAI, 0.0, 0.0, bong); let c = Color::new(1.0, 1.0, 1.0, a);
         let p = |a: f32, b: f32| { let (a, b) = ((a - q[6]) * k, (b - q[7]) * k); vec2(x + a * cs - b * sn, y + a * sn + b * cs) * s }; let (w, h) = (q[4], q[5]); draw_mesh(&Mesh { vertices: vec![fx::vx(p(0.0, 0.0), u0, v0, c, n), fx::vx(p(w, 0.0), u1, v0, c, n), fx::vx(p(w, h), u1, v1, c, n), fx::vx(p(0.0, h), u0, v1, c, n)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
     }
 }
