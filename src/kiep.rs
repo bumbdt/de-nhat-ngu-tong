@@ -3,7 +3,7 @@ use super::*;
 use crate::vfx::Vfx;
 
 /// m: 0 thiên kiếp, 1 hóa hình kiếp, 2 phi thăng. ph: 0 tụ mây, 1 giáng sét, 2 lặng, 3 kết quả
-pub struct Kp { pub id: String, pub m: u8, pub f: Fish, pub hh: String, pub n: u32, pub i: u32, pub ph: u8, pub t: f32, pub ok: bool, pub from: Vec2, pub fl: f32, pub a: f32, pub shake: f32, pub bolts: Vec<(Vec2, Vec2, f32, f32, f32)>, pub v: Vec<Vfx>, pub big: String, pub sub: String, pub msg: String, pub hit: bool }
+pub struct Kp { pub id: String, pub m: u8, pub f: Fish, pub hh: String, pub n: u32, pub i: u32, pub ph: u8, pub t: f32, pub ok: bool, pub from: Vec2, pub fl: f32, pub a: f32, pub shake: f32, pub bolts: Vec<(Vec2, Vec2, f32, f32, f32)>, pub v: Vec<Vfx>, pub big: String, pub sub: String, pub msg: String, pub hit: bool, pub nhanh: bool }
 const GATHER: f32 = 1.7; const HUSH: f32 = 0.75; const LONG: f32 = 1.25; const EACH: f32 = 0.62;
 fn dur3(k: &Kp) -> f32 { if k.m == 2 { 4.6 } else if k.ok { if k.m == 1 { 4.6 } else { 3.2 } } else { 2.3 } }
 /// màu lôi kiếp theo giới: lam tím, vàng kim, đỏ máu, trắng ngũ sắc
@@ -14,8 +14,10 @@ impl App {
     fn kp_new(&mut self, i: usize, m: u8, ok: bool, n: u32) -> Kp {
         let h = State::home(&self.st.fish[i]).to_string();
         if h != self.cur { self.cur = h; self.food.clear(); self.play = None; }
+        // đã xem vài lần thì diễn nhanh gần gấp đôi; vượt giới (18, 33, 42) vẫn diễn đủ
+        let kn = ["kp0", "kp1", "kp2"][m as usize]; let da_xem = self.st.st.get(kn).copied().unwrap_or(0.0); self.st.st_add(kn, 1.0); let c = self.st.fish[i].cg; let nhanh = if m == 0 { da_xem >= 3.0 && !matches!(c + 1, 18 | 33 | 42) } else { da_xem >= 1.0 };
         let f = self.st.fish[i].clone(); let from = self.fish_pos(&f); self.panel = Panel::None; self.back.clear(); sfx("gather");
-        Kp { id: f.id.clone(), m, f, hh: String::new(), n, i: 0, ph: 0, t: 0.0, ok, from, fl: 0.0, a: 0.0, shake: 0.0, bolts: vec![], v: vec![], big: String::new(), sub: String::new(), msg: String::new(), hit: false }
+        Kp { id: f.id.clone(), m, f, hh: String::new(), n, i: 0, ph: 0, t: 0.0, ok, from, fl: 0.0, a: 0.0, shake: 0.0, bolts: vec![], v: vec![], big: String::new(), sub: String::new(), msg: String::new(), hit: false, nhanh }
     }
     pub fn kiep(&mut self, i: usize) { let ok = r() * 100.0 < self.st.kp_p(i); let n = (3 + self.st.fish[i].cg / 5).min(9); let k = self.kp_new(i, 0, ok, n); self.kp = Some(k); }
     /// hóa hình: kết quả đã định và đã lưu ngay, cảnh chỉ diễn lại (con cá vẽ theo hình cũ cho tới lúc lộ diện)
@@ -31,7 +33,7 @@ impl App {
     pub fn kp_skip(&mut self) { if let Some(k) = self.kp.as_mut() { if k.ph < 3 { k.ph = 2; k.t = HUSH; } else { k.t = 99.0; } } }
     pub fn kp_step(&mut self, dt: f32) -> Option<String> {
         let tank = self.tank(); let c = self.kp_c(); let l = self.kp.as_ref().map(|k| self.kp_l(k))?;
-        let k = self.kp.as_mut()?;
+        let k = self.kp.as_mut()?; let dt = if k.nhanh { dt * 1.9 } else { dt };
         k.t += dt; k.fl = (k.fl - dt * 2.6).max(0.0); k.shake = (k.shake - dt * 1.6).max(0.0);
         for b in k.bolts.iter_mut() { b.4 -= dt * 2.7; } k.bolts.retain(|b| b.4 > 0.0);
         for v in k.v.iter_mut() { v.t += dt; } k.v.retain(|v| v.t < v.d);

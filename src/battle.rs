@@ -91,6 +91,7 @@ pub struct Battle {
     pub done: bool,         // đã phát thưởng
     pub mb: Option<usize>, // boss lịch luyện
     pub ai: Option<(u32, u32)>, // vượt ải: (ải, cửa)
+    pub tb: Option<usize>, // vạn tông bảng: tông thứ mấy
 }
 
 pub fn unit(f: Fish, b: [f64; 4], foe: bool, boss: bool) -> Unit {
@@ -129,14 +130,14 @@ impl Battle {
     pub fn with_foes(n: u32, team: Vec<Fish>, fs: Vec<Unit>, ai: Option<(u32, u32)>) -> Battle {
         let mut u: Vec<Unit> = team.into_iter().map(|f| { let b = f.bst(); unit(f, b, false, false) }).collect();
         u.extend(fs);
-        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None };
+        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None, tb: None };
         for side in [false, true] {
             let idx: Vec<usize> = (0..b.u.len()).filter(|&i| b.u[i].foe == side).collect();
             let l = idx.len();
             for (j, &i) in idx.iter().enumerate() {
                 let un = &mut b.u[i];
                 un.x = if side { 520.0 } else { 160.0 } + if l > 1 { if j % 2 == 1 { -24.0 } else { 24.0 } } else { 0.0 };
-                un.y = 260.0 + (j as f32 - (l as f32 - 1.0) / 2.0) * 150.0;
+                un.y = 260.0 + (j as f32 - (l as f32 - 1.0) / 2.0) * if l > 3 { 118.0 } else { 150.0 };
             }
         }
         // Tam Hành Trận: đội đủ 3 hệ

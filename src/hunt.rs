@@ -55,6 +55,8 @@ pub fn en_x(e: &Equip) -> f64 { (1500.0 * 1.6f64.powi(e.p as i32) * (1.0 + e.r a
 pub fn en_p(e: &Equip) -> f64 { [100.0, 100.0, 95.0, 90.0, 80.0, 70.0, 60.0, 55.0, 50.0, 45.0, 40.0, 35.0, 30.0, 25.0, 20.0, 0.0][(e.p as usize).min(15)] }
 pub fn eq_x(e: &Equip) -> f64 { (U[e.r] * (1.5 + e.v / 12.0) * (1.0 + 0.15 * e.p as f64)).round().max(1.0) }
 
+/// càng lên cao, một cấp càng cần nhiều quái: 40 con ở Phàm ngư, khoảng 160 ở Tiên Đế, 560 ở Chân Tiên
+pub fn cham(c: u32) -> f64 { 1.0 + (c as f64 / 9.0).powf(1.6) }
 impl State {
     pub fn h_max(&self) -> usize { 3 + (self.max_cg() / 5) as usize }
     pub fn hunters(&self) -> usize { self.fish.iter().filter(|f| f.tk == "map").count() }
@@ -88,7 +90,7 @@ impl State {
             f.hq -= n; f.kq += n;
             let t = m_t(i); let top = lv_top(i);
             let o = if f.lv > top { (1.0 - (f.lv - top) as f64 * 0.08).max(0.1) } else { 1.0 };
-            if let Some(m) = State::add_exp(f, n * need_x(top) * 0.025 * o * bfe) { out.push(m); }
+            if let Some(m) = State::add_exp(f, n * need_x(top) * 0.025 / cham(MP[i].b) * o * bfe) { out.push(m); }
             let nm = f.n.clone();
             self.st_add("quai", n);
             self.add_l(n * RT[t] * 0.3 * mods, GT[t]);

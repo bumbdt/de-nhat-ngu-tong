@@ -31,7 +31,8 @@ impl Gfx {
 /// cách bày một món: tên, tranh, chỗ mặc định (phần của bể), cỡ, kiểu (0 đứng dưới đáy, 1 treo từ mặt nước, 2 lơ lửng, 3 trải ngang bể)
 pub struct Bay { pub k: &'static str, pub t: &'static str, pub x: f32, pub y: f32, pub z: f32, pub kieu: u8 }
 const fn b(k: &'static str, t: &'static str, x: f32, y: f32, z: f32, kieu: u8) -> Bay { Bay { k, t, x, y, z, kieu } }
-pub const BAY: [Bay; 20] = [
+pub const BAY: [Bay; 21] = [
+    b("ngai", "ngai", 0.50, 0.900, 1.0, 0),
     b("quang", "", 0.50, 0.20, 1.0, 3), b("cung", "d_cung", 0.50, 0.872, 1.06, 0), b("nui", "d_nui", 0.84, 0.876, 0.96, 0), b("cay", "d_cay", 0.17, 0.880, 1.04, 0), b("tau", "d_tau", 0.72, 0.896, 0.92, 0), b("mon", "d_mon", 0.34, 0.902, 0.92, 0), b("thap", "d_thap", 0.60, 0.890, 1.0, 0),
     b("cau", "d_cau", 0.45, 0.925, 0.92, 0), b("san", "d_san", 0.24, 0.930, 0.92, 0), b("neo", "d_neo", 0.90, 0.932, 0.86, 0), b("sen", "d_sen", 0.62, 0.945, 0.82, 0), b("ruong", "d_ruong", 0.78, 0.950, 0.82, 0), b("rong", "", 0.08, 0.930, 1.0, 0),
     b("sui", "d_sui", 0.54, 0.958, 0.86, 0), b("da", "", 0.12, 0.962, 1.0, 0), b("so", "d_so", 0.33, 0.965, 0.82, 0), b("sao", "d_sao", 0.46, 0.978, 0.78, 0), b("den", "d_den", 0.68, 0.0, 1.0, 1), b("sua", "d_sua", 0.20, 0.34, 0.9, 2), b("chau", "d_chau", 0.82, 0.46, 0.92, 2),
@@ -56,6 +57,7 @@ pub fn ve_mon(g: &Gfx, m: &Bay, p: Vec2, z: f32, t: f32, xa: f32, h: f32) {
             match m.k {
                 "sui" => { for i in 0..7 { let q = (t * 0.34 + i as f32 * 0.143).fract(); let r = (2.0 + 3.6 * q) * z; g.ring(p.x + (q * 9.0 + i as f32 * 2.0).sin() * 7.0 * z, p.y - 42.0 * z - q * h * 0.62, r, 1.0, Color::new(0.88, 1.0, 1.0, 0.65 * (1.0 - q))); } }
                 "ruong" => { sao(-14.0, -50.0, 13.0, hex("#ff9aa8"), 2.1); sao(12.0, -53.0, 14.0, hex("#a8e8ff"), 1.7); sao(4.0, -46.0, 17.0, hex("#ffe89a"), 2.6); }
+                "ngai" => { sao(0.0, -98.0, 24.0, hex("#ffe89a"), 1.3); sao(-46.0, -44.0, 13.0, hex("#ffd86a"), 1.9); sao(46.0, -44.0, 13.0, hex("#ffd86a"), 2.2); }
                 "so" => sao(0.0, -22.0, 20.0, WHITE, 1.5), "sen" => { sao(0.0, -56.0, 16.0, hex("#ffc8e8"), 1.6); sao(-22.0, -34.0, 11.0, WHITE, 2.2); sao(26.0, -30.0, 11.0, hex("#ffe89a"), 1.9); }
                 "nui" => { for (dx, dy, f) in [(0.0, -96.0, 1.3), (-40.0, -52.0, 1.9), (54.0, -58.0, 1.6), (16.0, -44.0, 2.3)] { sao(dx, dy, 18.0, hex("#fff0a8"), f); } }
                 "cay" => { for i in 0..9 { let q = (t * 0.10 + i as f32 * 0.111).fract(); let a = i as f32 * 2.4; g.fx_star(p.x + (a.cos() * 60.0 + (t * 0.8 + a).sin() * 8.0) * z, p.y - (150.0 - q * 130.0) * z, 8.0 * z, alpha(hex("#c8ff9a"), (q * 3.14).sin() * 0.9)); } }

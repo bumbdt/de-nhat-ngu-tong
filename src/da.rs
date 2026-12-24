@@ -121,6 +121,8 @@ pub fn vien_tai(ui: &eg::Ui, x: f32, cy: f32, t: &str, c: Color) -> f32 {
     let toi = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.52; let m = if toi { eg::Color32::WHITE } else { e32(rgb(0x1c1420)) }; let g = ui.painter().layout_no_wrap(t.into(), eg::FontId::proportional(11.0), m); let w = g.size().x + 14.0;
     khoi(ui.clip_rect(), eg::Rect::from_min_size(eg::pos2(x, cy - 9.0), eg::vec2(w, 18.0)), VIEN, mix(c, WHITE, 0.14), mix(c, BLACK, 0.14)); let h = g.size().y; ui.painter().galley(eg::pos2(x + 7.0, cy - h / 2.0), g, m); w
 }
+/// như vien_tai nhưng mép phải tại x
+pub fn vien_phai(ui: &eg::Ui, x: f32, cy: f32, t: &str, c: Color) -> f32 { let w = ui.painter().layout_no_wrap(t.into(), eg::FontId::proportional(11.0), eg::Color32::WHITE).size().x + 14.0; vien_tai(ui, x - w, cy, t, c); w }
 pub fn vien(ui: &mut eg::Ui, t: &str, c: Color) { let w = ui.painter().layout_no_wrap(t.into(), eg::FontId::proportional(11.0), eg::Color32::WHITE).size().x + 14.0; let (r, _) = ui.allocate_exact_size(eg::vec2(w, 18.0), eg::Sense::hover()); vien_tai(ui, r.min.x, r.center().y, t, c); }
 /// hàng ngang cao đúng h (egui mặc định cao bằng nút, làm dòng chữ nhỏ bị hở)
 pub fn hang<R>(ui: &mut eg::Ui, h: f32, xuong: bool, f: impl FnOnce(&mut eg::Ui) -> R) -> R { let cu = ui.spacing().interact_size.y; ui.spacing_mut().interact_size.y = h; let r = if xuong { ui.horizontal_wrapped(f).inner } else { ui.horizontal(f).inner }; ui.spacing_mut().interact_size.y = cu; r }

@@ -9,6 +9,9 @@ pub const CU: [&str; 4] = ["hạ thạch", "trung thạch", "thượng thạch",
 pub const GT: [usize; 7] = [0, 0, 0, 0, 1, 2, 3];
 pub const U: [f64; 7] = [20.0, 80.0, 300.0, 1000.0, 8.0, 8.0, 8.0];
 pub const RT: [f64; 7] = [10.0, 30.0, 100.0, 300.0, 2.0, 2.0, 2.0];
+/// tu vi đan bậc t đầy thêm bao nhiêu phần trăm một cấp
+pub const TU_P: [f64; 7] = [15.0, 12.0, 10.0, 8.0, 7.0, 6.0, 5.0];
+pub const QUET: u32 = 40;
 pub const GM: [f64; 7] = [1.5, 4.0, 8.0, 15.0, 20.0, 25.0, 30.0];
 pub const MN: [&str; 7] = ["Hắc Thiết Động", "Linh Đồng Mạch", "Thánh Ngân Cốc", "Hoàng Kim Uyên", "Huyền Ngọc Châu", "Tổ Mạch Thâm Cốc", "Tiên Kim Hải"];
 pub const HN: [&str; 7] = ["Thanh Linh Thảo", "Huyết Linh Sâm", "Thánh Tâm Liên", "Hoàng Kim Quả", "Đế Huyết Hoa", "Tổ Long Chi", "Bất Tử Tiên Đằng"];
@@ -40,7 +43,7 @@ pub const RCP: [(&str, &str, &[(&str, i64)]); 4] = [
     ("the", "Thối Thể Đan", &[("thao", 5), ("yd", 3), ("khoang", 3)]),
 ];
 pub fn rcp_name(i: usize, tt: usize) -> String { if i == 0 { vs(&t("MED")[tt][0]).into() } else { good_name(RCP[i].0, tt) } }
-pub fn rcp_desc(i: usize, tt: usize) -> String { match i { 0 => vs(&t("MED")[tt][2]).into(), 1 => "Đầy thêm 15% thanh kinh nghiệm".into(), 2 => "Thiên kiếp tới: tỉ lệ vượt qua +14%".into(), _ => format!("Mọi chỉ số +{}", 2 + tt) } }
+pub fn rcp_desc(i: usize, tt: usize) -> String { match i { 0 => vs(&t("MED")[tt][2]).into(), 1 => format!("Đầy thêm {}% thanh kinh nghiệm", TU_P[tt.min(6)]), 2 => "Thiên kiếp tới: tỉ lệ vượt qua +14%".into(), _ => format!("Mọi chỉ số +{}", 2 + tt) } }
 
 impl State {
     pub fn bal(&self, g: usize) -> f64 { if g == 0 { self.xu } else { self.lt.get(g).copied().unwrap_or(0.0) } }
@@ -49,7 +52,7 @@ impl State {
     pub fn my_g(&self) -> usize { let c = self.max_cg(); if c > 42 { 3 } else if c > 33 { 2 } else if c > 18 { 1 } else { 0 } }
     pub fn has(&self, k: &str, t: usize) -> i64 { self.kho.get(k).and_then(|v| v.get(t)).copied().unwrap_or(0) }
     pub fn put(&mut self, k: &str, t: usize, n: i64) { let v = self.kho.entry(k.into()).or_insert_with(|| vec![0; 7]); if v.len() < 7 { v.resize(7, 0); } v[t] += n; }
-    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) * (1.0 + 0.05 * self.dl("tb") as f64) * self.db_gain() }
+    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) * (1.0 + 0.05 * self.dl("tb") as f64) * self.db_gain() * self.danh() }
     /// thưởng theo giai đoạn: [giá trị, loại tiền]
     pub fn st_pay2(&self, v: f64) -> (f64, usize) { let t = self.max_tier(); if t < 4 { ((v * [1.0, 2.0, 4.0, 8.0][t]).round(), 0) } else { ((v / 60.0).round().max(1.0), GT[t]) } }
 
@@ -104,13 +107,16 @@ impl State {
         self.put(d, t, -1);
         let f = &mut self.fish[fi];
         let m = match d {
-            "tu" => { let v = f.need() * 0.15 * 0.4f64.powi(f.tier() as i32 - t as i32); State::add_exp(f, v); "linh khí cuộn trào" }
+            "tu" => { let v = f.need() * TU_P[t.min(6)] / 100.0 * 0.4f64.powi(f.tier() as i32 - t as i32); State::add_exp(f, v); "linh khí cuộn trào" }
             "pha" => { f.hk = 1; "đã sẵn sàng đột phá" }
             _ => { for v in f.s.iter_mut() { *v += 2.0 + t as f64; } *f.extra.entry("td").or_insert(0.into()) = (f.extra.get("td").and_then(|v| v.as_i64()).unwrap_or(0) + 1).into(); "thân thể cường tráng hơn" }
         };
         format!("{} dùng đan, {}.", f.n, m)
     }
 
+    /// quét ải: mỗi ngày QUET lượt, còn lại bao nhiêu
+    pub fn quet_con(&self) -> u32 { if self.quet.d == crate::extras::today() { QUET.saturating_sub(self.quet.n) } else { QUET } }
+    pub fn quet_dung(&mut self) { let d = crate::extras::today(); if self.quet.d != d { self.quet = crate::final_::Evd { d, n: 0 }; } self.quet.n += 1; }
     pub fn gate(&self, c: u32) -> bool { (c == 18 || c == 33 || c == 42) && self.ai < c * 5 }
     pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; !crate::more::away(f) && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
     /// thưởng ải c cửa s; sweep: quét lại
@@ -167,7 +173,8 @@ pub fn ai_t(c: u32) -> usize { t_of_c(c.saturating_sub(1)) }
 pub fn ai_foes(c: u32, s: u32) -> Vec<Unit> {
     let boss = s == 4; let lv = (c - 1) * 10 + s * 2 + 1; let k0 = c - 1;
     let sf = 24.0 + lv as f64 / 6.0 + 2.0 * k0 as f64;
-    let p = (1.0 + 0.32 * k0 as f64 + 0.025 * (lv % 10) as f64) * if c == 1 { 0.5 + 0.04 * s as f64 } else { 1.0 };
+    // từ Thánh Tôn trở lên địch mạnh nhanh hơn, vì lúc đó đàn cá đã nhiều phẩm cao và pháp bảo tốt
+    let p = (1.0 + 0.024 * (c as f64 - 12.0).max(0.0)) * (1.0 + 0.32 * k0 as f64 + 0.025 * (lv % 10) as f64) * if c == 1 { 0.5 + 0.04 * s as f64 } else { 1.0 };
     let n = if boss { 1 } else if c == 1 { 1 + if s > 1 { 1 } else { 0 } } else if s > 0 { 3 } else { 2 };
     let ks = sp_keys(); let rr = (c / 8).min(6) as usize;
     let m = if c == 1 { 0.8 } else { 1.0 + 0.07 * s as f64 } / (n as f64).powf(0.62);

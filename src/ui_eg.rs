@@ -114,7 +114,7 @@ impl App {
     fn eg_title(&self) -> String {
         match &self.panel {
             p if !matches!(p, Panel::Act | Panel::Log | Panel::Lau(_) | Panel::Quest | Panel::Ach | Panel::Ng | Panel::Ban | Panel::Nen | Panel::DongPhu | Panel::Realms | Panel::Ptb | Panel::Luu | Panel::Bank | Panel::Tui(_) | Panel::Don | Panel::Help | Panel::Update | Panel::Food | Panel::Market(_)) => self.panel_title(),
-            Panel::Act => "Bản đồ tông môn".into(), Panel::Lau(i) => crate::bando::LAU[*i].n.into(), Panel::Quest => "Nhiệm vụ".into(), Panel::Ach => "Thành tựu".into(), Panel::Ng => "Nghiên cứu".into(),
+            Panel::Act => self.st.ten_tong(), Panel::Lau(i) => crate::bando::LAU[*i].n.into(), Panel::Quest => "Nhiệm vụ".into(), Panel::Ach => "Thành tựu".into(), Panel::Ng => "Nghiên cứu".into(),
             Panel::Ban => "Trợ thủ".into(), Panel::Nen => "Nền bể".into(), Panel::DongPhu => "Động phủ".into(), Panel::Realms => "Cảnh giới".into(),
             Panel::Ptb => "Phi Thăng Bảng".into(), Panel::Luu => "Sao lưu và mã quà".into(), Panel::Log => "Nhật ký lỗi".into(), Panel::Bank => "Tiền trang".into(), Panel::Tui(_) => "Túi đồ".into(),
             Panel::Don => "Thỉnh cầu các tông môn".into(), Panel::Help => "Cách chơi".into(), Panel::Update => "Cập nhật".into(), Panel::Food => "Chọn mồi".into(),
@@ -212,7 +212,7 @@ impl App {
                     match self.panel.clone() {
                         Panel::Act => self.e_act(ui), Panel::Lau(i) => self.e_lau(ui, i), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
                         Panel::Ban => self.e_ban(ui), Panel::Nen => self.e_nen(ui), Panel::DongPhu => self.e_dp(ui), Panel::Realms => self.e_realms(ui),
-                        Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
+                        Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
                         Panel::Event => self.e_event(ui), Panel::Den => self.e_den(ui),
@@ -526,10 +526,12 @@ impl App {
         let checking = matches!(self.upd, Upd::Checking | Upd::Downloading(..)); let has = matches!(self.upd, Upd::Avail(_) | Upd::Ready(_) | Upd::Failed(_));
         if row_i(ui, "f_capnhat", &format!("Phiên bản {}", APP_VERSION), if has { "Có bản mới" } else { "" }, if has { "Xem bản mới" } else if checking { "Đang kiểm tra" } else { "Kiểm tra" }, !checking) { if has { self.open(Panel::Update); } else { self.start_check(true); } }
         let items = [
-            ("nd_no", "Cho ăn", "Chọn mồi ở ô mồi phía dưới, rồi chạm vào bể để thả. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình. Có thể mua máy cho ăn ở Cửa hàng, mục Bể."),
-            ("t_detu", "Đệ tử", "Mỗi con cá là một đệ tử: có phẩm (Phàm đến Tiên), tính cách, linh căn và 6 chỉ số. Chạm vào cá để chăm sóc, xem chỉ số, tu luyện, đổi tên, hóa hình, phi thăng."),
-            ("t_ket", "Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn có thể ra phẩm cao hơn cha mẹ, dị biến hoặc huyết mạch. Giống mới trong đồ giám được thưởng."),
-            ("sn3", "Tu luyện", "Cá tự tăng kinh nghiệm. Đầy kinh nghiệm ở cấp cuối mỗi cảnh giới thì độ kiếp để lên cảnh giới mới. 45 cảnh giới, 4 giới."),
+            ("f_tongbang", "Vạn Tông Bảng", "Đích của game: đưa tông môn từ hạng 10.000 lên hạng nhất. Thắng tông nào thì chiếm hạng của tông đó, mỗi bậc thêm mãi 1% kinh nghiệm và linh thạch. Xem hệ và đặc tính của đối thủ để chọn đội."),
+            ("nd_no", "Cho ăn", "Chạm mặt nước để rải mồi, hoặc bấm nút Cho ăn để cả hồ no một lượt. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình."),
+            ("t_detu", "Đệ tử", "Mỗi con cá là một đệ tử: có phẩm (Phàm đến Tiên), tính cách, linh căn và 6 chỉ số. Chạm vào cá để chăm sóc, đeo pháp bảo, rút huyết mạch, chọn tuyệt kỹ, hóa hình, phi thăng."),
+            ("sn3", "Lên cấp nhanh", "Cá trong hồ tự tăng kinh nghiệm, nhưng nhanh nhất là gửi đi Lịch luyện: đánh quái liên tục, tắt game vẫn đánh. Tu vi đan và vượt ải cũng cho kinh nghiệm. Càng lên cao, mỗi cấp càng cần nhiều quái."),
+            ("f_canhgioi", "Độ kiếp", "Đầy kinh nghiệm ở cấp cuối mỗi cảnh giới thì độ kiếp để lên cảnh giới mới. Phá Cảnh Đan tăng tỉ lệ vượt qua, thua thì chỉ hao kinh nghiệm. Có 45 cảnh giới, 4 giới."),
+            ("t_ket", "Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn có thể ra phẩm cao hơn cha mẹ, dị biến hoặc huyết mạch. Niết bàn cũng nâng phẩm, nhưng phải tu lại từ cấp 1."),
             ("t_map", "Hoạt động", "Mọi tính năng nằm ở nút Hoạt động, trên bản đồ tông môn. Tính năng mở dần theo cảnh giới cao nhất của đàn cá. Ô có dấu chấm than là đang có việc cần làm."),
             ("u_gio", "Khi vắng mặt", "Tắt game đi, cá vẫn tu luyện, lịch luyện vẫn đánh và mỏ vẫn đào (tối đa 8 giờ). Nhớ quay lại cho cá ăn."),
             ("f_saoluu", "Sao lưu", "Vào Hoạt động, mục Sao lưu, mã quà để chép mã tiến trình, giữ ở nơi an toàn phòng khi đổi máy."),
@@ -776,7 +778,20 @@ impl App {
             }
         }
     }
+    /// con cá có được tiễn hàng loạt không: chừa đội ra trận, thống lĩnh, con đi vắng, con đã hóa hình
+    fn tien_ok(&self, f: &Fish) -> &'static str { if away(f) { "Đang đi vắng" } else if !f.hh.is_empty() { "Đã hóa hình" } else if self.st.team.contains(&f.id) { "Trong đội ra trận" } else if self.st.qd.iter().any(|q| q.g == f.id) { "Đang thống lĩnh" } else { "" } }
+    fn e_tien(&mut self, ui: &mut eg::Ui) {
+        let mut ch = self.tien.take().unwrap_or_default(); ch.retain(|id| self.st.find(id).map_or(false, |i| self.tien_ok(&self.st.fish[i]).is_empty())); let w = ui.available_width(); note(ui, "Chạm để chọn. Đội ra trận, thống lĩnh, con đi vắng và con đã hóa hình thì không chọn được. Pháp bảo trên người trả về túi.");
+        let cao = self.st.fish.iter().map(|f| f.rk()).max().unwrap_or(0); let bw = (w - 21.0) / 4.0; let mut nhom = None; ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; for n in 0..3usize { if da::nut(ui, &format!("Mọi con\n{}", rk_name(n)), K::Xanh, eg::vec2(bw, 42.0), n < cao.max(1), None) { nhom = Some(n); } } if da::nut(ui, "Bỏ chọn", K::Toi, eg::vec2(bw, 42.0), !ch.is_empty(), None) { nhom = Some(9); } });
+        match nhom { Some(9) => ch.clear(), Some(n) => { for f in &self.st.fish { if f.rk() == n && self.tien_ok(f).is_empty() && !ch.contains(&f.id) { ch.push(f.id.clone()); } } } _ => {} }
+        if ch.len() >= self.st.fish.len() { ch.pop(); } let tong: f64 = ch.iter().filter_map(|id| self.st.find(id)).map(|i| self.st.fish[i].worth()).sum(); let cf = self.sell_confirm.as_ref().map_or(false, |(c, _)| c == "tiennhieu"); let mut ra = false; let mut thoi = false;
+        ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; if da::nut(ui, "Thôi", K::Toi, eg::vec2(74.0, 46.0), true, None) { thoi = true; } if da::nut(ui, &if ch.is_empty() { "Chưa chọn con nào".into() } else if cf { format!("Chạm lần nữa: tiễn {} con", ch.len()) } else { format!("Tiễn {} con, {} hạ thạch", ch.len(), fmt_num(tong)) }, if cf { K::Do } else { K::Vang }, eg::vec2(w - 81.0, 46.0), !ch.is_empty(), None) { ra = true; } });
+        let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); l.sort_by_key(|&i| (self.st.fish[i].rk(), self.st.fish[i].lv)); let q = ch.clone();
+        if let Some(i) = self.luoi_ca(ui, &l, |a, i| { let f = &a.st.fish[i]; let y = a.tien_ok(f); (if y.is_empty() { format!("{} · cấp {}", rk_name(f.rk()).replace(" phẩm", ""), f.lv) } else { y.into() }, y.is_empty(), q.contains(&f.id)) }) { let id = self.st.fish[i].id.clone(); if let Some(p) = ch.iter().position(|x| *x == id) { ch.remove(p); } else { ch.push(id); } self.sell_confirm = None; }
+        if thoi { self.sell_confirm = None; return; } if ra { if cf { let mut n = 0; for id in &ch { if self.st.fish.len() < 2 { break; } if let Some(i) = self.st.find(id) { self.st.sell(i); n += 1; } } self.sell_confirm = None; self.say(format!("{} đệ tử đã xuống núi, tông môn nhận lễ tạ {} hạ thạch.", n, fmt_num(tong))); self.st.save(); return; } self.sell_confirm = Some(("tiennhieu".into(), 4.0)); } self.tien = Some(ch);
+    }
     fn e_list(&mut self, ui: &mut eg::Ui) {
+        if self.tien.is_some() { self.e_tien(ui); return; }
         let dp = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count(); let (nb, ng) = self.st.niet_ban_ds();
         if dp > 0 && wide_i(ui, "f_canhgioi", &format!("Đột phá cả đàn ({} con)", dp), true, true) {
             let (a, b) = self.st.dot_pha_het(); self.say(if b == 0 { format!("{} đệ tử vượt thiên kiếp!", a) } else { format!("{} đệ tử vượt thiên kiếp, {} con thất bại, hao 30% kinh nghiệm.", a, b) }); self.st.save();
@@ -787,7 +802,7 @@ impl App {
                 if chac { self.sell_confirm = None; let mut n = 0; for i in nb { if !self.st.rebirth(i).is_empty() { n += 1; } } self.say(format!("{} đệ tử niết bàn, mỗi con lên một phẩm và mọi chỉ số +10.", n)); self.st.save(); } else { self.sell_confirm = Some(("nietban".into(), 4.0)); }
             }
         }
-        if self.st.fish.len() > 4 { if let Some(k) = chon(ui, &["Mới nhận", "Chiến lực", "Phẩm"], self.lsx) { self.lsx = k; } }
+        if self.st.fish.len() > 4 { if let Some(k) = chon(ui, &["Mới nhận", "Chiến lực", "Phẩm"], self.lsx) { self.lsx = k; } let w = ui.available_width(); if da::nut(ui, "Tiễn nhiều con một lượt", K::Toi, eg::vec2(w, 36.0), true, Some("u_qua")) { self.tien = Some(vec![]); return; } }
         let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); match self.lsx { 1 => l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()), 2 => l.sort_by_key(|&i| (6 - self.st.fish[i].rk(), 999 - self.st.fish[i].lv)), _ => {} }
         let mut open = None; let nhieu = self.st.own("lon") || self.st.own("con");
         for i in l {
@@ -879,7 +894,7 @@ impl App {
         note(ui, &if tt > self.st.max_tier() { format!("Giai đoạn {}: chưa mở, {}.", TN[tt], need_t(tt).to_lowercase()) } else { format!("Giai đoạn {}: {}. Dùng {}.", TN[tt], vs(&t("TR")[tt]), CU[GT[tt]]) });
     }
     /// lưới chọn đội cá (tối đa 3); ok(f) quyết định cá được chọn
-    fn e_team(&mut self, ui: &mut eg::Ui, ok: fn(&Fish) -> bool, why: fn(&Fish) -> String) {
+    pub fn e_team(&mut self, ui: &mut eg::Ui, ok: fn(&Fish) -> bool, why: fn(&Fish) -> String) {
         let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()); let team = self.st.team.clone();
         if let Some(i) = self.luoi_ca(ui, &l, |a, i| { let f = &a.st.fish[i]; let o = ok(f); (if o { format!("{} · {}", vs(&t("LE")[&f.le][0]), fmt_num(f.cp())) } else { why(f) }, o, team.contains(&f.id)) }) {
             let id = self.st.fish[i].id.clone(); let s = &mut self.st; s.team.retain(|i| s.fish.iter().any(|f| f.id == *i && ok(f)));
@@ -912,10 +927,10 @@ impl App {
         } else { ui.label(RichText::new("Đã vượt hết mọi cửa ải.").color(C_GOLD)); }
         if n > 0 {
             let pc = ai_c(n.saturating_sub(1)); let ps = (n - 1) % 5; let mut q = 0; let bw = (ui.available_width() - 7.0) / 2.0;
-            note(ui, &format!("Quét lại cửa {} ải {} đã qua:", ps + 1, cg_name(pc))); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; for cnt in [1, 10] { if btn(ui, &format!("Quét {} lần", cnt), !team.is_empty(), bw) { q = cnt; } } });
+            let con = self.st.quet_con(); note(ui, &format!("Quét lại cửa {} ải {} đã qua, hôm nay còn {} lượt:", ps + 1, cg_name(pc), con)); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; for cnt in [1, 10] { if btn(ui, &format!("Quét {} lần", cnt), !team.is_empty() && con > 0, bw) { q = cnt; } } });
             if q > 0 {
                 let mut done = 0; let mut last = String::new();
-                for _ in 0..q { let tm = self.st.team_a(); if tm.is_empty() { break; } for i in tm { self.st.fish[i].hg -= 4.0; } last = self.st.ai_win(pc, ps, true); done += 1; }
+                for _ in 0..q { if self.st.quet_con() == 0 { break; } let tm = self.st.team_a(); if tm.is_empty() { break; } self.st.quet_dung(); for i in tm { self.st.fish[i].hg -= 4.0; } last = self.st.ai_win(pc, ps, true); done += 1; }
                 self.amsg = if done > 0 { format!("Quét {} lần: lần cuối được {}.", done, last) } else { "Đội đói hoặc bệnh, cho ăn rồi quét tiếp.".into() }; self.st.save();
             }
         }
@@ -1112,7 +1127,7 @@ impl App {
             let n = if nhat { 2.0 } else { 3.0 }; let bw = (w - 32.0 - 7.0 * (n - 1.0)) / n; let k = eg::vec2(bw, 40.0);
             ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; if da::nut(ui, "Hủy", K::Toi, k, true, None) { cancel = true; } if !nhat && da::nut(ui, "Gợi ý", K::Xanh, k, true, None) { suggest = true; } if da::nut(ui, if nhat { "Xác nhận" } else { "Lưu" }, K::Vang, k, true, None) { done = true; } });
         }); });
-        if suggest { a.text = match a.k { AskK::Fish(_) => new_name(&a.text), AskK::DbN => DB_N[(DB_N.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_N.len()].into(), AskK::DbP => DB_P[(DB_P.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_P.len()].into(), AskK::Gift => a.text.clone(), AskK::Log => ["Bị giật", "Bị đứng", "Chữ bị tràn", "Bấm không ăn", "Hình hiển thị sai", "Mất đồ hoặc tiền"][(a.text.len() * 7 + 1) % 6].into() }; }
+        if suggest { a.text = match a.k { AskK::Tong => { const L: [&str; 10] = ["Tiểu Ngư Tông", "Long Môn Tông", "Bích Ba Ngư Tông", "Thương Hải Tông", "Hóa Long Môn", "Linh Ngư Các", "Vạn Lân Tông", "Ngư Dược Môn", "Lưu Ly Trì", "Kình Thiên Tông"]; L[(L.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % L.len()].into() } AskK::Fish(_) => new_name(&a.text), AskK::DbN => DB_N[(DB_N.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_N.len()].into(), AskK::DbP => DB_P[(DB_P.iter().position(|x| *x == a.text).map_or(0, |p| p + 1)) % DB_P.len()].into(), AskK::Gift => a.text.clone(), AskK::Log => ["Bị giật", "Bị đứng", "Chữ bị tràn", "Bấm không ăn", "Hình hiển thị sai", "Mất đồ hoặc tiền"][(a.text.len() * 7 + 1) % 6].into() }; }
         (done, cancel, suggest)
     }
     fn ask_finish(&mut self, done: bool, cancel: bool) {
@@ -1122,6 +1137,7 @@ impl App {
             let k = a.k.clone(); self.ask = None; macroquad::miniquad::window::show_keyboard(false);
             match k {
                 AskK::Fish(id) => if let Some(i) = self.st.find(&id) { self.st.fish[i].n = name.clone(); self.say(format!("Đã đổi tên thành {}.", name)); self.st.save(); },
+                AskK::Tong => { self.st.tong = name.clone(); self.say(format!("Từ nay gọi là {}.", name)); self.st.save(); }
                 AskK::DbN => self.db_n = name,
                 AskK::DbP => self.db_p = name,
                 AskK::Log => self.nk_dau(&name),

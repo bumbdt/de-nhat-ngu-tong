@@ -27,8 +27,11 @@ pub fn mod_mut() -> f64 { f64::from_bits(MOD_MUT.load(Ordering::Relaxed)) }
 pub fn mod_atk() -> f64 { f64::from_bits(MOD_ATK.load(Ordering::Relaxed)) }
 pub fn any<T: Clone>(a: &[T]) -> T { a[gen_range(0, a.len())].clone() }
 pub fn now_ms() -> f64 {
+    #[cfg(test)] { let v = GIO_GIA.with(|g| g.get()); if v > 0.0 { return v; } }
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
 }
+// đồng hồ giả cho mô phỏng tiến trình (mophong.rs)
+#[cfg(test)] thread_local! { pub static GIO_GIA: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) }; }
 fn clamp(v: f64, a: f64, b: f64) -> f64 { v.max(a).min(b) }
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]

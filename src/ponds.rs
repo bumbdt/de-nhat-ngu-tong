@@ -13,16 +13,6 @@ pub const TS: [(&str, f64, u32, &str); 3] = [
 pub const NAMES: [&str; 40] = ["Bống", "Tép", "Mắm", "Bông", "Cam", "Mít", "Sữa", "Đậu", "Na", "Gạo", "Bưởi", "Kẹo", "Thanh Vân", "Bích Thủy", "Huyền Băng", "Lạc Hà", "Tử Vi", "Kim Lân", "Ngọc Hồ", "Phong Lôi", "Vân Long", "Hàn Nguyệt", "Thiên Ca", "Linh Lung", "Tiểu Hắc", "Tiểu Bạch", "Đại Hoàng", "Mặc Uyên", "Xích Diễm", "Lam Ảnh", "Băng Tâm", "Tuyết Liên", "Kiếm Tâm", "Hỏa Vũ", "Thủy Kính", "Lưu Ly", "Hồng Liên", "Thanh Phong", "Minh Châu", "Cẩm Tú"];
 pub const HH_COST: (f64, f64) = (5000.0, 20.0);
 
-/// các bước tân thủ: tiêu đề, nội dung
-pub const TUT: [(&str, &str); 7] = [
-    ("Chào mừng Tông chủ!", "Linh trì này là tông môn của bạn, mỗi con cá là một đệ tử. Đệ tử ăn, lớn, tu luyện, độ kiếp, cuối cùng phi thăng thành tiên. Mình chỉ bạn vài bước đầu nhé."),
-    ("Cho cá ăn", "Bấm nút Cho ăn để cả hồ ăn no một lượt, hoặc chạm vào mặt nước để thả từng viên. Ô bên trái để đổi loại mồi. Cá ăn sẽ lớn và lên cấp."),
-    ("Mục tiêu", "Dòng nhiệm vụ trên cùng luôn cho biết việc nên làm tiếp và phần thưởng."),
-    ("Đệ tử", "Xem chỉ số, cảnh giới, pháp bảo, huyết mạch của từng con. Chạm thẳng vào một con cá trong bể cũng được."),
-    ("Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn nở ra có thể gặp dị biến cực hiếm."),
-    ("Hoạt động", "Nhiệm vụ ngày, đào khoáng, lịch luyện, vượt ải, Đế Bá và nhiều thứ khác đều ở đây. Thỉnh thoảng có quả cầu linh khí nổi lên trong bể, chạm vào để nhận quà."),
-    ("Bắt đầu tu luyện", "Mục tiêu đầu tiên: nuôi một con cá lên cấp 10 để bước vào cảnh giới Khấu Cung. Nhận quà tân thủ: 300 hạ thạch và 20 ngọc. Chúc đạo hữu sớm vấn đỉnh Đế Bá!"),
-];
 
 impl State {
     pub fn own(&self, t: &str) -> bool { t == "chinh" || self.tanks.get(t).copied().unwrap_or(0) > 0 }

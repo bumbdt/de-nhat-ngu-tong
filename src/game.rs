@@ -52,6 +52,7 @@ pub struct State {
     pub bag: Vec<Equip>,    // kho pháp bảo
     pub sp2: u8,            // tốc độ trận x2
     pub kocat: u8,          // 1: bỏ màn xuất chiêu
+    pub tb: u32, pub tbn: u32, pub tbd: crate::final_::Evd, pub quet: crate::final_::Evd, pub tong: String, pub dau: u8, // vạn tông bảng: số tông đã thắng, số lần giữ ngôi, lượt thủ ngôi hôm nay, tên tông môn; dau 1: đã xem mở đầu
     pub ngd: u8,            // nền bể: 0 theo giờ Việt Nam, 1 luôn ngày, 2 luôn đêm
     pub adm: u8, pub fpsv: u8, pub nhac: u8, pub chop: u8, // nhac 1: tắt nhạc; chop 1: giảm chớp sáng
                // quyền quản trị (bật bằng mã quà riêng)
@@ -64,34 +65,10 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 3, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), dv: BTreeMap::new(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, kocat: 0, ngd: 0, adm: 0, fpsv: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 4, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), dv: BTreeMap::new(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), th: 0, team: vec![], bag: vec![], sp2: 0, kocat: 0, ngd: 0, tb: 0, tbn: 0, tbd: Default::default(), quet: Default::default(), tong: String::new(), dau: 0, adm: 0, fpsv: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
-}
-
-/// nhiệm vụ của bản web; nhiệm vụ của tính năng chưa có thì bỏ qua
-fn self_ai(s: &State) -> f64 { s.ai as f64 }
-pub fn goal_val(s: &State, i: usize) -> Option<f64> {
-    let st = |k: &str| s.st.get(k).copied().unwrap_or(0.0);
-    let maxc = s.max_cg() as f64;
-    Some(match i {
-        0 => st("fed"),
-        1 => st("coin"),
-        2 | 8 | 12 => self_ai(s),
-        3 => st("gieo"),
-        5 => st("lo"),
-        6 => st("ban"),
-        14 => st("dan"),
-        17 | 18 | 20 => maxc,
-        4 => s.fish.len() as f64,
-        7 => s.fish.iter().filter(|f| f.cg > 0).count() as f64,
-        9 => st("hatch"),
-        11 => s.fish.iter().filter(|f| f.rk() > 1).count() as f64,
-        13 | 15 | 16 => maxc,
-        19 => s.fish.iter().filter(|f| f.rk() > 5).count() as f64,
-        _ => return None,
-    })
 }
 
 impl State {
@@ -109,7 +86,7 @@ impl State {
     pub fn exp_rate(&self, i: usize) -> f64 {
         let f = &self.fish[i];
         f.exp_rate(self.school(&f.k), self.de.len()) * if self.now_bf("exp") { 2.0 } else { 1.0 } * (1.0 + self.tr_v("linh"))
-            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp()
+            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp() * self.danh()
     }
     /// cập nhật hệ số toàn cục cho cá
     pub fn push_mods(&self) { set_tdu(self.tdu); set_qc(self.rs("qc")); let tc = self.dl("tc") as f64; let dv = 1.0 + 0.04 * self.dl("dv") as f64; set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc + 0.1 * self.rs("dt") as f64, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv); set_hp(dv); }
@@ -205,6 +182,24 @@ impl State {
     }
     /// cho đội hình ăn trước khi đánh tiếp; trả về số viên đã ăn
     pub fn cho_doi_an(&mut self) -> u32 { let ds: Vec<usize> = self.team.iter().filter_map(|id| self.find(id)).filter(|&i| self.fish[i].ill.is_empty()).collect(); self.cho_an_ds(&ds, 60.0).1 }
+    /// kết đạo lữ con ia với con ib, giá c; trả về (thành, sinh đôi)
+    pub fn ket(&mut self, ia: usize, ib: usize, c: f64) -> (bool, bool) {
+        let ps = succ(&self.fish[ia], &self.fish[ib]); self.xu -= c; let ok = macroquad::rand::gen_range(0.0, 100.0) < ps; let hms = self.hatch_ms(); let bp = 1.0 + self.bon("p"); let al = 1.0 + 0.05 * self.dl("al") as f64; let mut tw = false; let (na, nb) = (self.fish[ia].n.clone(), self.fish[ib].n.clone());
+        if ok {
+            self.st_add("lai", 1.0); let mut e = kid(&self.fish[ia], &self.fish[ib]); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb); self.eggs.push(e);
+            let (a, b) = (&self.fish[ia], &self.fish[ib]); tw = macroquad::rand::gen_range(0.0, 1.0) < (a.sv(4) + b.sv(4)) / 700.0 + if a.pn == "tinh" || b.pn == "tinh" { 0.06 } else { 0.0 } && self.room();
+            if tw { let mut e = kid(a, b); e.t = now_ms() + hms; e.p = format!("{} và {}", na, nb); self.eggs.push(e); }
+        }
+        for j in [ia, ib] { let f = &mut self.fish[j]; f.cd = now_ms() + rest_ms(f, ok) / bp / al; if ok { f.ex = 5.0; } else { f.joy = (f.joy - 8.0).max(0.0); } } (ok, tw)
+    }
+    /// nở viên linh noãn thứ i; trả về (mã cá, giống mới trong đồ giám, lời báo)
+    pub fn no_trung(&mut self, i: usize) -> Option<(String, bool, String)> {
+        if i >= self.eggs.len() || self.eggs[i].t > now_ms() || !self.fish_room() { return None; }
+        let e = self.eggs.remove(i); let mut f = hatch_fish(&e); let pm = e.pa.iter().filter(|id| self.find(id).map_or(false, |j| self.fish[j].mu.is_some())).count(); let mut mup = self.mup; let mt = mu_roll(&mut f, &e, pm, &mut mup); self.mup = mup;
+        let n = f.rk(); let id = format!("{}{}", f.k, n); let nw = !self.alb.contains_key(&id); if nw { self.alb.insert(id, 1); self.xu += gift(n); } self.st_add("hatch", 1.0); let fid = f.id.clone();
+        self.fish.push(f); let ni = self.fish.len() - 1; self.put_new(ni); let mut m = if nw { format!("Giống mới trong đồ giám, thưởng {} hạ thạch!", fmt_num(gift(n))) } else { String::new() }; if mt >= 0 { m = format!("Dị biến {}! {}", vs(&t("MUT")[mt as usize][0]).to_lowercase(), m); }
+        Some((fid, nw, m))
+    }
     /// những con niết bàn được (chừa con đã hóa hình hoặc đang đi xa) và tổng ngọc cần
     pub fn niet_ban_ds(&self) -> (Vec<usize>, f64) {
         let v: Vec<usize> = (0..self.fish.len()).filter(|&i| { let f = &self.fish[i]; f.cg > 4 && f.rk() < 6 && f.hh.is_empty() && !crate::more::away(f) }).collect();
@@ -293,21 +288,18 @@ impl State {
         let m = ((now_ms() - self.t) / 60000.0).clamp(0.0, 480.0) as f32;
         self.t = now_ms();
         if m < 2.0 { return None; }
-        let decor = 1; let dpx = self.dp_exp();
         let mut gain = 0.0;
         for i in 0..self.fish.len() {
-            let school = self.school(&self.fish[i].k);
             if self.fish[i].tk == "map" { continue; }
-            let f = &mut self.fish[i];
-            f.init_rt();
+            self.fish[i].init_rt();
             let sec = m as f64 * 60.0;
             let steps = 20;
             for _ in 0..steps {
-                let r = f.exp_rate(school, decor) * 0.5 * dpx;
+                let r = self.exp_rate(i) * 0.5; let f = &mut self.fish[i];
                 State::add_exp(f, r * sec / steps as f64);
                 f.hg = (f.hg - m / steps as f32).max(f.hg.min(20.0));
             }
-            f.joy = (f.joy - m * 0.7).max(f.joy.min(30.0));
+            let f = &mut self.fish[i]; f.joy = (f.joy - m * 0.7).max(f.joy.min(30.0));
             if (f.ill == "ma" || f.ill == "kiep") && now_ms() - f.ill_t > 600000.0 { f.ill.clear(); }
             let _ = &mut gain;
         }
@@ -334,6 +326,7 @@ impl State {
     }
     /// sửa dữ liệu sau khi đọc (bản lưu cũ, mã sao lưu)
     pub fn fixup(&mut self) {
+        self.nang_ban();
         for f in self.fish.iter_mut() { f.ensure(); f.init_rt(); }
         if t("FO")[&self.fk].is_null() { self.fk = "cam".into(); }
         if self.med.len() < 7 { self.med.resize(7, 0); }

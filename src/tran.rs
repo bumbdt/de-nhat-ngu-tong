@@ -21,20 +21,21 @@ impl App {
         }); }
         if let (Some(i), Some(b)) = (tung, self.bt.as_mut()) { b.skill(i); }
         // công tắc nhanh
-        let trum = self.bt.as_ref().map_or(false, |b| b.mb.is_some()); let ct: Vec<(&str, String, bool)> = vec![("u_nhanh", if self.st.sp2 > 0 { "Tốc độ x2".into() } else { "Tốc độ x1".into() }, self.st.sp2 > 0), ("u_tu", "Tự tung chiêu".into(), auto), ("u_len", "Tự đánh tiếp".into(), self.leo), ("f_chop", "Cảnh tuyệt kỹ".into(), self.st.kocat == 0)]; let mut bam = None;
+        let trum = self.bt.as_ref().map_or(false, |b| b.mb.is_some() || b.tb.is_some()); let ct: Vec<(&str, String, bool)> = vec![("u_nhanh", if self.st.sp2 > 0 { "Tốc độ x2".into() } else { "Tốc độ x1".into() }, self.st.sp2 > 0), ("u_tu", "Tự tung chiêu".into(), auto), ("u_len", "Tự đánh tiếp".into(), self.leo), ("f_chop", "Cảnh tuyệt kỹ".into(), self.st.kocat == 0)]; let mut bam = None;
         da::luoi(ui, 4, 4, 58.0, |ui, j, r| { let (b, ten, on) = &ct[j]; let co = !(j == 2 && trum); let q = ui.interact(r, ui.id().with(("ct", j)), if co { eg::Sense::click() } else { eg::Sense::hover() }); reg(&q, ten, co); if q.clicked() { sfx("tap"); bam = Some(j); } let cat = ui.clip_rect(); let on = *on && co; da::khoi(cat, r, if on { da::VANG } else { da::THE }, if on { rgb(0x2a6a5a) } else { rgb(0x1c3338) }, if on { rgb(0x163a34) } else { rgb(0x122125) }); da::hinh(cat, b, r.center().x, r.min.y + 20.0, 28.0, if on { 1.0 } else { 0.55 }, if on { 0.0 } else { 0.8 }); da::vua(ui, r.center().x, r.max.y - 13.0, ten, 11.0, if on { C_INK } else { C_DIM }, r.width() - 4.0, 0.5); });
         match bam { Some(0) => { self.st.sp2 = 1 - self.st.sp2.min(1); } Some(1) => { self.st.a_sk = 1 - self.st.a_sk.min(1); } Some(2) => { self.leo = !self.leo; self.leo_t = self.t; } Some(3) => { self.st.kocat = 1 - self.st.kocat.min(1); if self.st.kocat > 0 { if let Some(b) = self.bt.as_mut() { b.cut.0 = 0.0; } } } _ => {} }
         if self.leo_buoc(het) { return; }
         // kết quả
-        let Some(b) = self.bt.as_ref() else { return }; if b.end == 0 || !het { return; } let (win, res, mb, ai) = (b.end == 1, b.result.clone(), b.mb, b.ai.is_some());
+        let Some(b) = self.bt.as_ref() else { return }; if b.end == 0 || !het { return; } let (win, res, mb, ai, tb) = (b.end == 1, b.result.clone(), b.mb, b.ai.is_some(), b.tb);
         ui.label(RichText::new(res).size(14.0).color(if win { C_GOLD } else { C_RED }));
+        if tb.is_some() { let nhat = self.st.nhat(); let moi = nhat && self.st.tbn == 0 && win; let co = !self.st.team_a().is_empty() && (!nhat || self.st.thu_con() > 0) && !moi; match hai_nut(ui, (if moi { "Đăng cơ" } else { "Về bảng" }, if moi { K::Vang } else { K::Xanh }, true), (if nhat { "Thủ lượt nữa" } else if win { "Đấu tông kế" } else { "Đấu lại" }, K::Vang, co)) { Some(0) => { self.bt = None; self.open(Panel::Tb); if moi { self.dang_co(); } } Some(1) => self.tb_vao(), _ => {} } return; }
         if let Some(i) = mb { let co = !win && !self.st.team_a().is_empty(); match hai_nut(ui, ("Về bản đồ", K::Xanh, true), (if win { "Đã hạ trùm" } else { "Đánh lại" }, K::Vang, co)) { Some(0) => { self.bt = None; self.open(Panel::HMap(i)); } Some(1) => self.start_boss(i), _ => {} } return; }
         let n = self.st.ai; let (c, s) = (ai_c(n).min(45), n % 5); let lab = if ai { if !win { "Đánh lại".into() } else if s == 0 { format!("Sang ải {}", cg_name(c)) } else { "Cửa tiếp theo".into() } } else if win { format!("Lên tầng {}", self.st.th + 1) } else { "Đánh lại".into() }; let co = if ai { !self.st.team_a().is_empty() && n < 225 } else { !self.st.team_fish().is_empty() };
         match hai_nut(ui, ("Quay lại", K::Xanh, true), (&lab, K::Vang, co)) { Some(0) => { self.bt = None; self.open(if ai { Panel::Pass } else { Panel::Tower }); } Some(1) => if ai { self.start_ai(c, s) } else { self.start_fight() }, _ => {} }
     }
     /// tự đánh tiếp: thắng thì sang tầng, sang cửa kế; thua hoặc hết sức thì dừng. Trả về true khi vừa vào trận mới
     fn leo_buoc(&mut self, xong: bool) -> bool {
-        let (thang, ai, trum) = self.bt.as_ref().map_or((false, false, true), |b| (b.end == 1, b.ai.is_some(), b.mb.is_some())); if trum { return false; }
+        let (thang, ai, trum) = self.bt.as_ref().map_or((false, false, true), |b| (b.end == 1, b.ai.is_some(), b.mb.is_some() || b.tb.is_some())); if trum { return false; }
         if !xong { self.leo_t = self.t; return false; } if !self.leo { return false; } if !thang { self.leo = false; return false; }
         if self.t - self.leo_t <= if self.st.sp2 > 0 { 0.7 } else { 1.1 } { return false; } self.leo_t = self.t; self.st.cho_doi_an();
         if (if ai { self.st.team_a() } else { self.st.team_fish() }).is_empty() { self.leo = false; self.say("Đội hình bị bệnh hoặc hết sức, dừng tự đánh."); }
@@ -44,7 +45,7 @@ impl App {
     pub fn tran_ve(&mut self, x: f32, y: f32, aw: f32, ah: f32) {
         let Some(b) = self.bt.as_ref() else { return }; let g = &self.g; let k = aw / 680.0; let s = g.s; let tm = self.t; let sh = if b.shake > 0.0 { vec2(r() as f32 - 0.5, r() as f32 - 0.5) * b.shake * 44.0 } else { Vec2::ZERO };
         let cl = self.clip; let (cy0, cy1) = (y.max(cl.y), (y + ah).min(cl.y + cl.h)); let sc = |x: f32, y: f32, w: f32, h: f32| unsafe { get_internal_gl().quad_gl.scissor(Some(((x * s) as i32, (y * s) as i32, (w * s) as i32, (h.max(0.0) * s) as i32))); }; sc(x, cy0, aw, cy1 - cy0);
-        let th = if b.mb.is_some() { hex("#ff5a4a") } else if let Some((c, _)) = b.ai { [hex("#4ad0c8"), hex("#5a9aff"), hex("#b07aff"), hex("#ffb04a"), hex("#ff6a8a")][(c as usize / 3) % 5] } else { [hex("#4ad0c8"), hex("#b07aff"), hex("#5a9aff"), hex("#ffb04a"), hex("#ff6a5a")][(b.n as usize / 5) % 5] };
+        let th = if let Some(i) = b.tb { let l = tongbang::TONG[i].le; if l.is_empty() { hex("#ffd84a") } else { hex(vs(&t("LE")[l][1])) } } else if b.mb.is_some() { hex("#ff5a4a") } else if let Some((c, _)) = b.ai { [hex("#4ad0c8"), hex("#5a9aff"), hex("#b07aff"), hex("#ffb04a"), hex("#ff6a8a")][(c as usize / 3) % 5] } else { [hex("#4ad0c8"), hex("#b07aff"), hex("#5a9aff"), hex("#ffb04a"), hex("#ff6a5a")][(b.n as usize / 5) % 5] };
         vfx::arena(g, x + sh.x * 0.4, y + sh.y * 0.4, aw, ah, tm, th, (b.n % 17) as f32 + b.ai.map_or(0.0, |a| a.0 as f32));
         let du = (ah - aw * 0.98).max(0.0); let vw = vfx::View { o: vec2(x, y + 62.0 * k + du * 0.78) + sh, k };
         // cá đứng dưới vẽ sau

@@ -136,3 +136,15 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
   ghi vào game thì chạy `python3 canh.py nuong`. Shader loại 26 vẽ bầu nước và cả bốn lớp trong một ô. `Gfx::nen(…, nền, độ đêm, độ ráng)`, `nen_truoc` là lớp nước phía trước cá.
   Ngày đêm theo giờ Việt Nam (`State::dem_nay`, `ngd` 0 theo giờ, 1 luôn ngày, 2 luôn đêm). Màu gói vào thuộc tính đỉnh phải chừa hai đầu 0 và 255, kẻo GPU làm tròn tràn sang kênh bên (ánh trăng thành xanh lá).
 - `src/thu.rs`: mọi công cụ thử (NGU_PANEL, bot, kiểm số liệu). Bot đi lần lượt từng trang: NGU_BOT_TRANG=fight,cau,mine. Chụp bể: NGU_PANEL=tuthan NGU_NEN=dem NGU_HOUR=22.
+
+## 1.15.0 — Vạn Tông Bảng, mở đầu, cân bằng
+- `src/tongbang.rs`: 37 tông (`TONG`), 8 đặc tính (`DT`). `State.tb` số tông đã thắng, `tbn` số lần giữ ngôi, `tbd` lượt thủ ngôi trong ngày, `tong` tên tông môn. `danh()` nhân vào kinh nghiệm và linh thạch. Đối thủ là `tb_foes`, sức lấy từ `ai_foes(c, 3)`.
+- `src/dinh.rs`: ba cảnh toàn màn hình `App.man` (Dau: vào game, Mo(0..3): cốt truyện cho người mới, Ngoi: lễ đăng cơ). `dau` 0 chưa xem mở đầu, 1 đã xem, 2 đã đăng cơ. Đang có `man` thì không vẽ bể, không báo, thủy quái đứng yên.
+- `src/muc.rs`: 27 nhiệm vụ dẫn đường (`MUC`, thay `GOALS` trong web_data.json), chạm dòng nhiệm vụ là `muc_toi`; hướng dẫn tân thủ 6 bước có vùng sáng (`BUOC`, `tut_o`, `tut_chan` chặn chạm ngoài). Bản lưu cũ (ver 3) dời chỉ số nhiệm vụ ở `nang_ban`.
+- Ngai trong bể: món `ngai` của `BAY`, chỉ có khi lên hạng nhất, không bán.
+- Tiễn nhiều con: `e_tien`, trường `tien`. Cảnh kiếp: `Kp.nhanh` (từ lần thứ tư, vượt giới thì vẫn đủ; hóa hình và phi thăng từ lần hai).
+- Cân bằng, đo bằng `src/mophong.rs` (chỉ biên dịch khi thử, đồng hồ giả `GIO_GIA`): `MP_KIEU=vua MP_NGAY=60 cargo test --release mo_phong -- --ignored --nocapture`, bảng chiến lực: `bang_luc`.
+  Trước: chơi vừa (4 lần 14 phút mỗi ngày) tới cảnh giới 45 sau 12 ngày. Nay: chơi chăm 21 ngày, vừa 30, ít 53; đứng đầu bảng sau khoảng 25, 38, 80 ngày.
+  Đã đổi: kinh nghiệm quái chia `cham(c)`; Tu vi đan từ 15% xuống dần còn 5% theo bậc (`TU_P`); địch ải và tông bảng mạnh thêm 2,4% mỗi cảnh giới từ 12; quét ải `QUET` 40 lượt mỗi ngày (trước vô hạn, bấm vài chục lần là lên cả cảnh giới).
+- Thử: NGU_PANEL=dau, mo0..mo3, ngoi (NGU_KT giây), tb, tb1 (NGU_TB số tông đã thắng), tbf vào trận, tien, tut0..tut5. Người mới bấm thật: `rt/moi.sh`.
+

@@ -12,7 +12,7 @@ pub const LAU: [Lau; 16] = [
     Lau { n: "Phi Thăng Đài", x: 183.0, y: 188.0, w: 66.0, f: 3, c: 2, s: Sh::Hall, it: &["Phi Thăng Bảng"] },
     Lau { n: "Tàng Kinh Các", x: 80.0, y: 306.0, w: 78.0, f: 2, c: 1, s: Sh::Hall, it: &["Cảnh giới", "Nghiên cứu", "Đồ giám"] },
     Lau { n: "Đế Bá Điện", x: 288.0, y: 298.0, w: 82.0, f: 2, c: 3, s: Sh::Hall, it: &["Đế Bá", "Thủy quân", "Chinh phạt", "Kỳ ngộ"] },
-    Lau { n: "Chính Điện", x: 183.0, y: 424.0, w: 116.0, f: 2, c: 2, s: Sh::Hall, it: &["Nhiệm vụ", "Thành tựu", "Thỉnh cầu"] },
+    Lau { n: "Chính Điện", x: 183.0, y: 424.0, w: 116.0, f: 2, c: 2, s: Sh::Hall, it: &["Vạn Tông Bảng", "Nhiệm vụ", "Thành tựu", "Thỉnh cầu"] },
     Lau { n: "Luyện Đan Phòng", x: 66.0, y: 436.0, w: 70.0, f: 1, c: 0, s: Sh::Hall, it: &["Đan phòng"] },
     Lau { n: "Thí Luyện Tháp", x: 306.0, y: 446.0, w: 56.0, f: 3, c: 1, s: Sh::Tower, it: &["Thí Luyện Tháp", "Vượt ải", "Bảng chiến lực"] },
     Lau { n: "Luyện Khí Các", x: 183.0, y: 548.0, w: 78.0, f: 1, c: 1, s: Sh::Hall, it: &["Rèn pháp bảo", "Kho pháp bảo", "Túi đồ"] },

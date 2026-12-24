@@ -761,6 +761,10 @@ def _(P):
         a0 = k*math.pi-.5; pts = [(math.cos(a0+t*2.2)*34, math.sin(a0+t*2.2)*34) for t in np.linspace(0,1,14)]; P.ink(pts, 10.5, hexc('#7ae0ff')[:3], 1, (0,0)); T = lambda l: [p[:2] for p in shift(l, pts[-1][0], pts[-1][1], 1, a0+2.2+math.pi)]; q = np.array(T([(-16,-3),(16,-3),(0,-23)]), float); P.grad(topath(q), tuple(q[0]), tuple(q[2]), ['#7ae0ff','#c8f6ff']); P.outline(q, 3.2, OL, .97)
 @ic('u_nhanh')
 def _(P): glow(P,0,0,54,'#ffd86a',.4); [ (lambda q: (P.grad(topath(q), (x-10,-30), (x+20,30), ['#fff6c8','#ffc83a','#d88a1a']), P.outline(q, 3.4, OL, .97)))(np.array([(x-20,-34),(x+22,0),(x-20,34)], float)) for x in (-16,20)]
+@ic('u_but')
+def _(P):
+    glow(P,0,0,54,'#ffd86a',.36); q = np.array(shift([(-8,-46),(8,-46),(8,12),(-8,12)], 4, -4, 1, .72))[:, :2]; P.grad(topath(q), tuple(q[0]), tuple(q[1]), ['#ffb07a','#d8482e','#8a1c1c']); P.outline(q, 3.2, OL, .97); q = np.array(shift([(-9,8),(9,8),(9,18),(-9,18)], 4, -4, 1, .72))[:, :2]; gold(P, q, 2.8, 3)
+    q = np.array(shift([(-9,18),(-13,30),(0,54),(13,30),(9,18)], 4, -4, 1, .72))[:, :2]; q = pth([tuple(a) for a in q]); P.grad(topath(q), tuple(q[0]), tuple(q[len(q)//2]), ['#fff6e0','#d8c8a8','#2a2230']); P.outline(q, 3.0, OL, .97)
 @ic('u_sao')
 def _(P): glow(P,0,0,58,'#ffd35a',.45); saom(P, 0, 2, 48)
 @ic('u_mua')
