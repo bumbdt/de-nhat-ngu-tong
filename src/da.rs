@@ -18,6 +18,7 @@ pub const DAY: f32 = 5.0; // phần đầy của thanh tiến độ
 pub const VANG: f32 = 6.0; // thẻ viền vàng (đang chọn)
 pub const O_DO: f32 = 7.0; // ô vật phẩm, viền theo màu phẩm
 pub const GACH: f32 = 8.0; // gạch trang trí dưới tiêu đề
+pub const KHUNG: f32 = 9.0; // khung quanh một cảnh vẽ thẳng, xem Gfx::khung
 
 pub fn rgb(h: u32) -> Color { Color::from_hex(h) }
 /// hai màu trên dưới của từng loại nút
@@ -30,9 +31,14 @@ fn o_bt(t: &str) -> Option<u8> { O.binary_search_by(|p| p.0.cmp(t)).ok().map(|i|
 
 impl Gfx {
     /// khung giao diện; st: kiểu, c trên, c2 dưới
+    /// khung bo góc phủ lên một cảnh vẽ thẳng trong bảng; bốn góc tô đúng màu nền bảng ở chỗ đó
+    pub fn khung(&self, x: f32, y: f32, w: f32, h: f32) {
+        if self.fx.is_none() { self.rline(x, y, w, h, 1.5, rgb(0xc9a050)); return; }
+        let m = |yy: f32| { let v = ((yy - 50.0) / (self.lh - 64.0)).clamp(0.0, 1.0); let c = mix(rgb(0x173840), rgb(0x0a181c), v); let u = (v * 2.0 - 1.0) * 3.0; let u = if v < 0.5 { (v * 3.0).powi(2) } else { u * u }; let q = (-(0.80 + u) * 1.6).exp(); Color::new(c.r + 0.05 * q, c.g + 0.10 * q, c.b + 0.11 * q, 1.0) }; self.hop(x, y, w, h, KHUNG, m(y), m(y + h));
+    }
     pub fn hop(&self, x: f32, y: f32, w: f32, h: f32, st: f32, c: Color, c2: Color) {
         if self.fx.is_none() { if st == GACH { self.rect(x, y + h / 2.0, w, 1.0, alpha(c, 0.4)); } else { self.rrect(x, y, w, h, if st == VIEN || st == RANH || st == DAY { h / 2.0 } else { 10.0 }, mix(c, c2, 0.5)); if st == BANG || st == VANG || st == O_DO { self.rline(x, y, w, h, 1.5, if st == O_DO { c } else { rgb(0xc9a050) }); } } return; }
-        let s = self.s; let (hw, hh) = (w / 2.0 * s, h / 2.0 * s); let (cx, cy) = ((x + w / 2.0) * s, (y + h / 2.0) * s); let m = if st == RANH || st == DAY { 1.0 } else { 7.0 } * s; let (ex, ey) = (hw + m, hh + m); let n = vec4(HOP + 32.0 * st, pack(c2), hw, hh);
+        let s = self.s; let (hw, hh) = (w / 2.0 * s, h / 2.0 * s); let (cx, cy) = ((x + w / 2.0) * s, (y + h / 2.0) * s); let m = if st == RANH || st == DAY { 1.0 } else if st == KHUNG { 0.5 } else { 7.0 } * s; let (ex, ey) = (hw + m, hh + m); let n = vec4(HOP + 32.0 * st, pack(c2), hw, hh);
         draw_mesh(&Mesh { vertices: [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|&(a, b): &(f32, f32)| vx(vec2(cx + a * ex, cy + b * ey), a * ex, b * ey, c, n)).collect(), indices: vec![0, 1, 2, 0, 2, 3], texture: None });
     }
     /// biểu tượng, (x, y) là tâm, cỡ z; a: độ đậm; xam: 1 thì thành xám (đang khóa)

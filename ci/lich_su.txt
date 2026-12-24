@@ -1,0 +1,10 @@
+1.16.0|Bản đồ tông môn mới|Vẽ lại bản đồ tông môn: 15 tòa lầu, núi, thác, hồ, có ngày, chiều và đêm lên đèn theo giờ thật, đệ tử của bạn bơi trong hồ. Vào mỗi lầu có cảnh riêng và lời giới thiệu từng tính năng. Sáu kỳ ngộ có cảnh minh họa. Trang cá mới nở đẹp hơn. Thêm trang Có gì mới sau mỗi lần cập nhật.
+1.15.0|Vạn Tông Bảng|Đích cuối của game: đấu 37 tông môn từ hạng 10.000 lên hạng nhất, làm lễ đăng cơ, rồi thủ ngôi mỗi ngày. Có màn mở đầu, cốt truyện, đặt tên tông môn. Tiễn nhiều cá một lượt. Cân bằng lại nhịp lên cấp.
+1.14.0|Nền bể và trận đấu mới|Năm nền bể vẽ lại nhiều lớp, có ngày đêm. 20 món trang trí kéo thả được. Trang trận đấu mới. Vẽ lại lò đan, đèn thần, vòng quay, Linh Tuyền, bong bóng, đua cá, vách khoáng, chiến trường.
+1.13.0|Diện mạo mới|Khung, phông chữ và hơn 240 biểu tượng vẽ riêng. Trang cá có 6 thẻ, túi đồ dạng ô, nút Cho ăn cả hồ, rút huyết mạch 10 lần.
+1.12.1|Chạy mượt hơn|Gom cả bể cá vào một lệnh vẽ, xin màn hình chạy đủ 120 Hz. Tự đánh tiếp ở tháp và ải, đột phá và niết bàn cả đàn.
+1.12.0|Vẽ lại dáng hóa hình|Giao nhân năm vai trò, có dáng nam và nữ, giữ vảy và màu của từng con. Xem trước cả năm dáng trước khi chọn.
+1.11.0|Nhật ký lỗi|Tự ghi lỗi và chỗ khựng, chép một chạm để gửi. Tự giữ bản lưu dự phòng.
+1.10.0|Nhạc nền và cảnh nở noãn|Nhạc đàn tranh, sáo, trống đổi theo lúc nghỉ, đánh trận và độ kiếp. Linh noãn nứt dần rồi vỡ ra.
+1.9.0|Độ kiếp, hóa hình, phi thăng|Mây kiếp, kết giới, lôi long và cột sáng đột phá. Hóa hình và phi thăng có cảnh riêng.
+1.8.0|Trận đấu theo ngũ hành|Chiêu thức riêng cho từng hành, khiên, thiêu đốt, choáng, tiếng riêng cho từng hệ.

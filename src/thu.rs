@@ -39,6 +39,8 @@ pub fn trang(app: &mut App, p: &str) -> Panel {
         "act2" => { app.sv.insert("Act".into(), 9999.0); Panel::Act },
         "actl" => { app.lst = true; Panel::Act },
         "lau" => { app.say("Thử thông báo trên bảng"); Panel::Lau(3) },
+        q if q.starts_with("lau") => Panel::Lau(q[3..].parse().unwrap_or(3)),
+        q if q.starts_with("kyngo") => { app.st.tde = Some(deba::Tde { i: q[5..].parse().unwrap_or(0), r: String::new(), t: 0.0 }); Panel::Tde },
         "fx" => { app.st.tut = Some(99); let p = vec2(200.0, 380.0); app.pillars.push((p.x, 1.2, hex("#d8b8ff"))); app.rings.push((p.x, p.y, 0.9, hex("#d8b8ff"))); app.burst(p.x, p.y, hex("#ffd98a"), 60, 300.0); Panel::None },
         "deco" => { for k in ["da","sao","so","san","neo","sui","ruong","den","sua","thap","chau","sen","cay"] { app.st.de.insert(k.into(), 1); } app.st.tut = Some(99); Panel::None },
         "deco2" => { for k in ["cau","tau","mon","nui","quang","cung"] { app.st.de.insert(k.into(), 1); } app.st.tut = Some(99); Panel::None },

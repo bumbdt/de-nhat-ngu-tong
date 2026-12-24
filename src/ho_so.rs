@@ -9,7 +9,7 @@ use serde_json::Value;
 pub const THE_HS: [(&str, &str); 6] = [("Chăm sóc", "nd_than"), ("Chỉ số", "sn0"), ("Tu luyện", "sn3"), ("Trang bị", "eq13"), ("Huyết mạch", "rs_dt"), ("Tuyệt kỹ", "f_chop")];
 fn hieu(o: &Value) -> String { eff_txt(&o.as_object().map(|o| o.iter().map(|(k, v)| (k.clone(), vf(v))).collect::<Vec<_>>()).unwrap_or_default()) }
 /// thẻ chữ thường: tiêu đề vàng, nội dung dưới
-fn the_chu(ui: &mut eg::Ui, bieu: &str, tt: &str, c: Color32, nd: &str) { dong_the(ui, bieu, WHITE, "", false, |ui| { ui.label(RichText::new(tt).size(14.5).color(c)); if !nd.is_empty() { ui.label(RichText::new(nd).size(12.8)); } }); }
+pub fn the_chu(ui: &mut eg::Ui, bieu: &str, tt: &str, c: Color32, nd: &str) { dong_the(ui, bieu, WHITE, "", false, |ui| { ui.label(RichText::new(tt).size(14.5).color(c)); if !nd.is_empty() { ui.label(RichText::new(nd).size(12.8)); } }); }
 /// dòng có công tắc bật tắt ở bên phải; trả về true khi chạm
 pub fn cong_tac(ui: &mut eg::Ui, bieu: &str, ten: &str, sub: &str, bat: bool) -> bool {
     let l = da::the_hinh(ui, 40.0, 40.0, da::THE, None, &[], true, |ui| { ui.set_max_width(ui.available_width() - 60.0); ui.label(RichText::new(ten).size(14.5)); if !sub.is_empty() { note(ui, sub); } });
@@ -25,7 +25,7 @@ impl App {
         match self.itab { 1 => self.hs_chi_so(ui, i), 2 => self.hs_tu(ui, i), 3 => self.hs_do(ui, i), 4 => self.hs_mach(ui, i), 5 => self.hs_ky(ui, i), _ => self.hs_cham(ui, i) }
     }
     /// sân khấu: cá (hoặc nhân dạng) giữa vầng sáng màu phẩm, cảnh giới và kinh nghiệm
-    fn hs_dau(&mut self, ui: &mut eg::Ui, i: usize) {
+    pub fn hs_dau(&mut self, ui: &mut eg::Ui, i: usize) {
         let f = self.st.fish[i].clone(); let ng = !f.hh.is_empty() && f.ng == 0; let w = ui.available_width(); let h = if ng { 214.0 } else { 168.0 }; let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); let cat = ui.clip_rect(); let c = rk_color(f.rk());
         da::khoi(cat, r, da::THE, mix(rgb(0x23505a), c, 0.24), rgb(0x0c1a1f));
         let kep = cat.intersect(r.shrink(2.0)); if kep.is_positive() {

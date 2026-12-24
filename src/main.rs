@@ -36,6 +36,8 @@ mod muc;
 mod tran;
 mod tranh;
 mod canh_bang;
+mod nui_bang;
+mod ky;
 use da::rgb as rgb_;
 mod hud;
 mod ho_so;
@@ -113,7 +115,7 @@ struct Ask { k: AskK, title: String, text: String, opened: bool }
 struct RaceP { f: Fish, x: f32, b: f32, v: f32, s: f32 }
 struct Race { ps: Vec<RaceP>, w: f32, end: Vec<usize>, done: String }
 struct Mon { tk: String, x: f32, y: f32, hp: f32, max: f32, t: f32, c: f32, hit: f32, d: f32 }
-#[derive(Debug, Clone, Copy)] enum LegK { Rock, Tran, Lo, Cau(usize), Dua, Bong, War, HMap(usize), Wheel }
+#[derive(Debug, Clone, Copy)] enum LegK { Ky(usize), Rock, Tran, Lo, Cau(usize), Dua, Bong, War, HMap(usize), Wheel }
 struct Part { x: f32, y: f32, vx: f32, vy: f32, t: f32, r: f32, c: Color }
 struct Mob { f: Fish, x: f32, y: f32, hp: f32, ph: f32, die: f32 }
 struct HScene { v: Vec<vfx::Vfx>, i: usize, mons: Vec<Mob>, fx: Vec<(f32, f32, String, f32, Color)>, h: std::collections::HashMap<String, (f32, f32)>, t: f64 }
@@ -1045,6 +1047,8 @@ async fn main() {
         app.read_input();
         if app.no.is_some() { app.no_step(get_frame_time().min(0.1)); }
         if app.man.is_some() { app.man_step(get_frame_time().min(0.1)); }
+        // vừa cập nhật xong: mở trang có gì mới một lần
+        else if app.st.bv != APP_VERSION && app.panel == Panel::None && app.kp.is_none() && app.no.is_none() && app.st.tut.map_or(true, |t| t >= crate::muc::SO_BUOC) && std::env::var("NGU_SHOT").is_err() && std::env::var("NGU_BOT").is_err() { app.st.bv = APP_VERSION.into(); app.st.save(); app.open(Panel::Update); }
         if app.st.nhac == 0 && sound::is_on() { let md = if app.panel == Panel::Fight && app.bt.as_ref().map_or(false, |b| b.end == 0) || app.panel == Panel::War { 1 } else if app.kp.as_ref().map_or(false, |k| k.ph < 3 && k.m != 2) { 2 } else { 0 }; nhac::play(get_frame_time(), md); }
         let prev_btns = BTNS.with(|b| std::mem::take(&mut *b.borrow_mut()));
         FIRED.with(|f| f.borrow_mut().clear());

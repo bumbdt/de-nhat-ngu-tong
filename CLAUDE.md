@@ -12,5 +12,5 @@ Chỉ chép 22 kỹ năng hợp với game này, bỏ các kỹ năng của engi
 
 ## Phát hành
 1. Tăng `version`, `version_code`, `version_name` trong `Cargo.toml` và số bản của gói `game` trong `Cargo.lock`.
-2. Viết ghi chú bản mới (một dòng) vào `ci/notes.txt`, thêm một mục vào `PORT_PLAN.md`.
+2. Viết ghi chú bản mới (một dòng) vào `ci/notes.txt`, chép y nguyên vào dòng đầu `ci/lich_su.txt` (số bản|tên|nội dung), thêm một mục vào `PORT_PLAN.md`.
 3. `cargo test --release`, rồi push lên `main`. GitHub Actions tự dựng APK và đăng lên nhánh `update`; game tự báo có bản mới.

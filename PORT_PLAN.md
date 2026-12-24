@@ -148,3 +148,14 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
   Đã đổi: kinh nghiệm quái chia `cham(c)`; Tu vi đan từ 15% xuống dần còn 5% theo bậc (`TU_P`); địch ải và tông bảng mạnh thêm 2,4% mỗi cảnh giới từ 12; quét ải `QUET` 40 lượt mỗi ngày (trước vô hạn, bấm vài chục lần là lên cả cảnh giới).
 - Thử: NGU_PANEL=dau, mo0..mo3, ngoi (NGU_KT giây), tb, tb1 (NGU_TB số tông đã thắng), tbf vào trận, tien, tut0..tut5. Người mới bấm thật: `rt/moi.sh`.
 
+
+## 1.16.0 — bản đồ tông môn vẽ lại
+- `tools/nhan_dang/nui.py` vẽ 15 lầu (`l_*`), mây, hạc, mặt trời, mặt trăng (`m_*`) và nền núi 366 x 1040. Xem một nhóm: `python3 nui.py l_` hoặc `m_` (ra /tmp/nui.png), xem cả bản đồ: `python3 nui.py tron`; xong thì `python3 nui.py nuong` (khoảng 80 giây)
+  ghi `assets/nui.png` (2048 x 3072) và `src/nui_bang.rs`. Chỗ đặt lầu nằm ở `LAU` trong `src/bando.rs`, `CHO` trong nui.py chỉ để xem thử.
+- Shader loại 27 `nui()`, ảnh `Ln`: `inf.z` tô xám lầu đang khóa, `inf.w` độ đêm. Ban đêm cả tranh bị tối đi, riêng điểm vàng sáng, đỏ cam và xanh ngọc giữ nguyên nên cửa sổ, lửa, đèn tự sáng. Vì vậy cửa sổ phải vẽ vàng nhạt, đừng để trắng.
+- `Gfx::fx_quang` quầng sáng mềm cộng sáng, `fx_suong` phủ màu thường (khói, sương), `fx_mat` một con mắt. `fx_star` có tia chữ thập, đừng dùng cho đèn.
+- Mọi cảnh trong bảng có chung khung bo góc viền vàng: `Gfx::khung` (kiểu `KHUNG`), `run_legs` tự vẽ. Cảnh đặt bằng `ov` thì tự gọi.
+- `src/ky.rs`: trang của từng lầu (`e_lau`: `lau_canh` là chính bản đồ nhìn gần, `mo_ta` lời giới thiệu tính năng), sáu cảnh kỳ ngộ (`LegK::Ky`), trang "có gì mới" (`e_moi`).
+- Ghi chú bản mới giờ nằm ở hai nơi phải trùng nhau: dòng đầu `ci/lich_su.txt` (số bản|tên|nội dung) và `ci/notes.txt`; test `dung_lich_su` nhắc nếu quên. `State.bv` là bản đã xem trang này, khác bản đang chạy thì mở một lần.
+- Ghi chú trong shader được cắt bỏ trước khi gửi cho máy (`gon` trong `load`), vì GLSL ES chỉ nhận chữ ASCII.
+- Thử: NGU_PANEL=lau0..lau15, kyngo0..kyngo5, act với NGU_HOUR=12, 18, 22. Người chơi cũ bấm thật: `rt/cu.sh` (đặt sẵn tệp lưu trong thư mục).
