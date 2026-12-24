@@ -1,0 +1,2 @@
+[env]
+RUST_TEST_THREADS = "1" # các bài kiểm tra dùng chung một bộ gieo số, chạy song song thì giẫm nhau
