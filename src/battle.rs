@@ -98,6 +98,8 @@ pub struct Battle {
     pub tg: Option<f64>, pub nb: Option<String>, pub lim: f64, pub luat: Vec<crate::luat::Dang>,
     /// bí cảnh: vùng, luật vùng (cả hai bên), phúc của phe mình, đã dùng lượt sống lại chưa, đồng hồ sét
     pub bc: Option<usize>, pub mt: crate::bicanh::Lp, pub pt: crate::bicanh::Pt, pub hs: bool, pub set: f64,
+    /// thủy quân mười lá cờ chờ gọi (muoico.rs)
+    pub quan: Option<crate::muoico::Quan>,
 }
 
 pub fn unit(f: Fish, b: [f64; 4], foe: bool, boss: bool) -> Unit {
@@ -136,7 +138,7 @@ impl Battle {
     pub fn with_foes(n: u32, team: Vec<Fish>, fs: Vec<Unit>, ai: Option<(u32, u32)>) -> Battle {
         let mut u: Vec<Unit> = team.into_iter().map(|f| { let b = f.bst(); unit(f, b, false, false) }).collect();
         u.extend(fs);
-        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None, tb: None, tg: None, nb: None, lim: 90.0, luat: vec![], bc: None, mt: crate::bicanh::L0, pt: Default::default(), hs: false, set: 4.0 };
+        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None, tb: None, tg: None, nb: None, lim: 90.0, luat: vec![], bc: None, mt: crate::bicanh::L0, pt: Default::default(), hs: false, set: 4.0, quan: None };
         for side in [false, true] {
             let idx: Vec<usize> = (0..b.u.len()).filter(|&i| b.u[i].foe == side).collect();
             let l = idx.len();
@@ -253,7 +255,7 @@ impl Battle {
         for e in self.fx.iter_mut() { e.t -= dt as f32 * 1.2; e.y -= 40.0 * dt as f32; }
         self.fx.retain(|e| e.t > 0.0);
         if self.end > 0 { return; }
-        self.luat_buoc(dt); let mt = self.mt; let p = self.pt;
+        self.quan_buoc(dt, auto); self.luat_buoc(dt); let mt = self.mt; let p = self.pt;
         if mt.set > 0.0 { self.set -= dt; if self.set <= 0.0 { self.set = mt.set; let l: Vec<usize> = (0..self.u.len()).filter(|&i| self.u[i].hp > 0.0).collect(); if !l.is_empty() { let i = any(&l); self.dl = 0.0; self.vis(Vk::Hit, "moc", i, i, 0.7); let u = &mut self.u[i]; let m = (u.max * 0.15).round(); u.hp = (u.hp - m).max(1.0); u.hit = 0.25; let (x, y) = (u.x, u.y); self.fx.push(Fx { x, y: y - 40.0, s: format!("Sét -{}", m), c: hex("#ffe84a"), t: 1.0, z: 1.6 }); self.shake = self.shake.max(0.25); self.snd.push("thunder"); } } }
         for a in 0..self.u.len() {
             if self.u[a].hp <= 0.0 || self.end > 0 { continue; }

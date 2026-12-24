@@ -9,7 +9,7 @@ use eg::RichText;
 pub fn mo_ta(n: &str) -> &'static str {
     match n {
         "Phi Thăng Bảng" => "Đệ tử đã phi thăng, tiên duyên cộng cho cả tông", "Cảnh giới" => "45 cảnh giới, 4 giới và các mốc thiên kiếp", "Nghiên cứu" => "Tăng lễ tạ, đào khoáng, độ kiếp, di truyền", "Đồ giám" => "Các loài cá và phẩm đã gặp",
-        "Đế Bá" => "Tổng lực tông môn, nâng tiên ao", "Thủy quân" => "Chiêu quân, luyện binh, chọn chủ tướng", "Chinh phạt" => "Đánh chiếm vị diện, thu cống phẩm", "Kỳ ngộ" => "Chuyện lạ tìm tới, chọn đúng thì có thưởng",
+        "Đế Bá" => "Mười lá cờ, nâng tiên ao, thủy quân trợ chiến", "Thủy quân" => "Chiêu quân, luyện binh, chọn chủ tướng", "Chinh phạt" => "Gom mười vị diện về một mối, nhận cờ", "Kỳ ngộ" => "Chuyện lạ tìm tới, chọn đúng thì có thưởng",
         "Vạn Tông Bảng" => "Khiêu chiến các tông, leo tới hạng nhất", "Nhiệm vụ" => "Điểm danh và việc trong ngày", "Thành tựu" => "Mốc dài hạn, thưởng ngọc", "Thỉnh cầu" => "Tông khác xin rước đệ tử, trả lễ hậu",
         "Đan phòng" => "Luyện đan từ thảo dược và yêu đan", "Thí Luyện Tháp" => "Leo từng tầng, cứ 10 tầng gặp một trùm", "Vượt ải" => "Phá ải lấy vật liệu, mở đường phi thăng", "Bảng chiến lực" => "Xếp hạng đệ tử theo chiến lực",
         "Rèn pháp bảo" => "Mở rương, rèn từ khoáng thạch và yêu đan", "Kho pháp bảo" => "Mua, bán, phân giải pháp bảo", "Túi đồ" => "Pháp bảo, đan dược, vật liệu đang có", "Dược viên" => "Trồng thảo dược để luyện đan",

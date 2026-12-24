@@ -119,6 +119,8 @@ def khau_ve(viec, ra):
     ov, c = core()
     cu = rq = cm = None
     for v in viec:
+        if os.path.exists(f"{ra}/{v['ten']}.lat.npy"):  # đã vẽ xong ở lần chạy trước
+            continue
         t0 = time.time()
         h, w = v["h"] // 16, v["w"] // 16
         n = h * w
@@ -167,6 +169,8 @@ def khau_giai(viec, ra):
     cm = c.compile_model(f"{GOC}/vae_decoder/openvino_model.xml", "CPU")
     m, s = bn()
     for v in viec:
+        if os.path.exists(f"{ra}/{v['ten']}.png"):
+            continue
         t = time.time()
         z = np.load(f"{ra}/{v['ten']}.lat.npy")
         x = cm({"latent_sample": tach(z * s + m).astype(np.float32)})[0][0]

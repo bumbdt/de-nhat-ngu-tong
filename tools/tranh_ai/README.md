@@ -10,7 +10,7 @@ Từ bản 1.19.0, cá, boss và nhân vật dùng tranh do AI vẽ, chạy ngay
 
 ## Các bước
 1. `python3 -I loi_ca.py viec.json 4 koi,rong` viết lời tả (cá). Boss và nhân vật: `loi_boss.py`. Hình người, phong cảnh: `loi_khac.py`.
-2. `KLEIN_MA=288 KLEIN_DQ=32 python3 -I ve.py viec.json ra/` vẽ. Tranh 736x448 mất khoảng 100 giây trên 2 nhân CPU, 896x704 khoảng 190 giây. Mỗi khâu là một tiến trình riêng để vừa bộ nhớ.
+2. `KLEIN_MA=288 KLEIN_DQ=32 python3 -I ve.py viec.json ra/` vẽ. Tranh 736x448 mất khoảng 100 giây trên 2 nhân CPU, 896x704 khoảng 190 giây. Mỗi khâu là một tiến trình riêng để vừa bộ nhớ. Bị ngắt giữa chừng thì chạy lại đúng lệnh đó, tranh nào xong rồi sẽ được bỏ qua.
 3. `python3 -I tachnen.py ra/x_t.png ra/x.png` tách nền. Đừng chạy cùng lúc với bước 2, sẽ hết bộ nhớ.
 4. Gom tranh đã chọn vào một thư mục, tên tệp là mã loài: `python3 ca.py nuong <thư mục>` (cá) hoặc `python3 boss.py nuong <thư mục>` (boss, nhân vật).
    Xem thử cá trước khi nướng: `python3 ca.py xem <thư mục> /tmp/x.png koi,rong`.
@@ -19,6 +19,7 @@ Từ bản 1.19.0, cá, boss và nhân vật dùng tranh do AI vẽ, chạy ngay
 - Cá: thân đỏ ngọc, vây xanh lam, bụng trắng. Đó là mã màu, `ca.py` tách thành ba kênh rồi shader nhuộm theo gen. Đừng viết "mask" hay "flat color", tranh sẽ phẳng như hoạt hình.
 - Loài dáng lạ thì tả hình bóng trước ("The silhouette of this fish is a nearly perfect circle: ...") rồi mới tới tên loài.
 - Luôn có "isolated on a plain flat light gray background, no shadow". Mọi con quay mặt sang trái.
+- Bị khung cắt mất tay chân thì tả "seen from head to toe", "small in the frame" rồi đổi hạt giống; cắt nhẹ ở đầu lông, góc cồn cát thì vót lại bằng OpenCV cho nhanh.
 - Boss: tả đặc điểm theo cốt truyện trong `assets/truyen.txt`, thêm "Semi-realistic Chinese xianxia fantasy mobile game boss art".
 
 Tranh gốc đã tách nền nằm ở nhánh `tranh-goc` của kho này.

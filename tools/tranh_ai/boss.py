@@ -4,6 +4,7 @@
 dùng: python3 boss.py nuong <thư mục tranh>
 Tranh nào không có trong thư mục (di vật, vảy, đầu và đuôi rồng) thì lấy ở tools/tranh_ai/goc_boss.webp, vốn cắt từ bộ vẽ bằng mã (tools/nhan_dang/boss.py).
 Cỡ trong game của từng con giữ theo CO: rộng, cao tối đa tính bằng đơn vị.
+Riêng phuon.png (lá cờ lụa trắng) được tách làm hai: phuon_vai là phần vải để nhuộm màu vị diện, phuon_can là cán và chỉ vàng giữ nguyên màu.
 """
 import os, sys, json, math
 import numpy as np
@@ -18,8 +19,10 @@ CO = {
     "cua": (300, 225), "ran": (262, 262), "muc": (286, 254), "huyet": (276, 276), "than": (268, 236), "phuong": (276, 284), "co": (236, 288), "loi": (290, 246),
     "long": (312, 304), "giao": (318, 318), "kinh": (340, 236), "xa": (330, 300), "ho": (322, 240), "hau": (286, 280), "sa": (300, 252), "ve": (252, 300), "do": (280, 296),
     "con": (388, 312), "roi": (214, 292), "sua": (274, 296), "quy": (344, 262), "bang": (324, 312), "mac": (250, 306), "cu": (316, 300), "khu": (350, 350),
-    "rua": (170, 226), "ha": (172, 244), "su": (190, 258), "mon": (372, 340),
+    "rua": (170, 226), "ha": (172, 244), "su": (190, 258), "mon": (372, 340), "dien": (384, 340), "phuon_vai": (122, 156), "phuon_can": (122, 156),
 }
+NET = {"phuon_vai": 3.2, "phuon_can": 3.2}                                # tranh nhỏ mà có lúc phóng to
+KHUNG = {"phuon_can": "phuon_vai"}                                        # hai tranh chồng lên nhau thì chung một khung
 CHAN = {"kinh": 26, "ho": 24, "con": 26, "cu": 14, "sua": 8}      # con nào bơi, bay lơ lửng thì gốc nằm dưới chân tranh bấy nhiêu đơn vị
 
 
@@ -29,22 +32,43 @@ def doc_goc():
     return {k: (im.crop((v[0], v[1], v[0] + v[2], v[1] + v[3])), v[4:]) for k, v in b.items()}
 
 
+def tach_phuon(im):
+    """lá cờ lụa trắng: (vải xám để nhuộm, cán và chỉ vàng)"""
+    r, g, b, a = (im[..., i] for i in range(4))
+    mx, mn = im[..., :3].max(-1), im[..., :3].min(-1)
+    s = (mx - mn) / np.maximum(mx, 1e-3)
+    m = lambda x, p, q: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1))
+    vang = m(s, .20, .40) * (r > b)                          # chỉ vàng, tua, mũi giáo
+    cot = np.where((a > .5) & (np.arange(a.shape[0])[:, None] > a.shape[0] * .75), 1.0, 0.0).sum(0)      # cán nằm ở cột có nhiều điểm nhất dưới lá cờ
+    x0 = float((cot * np.arange(a.shape[1])).sum() / max(1.0, cot.sum()))
+    can = np.abs(np.arange(a.shape[1]) - x0)[None, :] < a.shape[1] * .024
+    vang = np.maximum(vang, can * 1.0)
+    l = .3 * r + .59 * g + .11 * b
+    sang = np.percentile(l[(a > .9) & (vang < .1)], 92)
+    l = np.clip(l / sang, 0, 1)
+    return np.dstack([l, l, l, a]), np.dstack([r, g, b, a * vang])
+
+
 def main():
     d = sys.argv[2]
     M = {}
     for k, (im, g) in doc_goc().items():                    # tranh cũ: alpha đã nhân sẵn
         M[k] = (np.asarray(im).astype(np.float32) / 255, g)
+    ds = {}
     for f in sorted(os.listdir(d)):
-        k = os.path.splitext(f)[0]
         im = np.asarray(Image.open(os.path.join(d, f)).convert("RGBA")).astype(np.float32) / 255
-        al = im[..., 3]
-        ys, xs = np.nonzero(al > .04)
+        if f == "phuon.png":
+            ds["phuon_vai"], ds["phuon_can"] = tach_phuon(im)
+        else:
+            ds[os.path.splitext(f)[0]] = im
+    for k, im in ds.items():
+        ys, xs = np.nonzero(ds[KHUNG.get(k, k)][..., 3] > .04)
         im = im[max(0, ys.min() - 1):ys.max() + 2, max(0, xs.min() - 1):xs.max() + 2].copy()
         im[..., :3] *= im[..., 3:]
         h, w = im.shape[:2]
         rw, rh = CO[k]
         s = min(rw / w, rh / h)                             # đơn vị trên một điểm ảnh
-        z = min(1.0, DPV * s)
+        z = min(1.0, NET.get(k, DPV) * s)
         nw, nh = max(1, round(w * z)), max(1, round(h * z))
         kenh = [np.asarray(Image.fromarray(im[..., i]).resize((nw, nh), Image.LANCZOS)) for i in range(4)]
         a = np.clip(np.dstack(kenh), 0, 1)
@@ -53,6 +77,10 @@ def main():
         duoi = a[int(nh * .66):, :, 3]
         cx = float((duoi.sum(0) * np.arange(nw)).sum() / max(1e-3, duoi.sum()))
         cx = .5 * cx + .5 * nw / 2
+        if k in ("phuon_vai", "phuon_can"):                       # cờ thì gốc ở chân cán
+            chan = M["phuon_vai"][0] if k == "phuon_can" else a
+            chan = chan[int(nh * .86):, :, 3]
+            cx = float((chan.sum(0) * np.arange(nw)).sum() / max(1e-3, chan.sum()))
         uw, uh = w * s, h * s
         M[k] = (a, [round(uw, 1), round(uh, 1), round(cx / nw * uw, 1), round(uh - 5 + CHAN.get(k, 0), 1)])
     ds = sorted(M.items(), key=lambda q: -q[1][0].shape[0])

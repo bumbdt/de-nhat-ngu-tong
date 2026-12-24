@@ -32,6 +32,7 @@ mod nen;
 mod tongbang;
 mod dinh;
 mod muc;
+mod muoico;
 #[cfg(test)] mod mophong;
 mod tran;
 mod tranh;
@@ -820,7 +821,7 @@ impl App {
         self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() { return; }
         let (h, a) = self.trum_he(i); for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); }
         let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); nhatky::tin(format!("Vào trận boss {}, sức x{:.1}/{:.1}", MP[i].boss, h, a));
-        let mut b = tran_trum(i, fs, self.st.trum_thuong(i)); suc::nhan(&mut b, h, a); if h * a > 2.0 { b.ban = Some(("Dốc toàn lực".into(), hex("#ff8a6a"), 1.8, String::new())); } self.bt = Some(b); self.open(Panel::Fight);
+        let mut b = tran_trum(i, fs, self.st.trum_thuong(i)); suc::nhan(&mut b, h, a); b.quan = self.st.quan(); if h * a > 2.0 { b.ban = Some(("Dốc toàn lực".into(), hex("#ff8a6a"), 1.8, String::new())); } self.bt = Some(b); self.open(Panel::Fight);
     }
     fn start_ai(&mut self, c: u32, s: u32) {
         self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() { return; }

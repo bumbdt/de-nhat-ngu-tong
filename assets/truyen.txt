@@ -381,6 +381,8 @@ ke|Có tiếng càng cua gõ vào đá. Cốc. Cốc. Cốc.
 ke|Cua, mãng xà, bạch tuộc, giao long, sò, phượng... đứng kín bóng tối, con nào cũng mang đèn.
 cua|Ta tới trả cái cầu. À nhầm, trả ơn.
 ho|Nồi rửa rồi nhé, cô bé!
++ke|Sau lưng họ là mười lá cờ. Cả U Minh thắp đèn bơi tới, sáng như trời đêm lộn ngược.
++rua|Thì ra cái ghế ở Đế Bá Điện có ích thật.
 boss|Sao... sáng quá...
 ta|Thấy chưa. Đâu có một mình.
 rua|Hai mươi bốn. Còn một cái cuối, nằm ở đáy.
@@ -388,6 +390,7 @@ rua|Hai mươi bốn. Còn một cái cuối, nằm ở đáy.
 ke|Đáy của mọi thứ. Nước khắp bốn giới đổ xuống đây rồi biến mất.
 ke|Giữa vòng xoáy có một ông già ngồi chống cửa, và một con cá đen chống cùng.
 su|Ơ, đông thế. Cho cá ăn chưa?
++su|Nghe nói ngươi cắm đủ mười lá cờ? Hồi trẻ ta cũng thử. Được nửa lá.
 rua|Hầu hạ bao nhiêu năm, gặp lại, câu đầu tiên là vậy đó.
 mac:Mặc Lân|Sư đệ, nó tỉnh rồi. Con rồng làm bằng tất cả những lần ngã.
 ta|Ta no rồi. Giờ ta nhảy.
@@ -406,3 +409,74 @@ ke|Hai mươi lăm vảy vàng khép miệng Quy Khư. Nước bốn giới thô
 ke|Mấy hôm sau, hồ nhà có thêm một con cá đen nhỏ. Nó hay bơi cạnh con rồng to nhất.
 ha|Về ăn cơm!
 rua|Chưởng môn, giờ bàn chuyện lương của lão nhé?
+## Đế Bá Điện (muoico.rs): 26 mở cửa điện, 27-36 lá cờ của từng vị diện, 37 đủ mười lá cờ. Đầu dòng có dấu: "+" chỉ hiện khi đủ mười lá cờ, "<" khi truyện chính chưa kết, ">" khi đã kết.
+# 26 mo
+ke|Sau vườn thuốc có một gian điện phủ rêu. Cửa không khóa, mà tám trăm năm chẳng ai vào.
+rua|Đế Bá Điện. Tổ Long từng ngồi đây, gọi một tiếng là thủy tộc mười phương kéo tới.
+rua|Nó mất rồi thì mười vị diện ai lo nước nấy. Lo không nổi thì quay ra giành của nhau.
+ha|Nước vơi thật ạ? Cháu nghe cá ở xa kêu khát.
+rua|Mỗi năm vơi một ít. Chảy đi đâu thì... lão kể sau.
+ta|Ghế to. Ngồi thử.
+rua|Ngồi thì phải gánh. Cắm đủ mười lá cờ lên đây, sau này có chuyện lớn mới có người mà gọi.
+# 27 mo
+boss|Đánh xong chưa? Xong thì vào uống trà. Ta chờ có người tới nhận cả trăm năm rồi.
+ha|Sao bác không nói sớm, còn bắt người ta đánh?
+boss|Cho không thì ai dám tin. Cờ đây. Nước ở chỗ ta ít thôi, nhưng chia được.
+ke|Lá cờ xanh cắm lên Đế Bá Điện. Gian điện bớt trống hẳn.
+# 28 mo
+boss|Ai bảo bọn ta khát máu? Bọn ta khát nước. Có nước thì ai thèm máu, mặn chết đi được.
+ta|Vậy gánh nước sang.
+rua|Thanh Hà nhận gánh rồi. Mười gánh đi đường đổ mất bốn, vẫn còn sáu.
+boss|... Cờ đây. Sau này đánh ai, cứ xếp bọn ta đi đầu.
+# 29 mo
+boss|Mang đèn vào đây làm gì, chói. Bọn ta tắt hết lâu rồi, đỡ phải nhìn nhau đói.
+ha|Bác thắp lại đi ạ. Cháu thấy ai cũng đẹp mà.
+ke|Một chiếc đèn sáng lên. Rồi cả vực sáng theo, như trời đêm lộn ngược.
+boss|Cầm lá cờ này. Khi nào chỗ ngươi tối quá, bọn ta tới.
+# 30 mo
+boss|Kiếm ta nhanh nhất thiên hạ. Nhanh tới mức ba trăm năm nay chưa ai kịp nói chuyện với ta.
+ta|Ngươi đâm trượt.
+boss|Ta cố ý. Đâm trúng thì lại phải ngồi một mình. Cờ đây, nhớ gọi ta sang ăn cơm.
+rua|Cơm thì lúc nào cũng có. Kiếm để ngoài cửa.
+# 31 mo
+ke|Hòn đảo trôi. Muốn cắm cờ thì phải vừa cắm vừa chạy theo.
+boss|Bọn ta trôi mãi vì không biết neo vào đâu. Neo chỗ nào, chỗ ấy cũng cạn.
+rua|Neo vào đây. Hồ nhà ta sâu, lại đông vui.
+boss|Vậy thả neo. Lâu quá rồi, để ta nhớ lại xem cái neo cất đâu.
+# 32 mo
+boss|Vạn tộc bọn ta họp chín trăm năm, chưa bầu xong ai được nói trước.
+ta|Ta nói trước. Ăn cơm.
+ke|Vạn tộc im lặng một lúc. Rồi lần đầu tiên, tất cả cùng đồng ý.
+rua|Ghi vào sổ: cuộc họp dài nhất thiên hạ, kết thúc bằng đúng hai chữ.
+# 33 mo
+boss|Cá thường không được vào. Luật ghi thế. Ai viết luật thì... ta quên mất rồi.
+ha|Chú đứng canh ở đây bao lâu rồi ạ?
+boss|Từ hồi sau cổng còn có trời. Giờ mở ra chỉ thấy mây.
+ta|Về canh cổng nhà ta đi. Đằng sau có hồ.
+# 34 mo
+boss|Đánh thức ta chỉ để xin một lá cờ? Ta cứ tưởng trời sập.
+<rua|Chưa sập. Nhưng sắp cạn.
+<boss|Lúc ta chợp mắt, nước còn ngập đỉnh núi kia. Ta ngủ quên bao lâu vậy?
+<ta|Dậy đi. Dậy bây giờ thì còn kịp.
+>rua|Sập rồi, bọn ta dựng lại cũng xong rồi. Ngài ngủ quên mất đoạn hay nhất.
+>boss|... Vậy kể cho ta nghe đi. Kể từ đầu. Ta hết buồn ngủ rồi.
+>ta|Dài lắm. Vừa ăn vừa kể.
+# 35 mo
+boss|Xin chào tạm biệt! Ta thua nên ta thắng. Cờ đây, cất vào nhớ lấy ra.
+ha|Cháu không hiểu gì hết.
+ta|Ta hiểu. Nó mừng.
+boss|Sai đúng rồi! Lâu lắm mới có kẻ hiểu nhầm trúng ý ta.
+# 36 mo
+boss|Con đường nào cũng dừng ở đây. Ta đặt ra luật ấy, vì chưa thấy ai đi tiếp bao giờ.
+ta|Sau lưng ngươi còn chỗ kìa.
+ke|Thiên Đạo quay lại nhìn. Đó là lần đầu tiên nó chịu quay lại nhìn.
+boss|... Ừ. Còn thật. Cầm lá cờ cuối cùng đi, rồi chỉ đường cho ta với.
+# 37 mo
+ke|Mười lá cờ đứng kín Đế Bá Điện. Không có gió mà lá nào cũng bay.
+rua|Lần cuối quét gian này, lão cứ nghĩ từ nay khỏi phải quét nữa.
+<ha|Mười vị diện hỏi bao giờ thì cần tới họ ạ?
+<rua|Sắp rồi. Nước dưới kia càng ngày càng gọi to.
+>ha|Mười vị diện hỏi giờ yên rồi thì họ có phải về không ạ?
+>rua|Nước đầy lại rồi, ai muốn về thì về. Mà lão nhìn quanh, chẳng thấy ai đứng dậy.
+ta|Gọi hết. Nấu nhiều cơm.
+rua|Cái ghế này không phải để ngồi trên đầu ai. Là để khi ngươi gọi, có người trả lời.

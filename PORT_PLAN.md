@@ -203,3 +203,12 @@ Người chơi thấy cá và boss còn giống game trẻ em, dịch vụ vẽ 
 - Thêm loài mới: vẽ tranh, bỏ vào thư mục rồi nướng lại; test `du_ca` nhắc nếu thiếu. Còn trống 0 ô, hết ô thì tăng `HANG`.
 - Boss `muc` đã thay tranh, boss.webp tạm nới ra 4096 (`boss_bang::RONG`). Các boss khác sẽ thay bằng `tools/tranh_ai/boss.py`.
 - Thử: `NGU_PANEL=ngu NGU_LOAI=koi,rong NGU_CO=50` xem cá cỡ lớn; `NGU_SH=src/fx.rs` nạp shader đang sửa mà không cần dựng lại; `rt/nguto.sh`.
+
+## 1.20.0 — đủ 25 boss mới, Đế Bá vào mạch truyện
+Người chơi ưng tranh boss mới và hỏi "phần cốt truyện Đế Bá giờ có tác dụng gì không". Đúng là chưa: nó cho sức mạnh nhưng lời dẫn là của bản cũ, không dính gì tới 25 chương.
+- Tranh: 25 boss, Lão Rùa, Tiểu Hà, sư phụ, cổng Vũ Môn, gian Đế Bá Điện (`dien`), lá cờ lụa. Lời tả ở `tools/tranh_ai/loi_boss.py`. Lá cờ vẽ bằng lụa trắng rồi `boss.py` tách làm hai: `phuon_vai` (vải xám, nhân với màu vị diện) và `phuon_can` (cán, chỉ vàng, giữ nguyên). Vẽ bằng `Gfx::co_bay`.
+  Trong boss.webp chỉ còn di vật, vảy, đầu và đuôi rồng là tranh cũ.
+- `src/muoico.rs`: mọi thứ của mười lá cờ. Đoạn chuyện số 25 (mở điện), 26 tới 35 (từng vị diện), 36 (đủ mười lá), tính từ 0, dùng chung màn `Canh::Tr` với truyện chính; `i >= SO` là chuyện Đế Bá. `State.cof` ghi đoạn nào đã nghe (bit `i - SO`). Bản lưu cũ đã chiếm vị diện thì cờ có sẵn, hiện nhãn Mới để nghe.
+- `assets/truyen.txt`: dấu đầu dòng `+` chỉ hiện khi đủ mười lá cờ, `<` khi truyện chính chưa kết, `>` khi đã kết. Có bốn bản lời (`BAN`), chốt lúc mở đoạn truyện. Chương 24 và 25 có thêm câu khi đủ cờ.
+- Gọi thủy quân: `Battle.quan`, chỉ gắn ở boss chương (`start_boss`), boss thế giới (`tg_vao`) và lúc dự đoán thắng thua. Ba đợt đánh, mỗi lá cờ tối đa 1,2% máu boss nhưng không quá 0,6 lần công cả đội, nên đội yếu không ăn may được; bốn quân đoàn cho sát thương, khiên, cướp nộ, hồi máu theo quân số. Đang bật tự tung chiêu thì máy tự gọi khi trận gay go. Bí cảnh, tháp, vượt ải không có quân.
+- Thử: `NGU_PANEL=db0..db11` (câu: `db3_2`), `NGU_DU=1` coi như đủ mười lá, `qb10` trận vừa gọi quân (`NGU_KT` giây), `deba` với `NGU_CO=6`.

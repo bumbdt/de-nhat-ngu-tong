@@ -30,7 +30,16 @@ B = {
  "su": (576, 832, "a cheerful forgetful old master, white hair in a loose bun with a wooden hairpin, long white beard, laughing closed eyes, patched faded blue-gray robes with rolled sleeves, straw sandals, holding a wooden bucket of fish feed in one hand and tossing pellets with the other"),
  "mon": (832, 768, "the legendary Dragon Gate, an ornate golden chinese palace gate standing on top of two giant mossy cliffs, a thundering luminous waterfall pouring down between the cliffs below the gate, pine trees, white mist at the bottom, front view"),
 }
+# viết trọn lời riêng: Tiểu Hà (lời chung bị cắt mất bàn chân; bản dùng trong game là hạt 7), gian Đế Bá Điện, lá cờ lụa trắng
+RIENG = {
+ "ha": (640, 896, "Full-length character sheet view of a cheerful ten year old Vietnamese village girl from a fishing hamlet, seen from head to toe, both feet in brown straw sandals clearly visible with empty space below them. She wears a woven conical palm-leaf hat, two black braids tied with red string, a simple orange long-sleeved cotton blouse with wooden buttons, dark blue knee-length trousers. A short bamboo fishing net rests on her shoulder, held with one hand, the other hand waves. Bright friendly smile, three-quarter view facing left. Semi-realistic Chinese xianxia fantasy mobile game character art, detailed digital painting, crisp clean edges, rich detail, strong volumetric light from the upper left, deep shadows, cool blue rim light. The figure is small in the frame with wide empty margin on every side, isolated on a plain flat light gray background, no ground, no shadow, no text."),
+ "dien": (832, 768, "Front view of an ancient forgotten imperial throne hall, open front between tall dark red pillars wrapped with carved golden dragons, inside an empty golden dragon throne on a raised stone dais glowing softly, a wide curved two-tier roof of deep teal tiles with golden ridge ornaments, overgrown with green moss and hanging ferns, broad worn stone steps leading up to the throne. Semi-realistic Chinese xianxia fantasy mobile game environment art, detailed digital painting, crisp clean edges, rich detail, strong volumetric light from the upper left, deep shadows, cool blue rim light. The whole building is inside the frame with empty margin on every side, isolated on a plain flat light gray background, no ground, no shadow, no text."),
+ "phuon": (640, 832, "A tall Chinese xianxia war banner planted upright, one large plain pure white silk flag cloth waving strongly in the wind toward the right, deep soft folds, swallowtail end, thin golden embroidered border along the cloth edges, one simple golden embroidered leaping carp emblem in the middle of the cloth, slender dark wooden pole with a golden spear tip and one golden tassel, front view. Semi-realistic Chinese xianxia fantasy mobile game item art, detailed digital painting, crisp clean edges, rich detail, strong volumetric light from the upper left. The whole banner and the whole pole are inside the frame with empty margin on every side, isolated on a plain flat medium blue-gray background, no ground, no shadow, no text."),
+}
 def viec(k, hat):
+    if k in RIENG:
+        w, h, p = RIENG[k]
+        return {"ten": f"b_{k}_{hat}", "p": p, "w": w, "h": h, "hat": hat, "buoc": 4}
     w, h, m = B[k]
     huong = "" if k == "mon" else "three-quarter view facing left. " if k not in ("than", "do", "cu") else "front view turned slightly to the left. "
     p = (f"Full view of {m}, {huong}Semi-realistic Chinese xianxia fantasy mobile game {'character' if k in ('rua','ha','su','mac') else 'boss'} art, detailed digital painting, crisp clean edges, rich detail, "
@@ -38,5 +47,5 @@ def viec(k, hat):
          "isolated on a plain flat light gray background, no ground, no shadow, no text.").replace(", three", ", three")
     return {"ten": f"b_{k}_{hat}", "p": p, "w": w, "h": h, "hat": hat, "buoc": 4}
 if __name__ == "__main__":
-    ks = sys.argv[3].split(",") if len(sys.argv) > 3 else list(B)
+    ks = sys.argv[3].split(",") if len(sys.argv) > 3 else list(dict.fromkeys([*B, *RIENG]))
     json.dump([viec(k, int(sys.argv[2])) for k in ks], open(sys.argv[1], "w"), ensure_ascii=False, indent=1); print(len(ks))

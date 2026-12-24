@@ -687,10 +687,10 @@ impl App {
         }
     }
     fn e_decide(&mut self, ui: &mut eg::Ui, i: usize) {
-        txt(ui, "Chọn một cách xử trí, chọn rồi không đổi được.");
+        txt(ui, &format!("{} đã về với tông môn. Chọn một việc nhờ họ làm, chọn rồi không đổi được.", WD[i].0));
         for (k, n, d) in WC {
             let ok = k != "phuc" || self.st.room(); let b = match k { "thon" => "bn", "ve" => "xu0", "loan" => "bf_bien", _ => "f_thuyquan" };
-            if row_i(ui, b, n, d, if ok { "Chọn" } else { "Hết chỗ" }, ok) { if self.st.decide(i, k) { self.say(format!("{}: {}", WD[i].0, n)); self.st.save(); self.open(Panel::Worlds); return; } }
+            if row_i(ui, b, n, d, if ok { "Chọn" } else { "Hết chỗ" }, ok) { if self.st.decide(i, k) { self.say(format!("{}: {}", WD[i].0, n)); self.st.save(); if self.co_cho() == Some(muoico::DU) { self.ke_truyen(muoico::DU, 0, false); } else { self.open(Panel::Worlds); } return; } }
         }
     }
     fn e_tde(&mut self, ui: &mut eg::Ui) {
@@ -1019,8 +1019,9 @@ impl App {
     }
     pub fn e_bn(&self, ui: &mut eg::Ui) { da::vi_tien(ui, &[("xu0", fmt_num(self.st.xu.floor())), ("ngoc", fmt_num(self.st.ngoc.floor())), ("bn", fmt_num(self.st.bn.floor()))]); }
     fn e_deba(&mut self, ui: &mut eg::Ui) {
+        if let Some(i) = self.co_cho() { self.ke_truyen(i, 0, false); return; }
         if self.st.db.is_none() {
-            txt(ui, "Bạn là một tồn tại cổ xưa vừa tỉnh giấc bên bờ tiên ao. Hãy chọn danh hiệu, tên ao và một thiên phú. Thiên phú tăng theo tông cấp, chọn rồi không đổi được.");
+            txt(ui, "Cái ghế ở Đế Bá Điện bỏ trống từ ngày Tổ Long mất, giờ là của bạn. Hãy chọn danh hiệu, tên ao và một thiên phú. Thiên phú tăng theo tông cấp, chọn rồi không đổi được.");
             let bw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let (mut a, mut b) = (false, false);
             ui.horizontal(|ui| { a = btn(ui, &format!("Danh hiệu: {}", self.db_n), true, bw); b = btn(ui, &format!("Ao: {}", self.db_p), true, bw); });
             if a { let t = self.db_n.clone(); self.ask_open(AskK::DbN, "Danh hiệu của bạn".into(), t); }
@@ -1045,6 +1046,7 @@ impl App {
             ui.vertical_centered(|ui| ui.label(RichText::new("Đế Bá Bảng").color(C_GOLD).size(18.0).family(eg::FontFamily::Name("serif".into()))));
             eg::Grid::new("bang").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| { for (k, v) in &rows { ui.label(RichText::new(*k).color(C_GOLD).size(12.5)); ui.add(eg::Label::new(RichText::new(v).size(12.5)).wrap()); ui.end_row(); } });
         });
+        self.e_co(ui); if self.man.is_some() { return; }
         h2(ui, tp.1); note(ui, &format!("{} +{}%, tăng theo tông cấp.", tp.2, (self.st.tp_v() * 100.0).round()));
         h2(ui, &format!("Mở rộng {}", db.p));
         note(ui, &format!("Cấp {}: kinh nghiệm cá và linh thạch kiếm được +{}%, mỗi quân đoàn chứa {} quân. Bạn có {} bản nguyên.", self.st.ao, self.st.ao * 3, fmt_num(self.st.cap_q()), fmt_num(self.st.bn)));
@@ -1075,16 +1077,16 @@ impl App {
     }
     fn e_worlds(&mut self, ui: &mut eg::Ui) {
         self.st.qd_fix(); self.e_bn(ui); let an = self.st.army_n(); da::vi_tien(ui, &[("f_thuyquan", format!("{} quân", fmt_num(an))), ("sn0", format!("Sức chiến đấu {}", fmt_num(self.st.army_p())))]); if an <= 0.0 { if row_i(ui, "f_thuyquan", "Chưa có quân", "Chiêu binh trước rồi mới chinh phạt được", "Chiêu binh", true) { self.go(Panel::Army(0)); return; } }
-        let (cx, cb, any_) = self.st.cong(); if any_ && dong_the(ui, "u_qua", WHITE, "Thu", cx > 0.0, |ui| { ui.label(RichText::new("Cống phẩm ao vệ tinh").size(14.5)); da::dong(ui, &[("xu0", fmt_num(cx)), ("bn", fmt_num(cb as f64))], 13.0, C_GOLD); note(ui, "Tích tối đa 12 giờ"); }) { self.st.take_cong(); self.st.save(); }
+        let (cx, cb, any_) = self.st.cong(); if any_ && dong_the(ui, "u_qua", WHITE, "Thu", cx > 0.0, |ui| { ui.label(RichText::new("Quà các vị diện gửi về").size(14.5)); da::dong(ui, &[("xu0", fmt_num(cx)), ("bn", fmt_num(cb as f64))], 13.0, C_GOLD); note(ui, "Tích tối đa 12 giờ"); }) { self.st.take_cong(); self.st.save(); }
         let mut act = None;
         for i in 0..10 {
             let q = self.st.wd[i].clone(); let o = self.st.w_open(i); let done = q.s >= 5; let c = hex(WD[i].2); let sub = if done && !q.c.is_empty() { wc_name(&q.c).to_string() } else if o && !done { format!("{}{}", fmt_num(self.st.w_p(i, q.s)), if q.s == 4 { " · Thiên Đạo Ý Chí" } else { "" }) } else { String::new() };
-            let nut: Option<(String, bool, usize)> = if !o { None } else if done { Some(if q.c.is_empty() { ("Định đoạt".into(), true, 1) } else if q.cd > now_ms() { (format!("Chờ {} phút", ((q.cd - now_ms()) / 60000.0).ceil()), false, 0) } else { ("Càn quét".into(), an > 0.0, 0) }) } else { Some(("Xuất chinh".into(), an > 0.0, 0)) }; let ns: Vec<(&str, bool, K)> = nut.iter().map(|n| (n.0.as_str(), n.1, K::Vang)).collect();
+            let nut: Option<(String, bool, usize)> = if !o { None } else if done { Some(if q.c.is_empty() { (if self.st.co_xem(muoico::CO0 + i) { "Định đoạt" } else { "Nhận cờ" }.into(), true, 1) } else if q.cd > now_ms() { (format!("Chờ {} phút", ((q.cd - now_ms()) / 60000.0).ceil()), false, 0) } else { ("Càn quét".into(), an > 0.0, 0) }) } else { Some(("Xuất chinh".into(), an > 0.0, 0)) }; let ns: Vec<(&str, bool, K)> = nut.iter().map(|n| (n.0.as_str(), n.1, K::Vang)).collect();
             let l = da::the_hinh(ui, 82.0, 68.0, if o && !done { da::VANG } else { da::THE }, if o { None } else { Some((rgb(0x182427), rgb(0x121c1f))) }, &ns, false, |ui| { ui.label(RichText::new(WD[i].0).size(15.0).color(if o { C_GOLD } else { C_DIM })); note(ui, &if o { WD[i].1.to_string() } else { format!("Phá {} để mở", WD[i - 1].0) }); if o { da::cham(ui, q.s as usize, 5, rgb(0xf3cb6b)); } if !sub.is_empty() { da::dong(ui, &[(if done { "u_ok" } else { "sn0" }, sub.clone())], 12.0, if done { C_GREEN } else { C_DIM }); } });
             let cat = ui.clip_rect(); da::khoi(cat, l.anh, da::O_DO, if o { c } else { rgb(0x33464b) }, c); let f = Fish { k: WD[i].3.into(), ..Default::default() }; self.ca_tai(cat, l.anh.shrink(2.5), &f, if o { 1.0 } else { 0.2 }); if !o { da::de(cat, "u_khoa", l.anh.center().x, l.anh.center().y, 24.0); }
             if l.nut.is_some() { act = Some((i, nut.unwrap().2)); }
         }
-        if let Some((i, a)) = act { if a == 1 { self.open(Panel::Decide(i)); } else if let Some(wr) = self.st.war_start(i) { self.war = Some(wr); self.open(Panel::War); self.st.save(); } }
+        if let Some((i, a)) = act { if a == 1 { self.dinh_doat(i); } else if let Some(wr) = self.st.war_start(i) { self.war = Some(wr); self.open(Panel::War); self.st.save(); } }
     }
 
 

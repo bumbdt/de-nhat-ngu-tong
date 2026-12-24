@@ -1,4 +1,4 @@
-// Đế Bá: thiên phú, tiên ao, căn cốt, thủy quân, chinh phạt vị diện, kỳ ngộ
+// Đế Bá: thiên phú, tiên ao, căn cốt, thủy quân, chinh phạt vị diện, kỳ ngộ. Chuyện và mười lá cờ ở muoico.rs
 use crate::data::*;
 use crate::fish::*;
 use crate::game::*;
@@ -30,7 +30,7 @@ pub const HH: [(&str, &str, &str); 5] = [("tuong", "Chiến Tướng", "Toàn qu
 pub fn hh_name(k: &str) -> &'static str { HH.iter().find(|h| h.0 == k).map_or("", |h| h.1) }
 pub const QD: [(&str, &str, &str, &str); 4] = [("Huyền Minh Thiết Giáp Quân", "Giáp dày, giảm thương vong", "#7a9ab8", "map"), ("Thôn Thiên Côn Bằng Vệ", "Cướp thêm bản nguyên", "#7a94ff", "mvoi"), ("U Minh Ám Ngư Sát Đội", "Sát thương cao hơn 30%", "#a06ae0", "lden"), ("Vạn Hải Trận Linh Sư", "Cứu chữa thương binh", "#4fc8a8", "long")];
 pub const WD: [(&str, &str, &str, &str); 10] = [("Thanh Hà Hạ Giới", "Sông nước hiền hòa, linh khí mỏng", "#7fc8a0", "chep"), ("Huyết Sa Giới", "Biển cát đỏ, thủy quái khát máu", "#d8705a", "chach"), ("U Minh Thủy Vực", "Vực tối không ánh sáng", "#6a5a9a", "lden"), ("Vạn Kiếm Giới", "Cá cờ tu kiếm, sát khí ngút trời", "#8fa8d8", "co"), ("Phù Tang Tiên Đảo", "Tiên đảo trôi giữa mây và san hô", "#ff9fb8", "mao"), ("Chư Thiên Vạn Vực", "Vạn tộc tranh hùng", "#d8b04a", "bua"), ("Tiên Giới", "Tiên quân canh giữ cổng trời", "#a8e0ff", "rong"), ("Cổ Thần Hoang Vực", "Cổ thần ngủ say dưới hoang hải", "#b8905a", "vtay"), ("Hỗn Độn Hải", "Nơi trật tự tan rã", "#9a5ad0", "mvoi"), ("Kỷ Nguyên Cực Hạn", "Tận cùng của mọi Thiên Đạo", "#ffe9a0", "long")];
-pub const WC: [(&str, &str, &str); 4] = [("thon", "Thôn tính bản nguyên", "Nhận ngay thật nhiều bản nguyên"), ("ve", "Biến thành ao vệ tinh", "Mỗi giờ nộp linh thạch và bản nguyên cống phẩm"), ("loan", "Gây nội loạn", "Vị diện kế tiếp yếu đi 25%"), ("phuc", "Thu phục thủy thần", "Nhận một viên linh noãn Hoàng phẩm và 100 quân")];
+pub const WC: [(&str, &str, &str); 4] = [("thon", "Nhận bản nguyên tạ lễ", "Nhận ngay thật nhiều bản nguyên"), ("ve", "Nối dòng nước về hồ", "Mỗi giờ gửi về linh thạch và bản nguyên"), ("loan", "Nhờ dẫn đường", "Vị diện kế tiếp yếu đi 25%"), ("phuc", "Mời thủy thần về tông", "Nhận một viên linh noãn Hoàng phẩm và 100 quân")];
 pub fn wc_name(k: &str) -> &'static str { WC.iter().find(|w| w.0 == k).map_or("", |w| w.1) }
 pub const TA: [&str; 3] = ["Xung phong", "Bày trận", "Mai phục"];
 pub const TAD: [&str; 3] = ["phá Bày trận", "phá Mai phục", "phá Xung phong"];
@@ -138,7 +138,7 @@ impl State {
             self.bn += b; self.xu += x; self.ngoc += ng; self.st_add("wd", 1.0);
             if !w.sw { self.wd[w.i].s += 1; }
             for gi in 0..4 { let g = self.qd[gi].g.clone(); if let Some(fi) = self.find(&g) { let f = &mut self.fish[fi]; let v = f.need() * 0.05; State::add_exp(f, v); f.tm += 2.0; } }
-            format!("{} Thu {} hạ thạch{} và {} bản nguyên.", if self.wd[w.i].s >= 5 && !w.sw { format!("{} đã nằm dưới chân bạn!", WD[w.i].0) } else { "Đại thắng!".into() }, fmt_num(x), if ng > 0.0 { format!(", {} ngọc", ng) } else { String::new() }, b)
+            format!("{} Thu {} hạ thạch{} và {} bản nguyên.", if self.wd[w.i].s >= 5 && !w.sw { format!("{} chịu thua, trao cờ cho bạn!", WD[w.i].0) } else { "Đại thắng!".into() }, fmt_num(x), if ng > 0.0 { format!(", {} ngọc", ng) } else { String::new() }, b)
         } else if ret { "Đã rút quân an toàn.".into() } else { "Đại quân tan vỡ. Hãy chiêu thêm quân, luyện binh hoặc đổi chủ tướng.".into() };
         if dead > 0.0 { t += &format!(" Thương vong {} quân.", fmt_num(dead)); }
         t
