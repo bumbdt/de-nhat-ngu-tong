@@ -27,7 +27,7 @@ fn mo_phong() {
                 // việc nhà mỗi 60 giây
                 if k % 60 == 0 {
                     s.login(); for i in 0..s.day.q.clone().len() { let q = s.day.q[i]; s.dq_claim(q); } for i in 0..t("ACH").as_array().unwrap().len() { s.ach_claim(i); }
-                    while let Some(q) = muc::MUC.get(s.goal) { if s.muc_v(q.k) >= q.n { s.xu += q.x; s.goal += 1; } else { break; } }
+                    while let Some(q) = muc::MUC.get(s.goal) { if s.muc_v(q.k) >= q.n { s.xu += q.x; s.goal += 1; if std::env::var("MP_DAU").is_ok() { println!("phút {:>6.1}: xong nhiệm vụ {} ({}), cg {}, xu {:.0}", gio_choi * 60.0 - con / 60.0, s.goal, q.t, s.max_cg(), s.xu); } } else { break; } }
                     s.mo_take(); let mt = s.max_tier(); s.mo.t = mt; let mut v: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i]) && s.fish[i].tier() >= mt).collect(); v.truncate(s.mo_slot()); s.mo.m = v.iter().map(|&i| s.fish[i].id.clone()).collect(); if s.mo.ts <= 0.0 { s.mo.ts = now; }
                     for i in 0..s.vuon.len() { if s.vuon[i].t.is_some() && s.vuon[i].e <= now { s.reap(i); s.st_add("hai", 1.0); } if s.vuon[i].t.is_none() { let g = GT[mt]; let x = State::seed_x(mt); if s.pay_l(x, g) { s.plant(i, mt); s.st_add("gieo", 1.0); s.water(i); } } }
                     let ds: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i])).collect(); s.cho_an_ds(&ds, 90.0); s.dot_pha_het();

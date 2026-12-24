@@ -27,7 +27,7 @@ APK phải ký cùng khóa với bản cũ thì mới cài đè được (khóa 
     cargo run --release
 
 ## Build APK
-Cần: Rust, `rustup target add aarch64-linux-android armv7-linux-androideabi`,
+Cần: Rust, `rustup target add aarch64-linux-android`,
 `cargo install --locked --git https://github.com/not-fl3/cargo-quad-apk --rev d411c8fe` (bản trên crates.io 0.1.4 quá cũ, không đọc được thư viện egui), Android SDK (platforms;android-33, build-tools;35.0.0), `libasound2-dev` cho bản máy tính,
 NDK 25.2.9519653, Java.
 

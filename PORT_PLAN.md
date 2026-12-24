@@ -159,3 +159,7 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 - Ghi chú bản mới giờ nằm ở hai nơi phải trùng nhau: dòng đầu `ci/lich_su.txt` (số bản|tên|nội dung) và `ci/notes.txt`; test `dung_lich_su` nhắc nếu quên. `State.bv` là bản đã xem trang này, khác bản đang chạy thì mở một lần.
 - Ghi chú trong shader được cắt bỏ trước khi gửi cho máy (`gon` trong `load`), vì GLSL ES chỉ nhận chữ ASCII.
 - Thử: NGU_PANEL=lau0..lau15, kyngo0..kyngo5, act với NGU_HOUR=12, 18, 22. Người chơi cũ bấm thật: `rt/cu.sh` (đặt sẵn tệp lưu trong thư mục).
+
+## 1.16.1 — nhẹ bằng nửa
+- Bỏ bản armv7: tranh nằm trong thư viện (`include_bytes!`) nên mỗi loại máy là một bản tranh, APK 25 MB xuống khoảng 13 MB. Cần lại máy 32 bit thì thêm `armv7-linux-androideabi` vào `build_targets` và build.yml.
+- Hào quang bỏ atan, cos, sin (dùng thẳng hướng), cột nắng bỏ pow và chỉ tô 5/6 trên của bể. Đo từng loại hình tốn bao nhiêu: `P=none TAT=aura,water bash rt/dogpu.sh` (biến `NGU_TAT` tắt loại hình theo tên hàm trong shader). Trên llvmpipe, bể 9 cá: nền 21%, cột nắng 13%, thân cá 11%, hào quang 9%, khung giao diện 5%.

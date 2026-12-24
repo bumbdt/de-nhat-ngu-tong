@@ -87,8 +87,8 @@ vec4 fin(float t) {
   return vec4(c * a, a * 0.92);
 }
 vec4 aura(float t) {
-  vec2 p = uv; float r = length(p); if (r > 1.0) return vec4(0.0); float a = atan(p.y, p.x); float rk = inf.w;
-  float w = fb(vec2(cos(a) * 2.4 + 6.0 + inf.z, sin(a) * 2.4 + r * 3.0 - t * 0.9 + inf.z)); float w2 = ns(vec2(cos(a) * 4.0 + 5.0, sin(a) * 4.0 + r * 5.0 - t * 1.3));
+  vec2 p = uv; float r = length(p); if (r > 1.0) return vec4(0.0); vec2 q = p / max(r, 0.001);
+  float w = fb(vec2(q.x * 2.4 + 6.0 + inf.z, q.y * 2.4 + r * 3.0 - t * 0.9 + inf.z)); float w2 = ns(vec2(q.x * 4.0 + 5.0, q.y * 4.0 + r * 5.0 - t * 1.3));
   float g = pow(1.0 - r, 1.6) * 0.55; float f = smoothstep(0.42, 0.95, w * 0.75 + w2 * 0.45) * smoothstep(1.0, 0.55, r) * smoothstep(0.1, 0.6, r);
   vec3 c = mix(col.rgb, col2, f); return vec4(c * (g + f * 0.75) * col.a, 0.0);
 }
@@ -119,8 +119,8 @@ vec4 eye(float t) {
 }
 vec4 water(float t) { // cột sáng và lưới sáng mặt nước, phủ lên cả bể
   vec2 p = uv; float x = p.x + p.y * 0.22; float s = 0.0;
-  s += pow(0.5 + 0.5 * sin(x * 11.0 + t * 0.21 + sin(x * 4.0 - t * 0.13) * 1.6), 5.0); s += pow(0.5 + 0.5 * sin(x * 23.0 - t * 0.17 + sin(x * 7.0 + t * 0.1) * 2.0), 6.0) * 0.55;
-  float a = s * pow(max(0.0, 1.0 - p.y), 1.5) * 0.17; float asp = inf.w;
+  float k = 0.5 + 0.5 * sin(x * 11.0 + t * 0.21 + sin(x * 4.0 - t * 0.13) * 1.6), k2 = k * k, l = 0.5 + 0.5 * sin(x * 23.0 - t * 0.17 + sin(x * 7.0 + t * 0.1) * 2.0), l2 = l * l; s = k2 * k2 * k + l2 * l2 * l2 * 0.55;
+  float z = max(0.0, 1.0 - p.y * 1.2), a = s * z * sqrt(z) * 0.182; float asp = inf.w;
   if (p.y < 0.17) a += caus(vec2(p.x * 15.0, p.y * 26.0 * asp), t * 1.1) * smoothstep(0.17, 0.0, p.y) * 0.5;
   return vec4(col.rgb * a * col.a, 0.0);
 }
@@ -213,7 +213,8 @@ pub fn load() -> Option<Material> {
     // alpha nhân sẵn: alpha 0 là ánh sáng cộng thêm, alpha 1 là vật thể đặc
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
     // bỏ ghi chú trước khi gửi cho máy: chuẩn GLSL ES chỉ cho phép chữ ASCII, có máy từ chối cả trong ghi chú
-    let gon = |s: &str| s.lines().map(|l| l.split("//").next().unwrap_or("").trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"); let (vs, fs) = (gon(VS), gon(FS)); debug_assert!(vs.is_ascii() && fs.is_ascii());
+    let gon = |s: &str| s.lines().map(|l| l.split("//").next().unwrap_or("").trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"); let (vs, mut fs) = (gon(VS), gon(FS)); if let Ok(l) = std::env::var("NGU_TAT") { for k in l.split(',') { fs = fs.replace(&format!("o = {}(t)", k), "o = vec4(0.0)").replace(&format!("o = {}()", k), "o = vec4(0.0)"); } } // đo từng loại hình tốn bao nhiêu
+    debug_assert!(vs.is_ascii() && fs.is_ascii());
     match load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into(), "Cn".into(), "Ln".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
 }
 pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
@@ -263,7 +264,7 @@ impl Gfx {
             for i in 0..n { let d = (p[(i + 1).min(n - 1)] - p[i.saturating_sub(1)]).normalize_or_zero(); let q = i as f32 / (n - 1) as f32; let o = vec2(-d.y, d.x) * w * (1.0 - q * 0.6); for (v, k) in [(0.0, -1.0), (1.0, 1.0)] { vs.push(vx((p[i] + o * k) * s, q, v, c, vec4(5.0, pack(c2), 0.0, 0.0))); } }
             grid(vs, 2); });
     }
-    pub fn fx_water(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { self.on(|| { let s = self.s; let n = vec4(7.0, 0.0, 0.0, h / w); let v = |a: f32, b: f32| vx(vec2(x + a * w, y + b * h) * s, a, b, c, n); draw_mesh(&Mesh { vertices: vec![v(0., 0.), v(1., 0.), v(1., 1.), v(0., 1.)], indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }); }
+    pub fn fx_water(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { self.on(|| { let s = self.s; let n = vec4(7.0, 0.0, 0.0, h / w); let v = |a: f32, b: f32| vx(vec2(x + a * w, y + b * h) * s, a, b, c, n); draw_mesh(&Mesh { vertices: vec![v(0., 0.), v(1., 0.), v(1., 0.834), v(0., 0.834)], indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }); } // cột nắng tắt hẳn ở 5/6 chiều sâu, phần dưới khỏi tô
     pub fn fx_floor(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { self.on(|| { let s = self.s; let n = vec4(8.0, 0.0, 0.0, 0.0); let v = |a: f32, b: f32| vx(vec2(x + a * w, y + b * h) * s, a, b, c, n); draw_mesh(&Mesh { vertices: vec![v(0., 0.), v(1., 0.), v(1., 1.), v(0., 1.)], indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }); }
     pub fn fx_rock(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, moss: Color, seed: f32) -> bool { self.on(|| self.sq(x, y, rx * 1.25, ry * 1.5, c, vec4(9.0, pack(moss), seed, 0.0))) }
     /// rong lá: thân uốn, lá là dải vây mềm
