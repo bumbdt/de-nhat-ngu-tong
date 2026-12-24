@@ -15,7 +15,7 @@ pub fn mo_ta(n: &str) -> &'static str {
         "Rèn pháp bảo" => "Mở rương, rèn từ khoáng thạch và yêu đan", "Kho pháp bảo" => "Mua, bán, phân giải pháp bảo", "Túi đồ" => "Pháp bảo, đan dược, vật liệu đang có", "Dược viên" => "Trồng thảo dược để luyện đan",
         "Động phủ" => "Xây công trình, cộng vĩnh viễn cho cả đàn", "Trợ thủ" => "Ốc, rùa, mực, cua làm việc trong bể", "Nền bể" => "Đổi nền, chọn ngày đêm, sắp đồ trang trí", "Thương hội" => "Mua bán vật liệu theo giá lên xuống", "Khu chợ" => "Phù, trận đồ, kinh thư, áo, linh noãn",
         "Sự kiện" => "Vớt bong bóng báu, đổi quà theo ngày", "Đèn thần" => "Xoa đèn gọi cá hiếm", "Đua cá" => "Bấm thật nhanh để về đích trước", "Vòng quay" => "Thử vận may lấy linh noãn, ngọc, bùa", "Tiền trang" => "Đổi qua lại bốn loại linh thạch",
-        "Lịch luyện" => "Gửi cá đi đánh quái, tắt game vẫn đánh", "Boss thế giới" => "Mỗi ngày ba lượt, đánh càng đau quà càng nhiều", "Thám hiểm" => "Cử cá đi tìm kho báu theo giờ", "Linh Tuyền" => "Tung linh võng chiêu mộ cá hoang", "Đào khoáng" => "Đập đá lấy khoáng, cá thợ tự đào linh thạch", _ => "",
+        "Lịch luyện" => "Gửi cá đi đánh quái, tắt game vẫn đánh", "Bí cảnh" => "Bảy tầng rẽ nhánh, chọn phúc, tìm di vật", "Boss thế giới" => "Mỗi ngày ba lượt, đánh càng đau quà càng nhiều", "Thám hiểm" => "Cử cá đi tìm kho báu theo giờ", "Linh Tuyền" => "Tung linh võng chiêu mộ cá hoang", "Đào khoáng" => "Đập đá lấy khoáng, cá thợ tự đào linh thạch", _ => "",
     }
 }
 /// các bản đã ra, mới nhất ở đầu: số bản, tên, nội dung

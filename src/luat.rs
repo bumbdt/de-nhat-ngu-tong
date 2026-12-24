@@ -68,7 +68,7 @@ impl Battle {
     }
     /// boss gọi hai con lính
     fn goi_linh(&mut self, b: usize) {
-        let (mx, at, le) = (self.u[b].max, self.u[b].atk, self.u[b].f.le.clone()); let ten = self.mb.map_or("Lính", |i| any(&MP[i].mobs)); let mau = self.u[b].f.clone();
+        let (mx, at, le) = (self.u[b].max, self.u[b].atk, self.u[b].f.le.clone()); let ten = self.mb.or(self.bc).map_or("Lính", |i| any(&MP[i].mobs)); let mau = self.u[b].f.clone();
         for s in 0..2 { let mut f = mau.clone(); let ks = sp_keys(); f.k = ks[(self.u.len() * 7 + s * 11) % ks.len()].into(); f.id = format!("linh{}", self.u.len()); f.n = ten.into(); f.le = le.clone(); let mut u = unit(f, [mx * 0.055, at * 0.30, at * 0.12, 44.0], true, false); u.x = 432.0 + 26.0 * s as f32; u.y = if s == 0 { 120.0 } else { 410.0 }; self.u.push(u); let i = self.u.len() - 1; self.vis(Vk::Rev, &le, b, i, 1.0); }
         self.snd.push("cast");
     }

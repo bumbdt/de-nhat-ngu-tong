@@ -97,6 +97,17 @@ pub fn trang(app: &mut App, p: &str) -> Panel {
         // bể với nền và giờ cho trước: NGU_NEN, NGU_HOUR
         "tuthan" => { app.st.tut = Some(99); app.toast.1 = 0.0; if let Ok(k) = std::env::var("NGU_NEN") { app.st.bg = k; } Panel::None },
         // truyện: ht<chương> trang hành trình đang làm nhiệm vụ, hts<chương> đủ nhiệm vụ, htx đã xong hết; tr<chương>_<phần>_<câu>; vay<chương>; trum<chương> vào trận; tg, nb, tamma
+        // bí cảnh: bc<vùng> trang chọn; bd<vùng>_<bước> bản đồ sau vài bước (máy tự đi); bp<vùng>_<bước> tới lúc chọn phúc; bl<chuyện> chuyện lạ; bf<vùng>_<bước> vào trận; bx thắng, bg gục; dv<vùng>_<sao> cảnh nhận di vật
+        q if q == "bx" || q == "bg" || ["bc", "bd", "bp", "bl", "bf", "dv"].iter().any(|k| q.strip_prefix(k).map_or(false, |v| v.starts_with(|c: char| c.is_ascii_digit()))) => {
+            use crate::bicanh::*; app.st.tut = Some(99); app.toast.1 = 0.0; app.st.dau = 1; app.st.ch = 24; app.st.chx = 1; let v: Vec<usize> = q[2..].split('_').map(|x| x.parse().unwrap_or(0)).collect(); let i = v.first().copied().unwrap_or(3).clamp(1, 25) - 1; let k = v.get(1).copied().unwrap_or(0);
+            for (j, f) in app.st.fish.iter_mut().enumerate() { f.cg = (MP[i].b + 3).min(45).saturating_sub(j as u32 % 2).max(1); f.lv = f.cg * 10 + 6; f.hg = 80.0; } let mut l: Vec<usize> = (0..app.st.fish.len()).collect(); l.sort_by_key(|&j| std::cmp::Reverse(app.st.fish[j].rk())); app.st.team = l.iter().take(3).map(|&j| app.st.fish[j].id.clone()).collect(); app.st.dvt = (0..25).map(|j| if j < 12 { (3 - j / 4) as u8 } else { 0 }).collect(); app.bdu.i = Some(i);
+            if q.starts_with("bc") { if k > 0 { app.st.ch = i as u32; app.st.dvt = vec![]; } return Panel::Bc; } if q.starts_with("dv") { app.st.dvt = vec![0; 25]; let (mut b, d) = app.st.bi_thu(i, (k.max(1) - 1).min(2), 5, (1.0, 1.0)); b.tu_di(&d, true); app.st.bi = Some(b); let (q, _) = app.st.bi_ket(); app.qua = q; app.man = Some(dinh::Man { k: dinh::Canh::Dv { i, s: k.clamp(1, 3) as u8 }, t: std::env::var("NGU_KT").ok().and_then(|v| v.parse().ok()).unwrap_or(5.0), ra: 0.0 }); return Panel::None; }
+            let hat = std::env::var("NGU_HAT").ok().and_then(|v| v.parse().ok()).unwrap_or(7u64); let la = q.starts_with("bl"); let (mut b, d) = app.st.bi_thu(if la { 2 } else { i }, 0, hat, (1.0, 1.0)); let mut n = 0;
+            if q == "bx" || q == "bg" { if q == "bx" { app.st.dvt = vec![0; 25]; } b.tu_di(&d, true); if q == "bg" { b.cho = GUC; b.di.truncate(5); b.hp = vec![0.0; 3]; } app.st.bi = Some(b); return Panel::Bd; }
+            if la { while b.di.len() < 2 { if b.cho == PHUC { b.lay(0); } else if b.cho == DUONG { let c = b.chon(); b.toi(c); } else if b.cho == TRAN { let t = b.dung_tran(&d).unwrap(); b.xong_tran(&t, true, &d); } else { b.chuyen(1); } } b.cho = CHUYEN; b.ev = v[0].min(CL.len() - 1) as u8; app.st.bi = Some(b); return Panel::Bd; }
+            while n < 200 { n += 1; let du = b.di.len() >= k; if q.starts_with("bp") && du && b.cho == PHUC { break; } if q.starts_with("bd") && du && b.cho == DUONG { break; } if q.starts_with("bf") && du && b.cho == TRAN { break; } match b.cho { DUONG => { let c = b.chon(); b.toi(c); } TRAN => { let mut t = b.dung_tran(&d).unwrap(); for u in t.u.iter_mut().filter(|u| !u.foe) { u.hp *= 0.86; } b.xong_tran(&t, true, &d); } PHUC => { let j = b.chon_ph(); b.lay(j); } CHUYEN => { b.chuyen(1); } _ => break } }
+            if b.di.len() > 1 { app.bdu.tu = Some((b.di.len() - 2, b.di[b.di.len() - 2] as usize)); } let tr = b.cho == TRAN; app.st.bi = Some(b); if q.starts_with("bf") && tr { let d = app.st.bi_doi(); app.bt = app.st.bi.as_ref().and_then(|b| b.dung_tran(&d)); return Panel::Fight; } Panel::Bd
+        }
         q if q == "tg" || q == "nb" || q == "tamma" || q == "htx" || q == "tgf" || ["ht", "tr", "vay", "trum", "the"].iter().any(|k| q.strip_prefix(k).map_or(false, |v| v.starts_with(|c: char| c.is_ascii_digit() || c == 's'))) => {
             app.st.tut = Some(99); app.toast.1 = 0.0; let so = |s: &str| s.trim_start_matches(|c: char| !c.is_ascii_digit()).split('_').map(|v| v.parse::<usize>().unwrap_or(0)).collect::<Vec<_>>(); let v = so(q); let n = v.first().copied().unwrap_or(1).clamp(1, 25) - 1;
             let cap = |app: &mut App, c: u32| { for (j, f) in app.st.fish.iter_mut().enumerate() { f.cg = c.saturating_sub(j as u32 % 3).max(1); f.lv = f.cg * 10 + 6; f.hg = 80.0; } app.st.team = app.st.fish.iter().rev().take(3).map(|f| f.id.clone()).collect(); };
@@ -111,6 +122,33 @@ pub fn trang(app: &mut App, p: &str) -> Panel {
     }
 }
 
+/// kịch bản bấm theo tên nút: NGU_KB="Hành trình;Vào;di" cùng NGU_BOT=<số khung> và NGU_BOT_X=1. Mỗi bước chờ nút có tên bắt đầu như vậy hiện ra, chụp ảnh kbNN.png rồi bấm thật.
+/// "~30" chờ 30 khung, "?tên" không có thì thôi, "di" đi hết một chuyến bí cảnh, "di3" đi tới tầng 3, "luu" ghi lại bản lưu hiện tại thành kb.json, "@x,y" chạm một điểm (khung rộng 420), "^-300" vuốt lên 300
+#[derive(Default)]
+pub struct Kb { l: Vec<String>, j: usize, cho: u32, doi: u32, n: u32, pub chup: Option<String>, bam: Option<(Vec2, String)> }
+impl Kb {
+    pub fn moi() -> Option<Kb> { std::env::var("NGU_KB").ok().map(|v| Kb { l: v.split(';').map(String::from).collect(), cho: 20, ..Default::default() }) }
+    /// vuốt dọc một đoạn dy
+    fn keo(&mut self, app: &App, dy: f32) { let s = app.g.s; let (x0, y0) = ((app.g.lw * 0.5 * s) as i32, ((app.g.lh * 0.55 - dy * 0.5) * s) as i32); let d = (dy * s) as i32; let _ = std::process::Command::new("sh").args(["-c", &format!("xdotool mousemove {x0} {y0} mousedown 1; for i in 1 2 3 4 5 6; do xdotool mousemove {x0} $(({y0}+({d})*$i/6)); sleep 0.05; done; sleep 0.2; xdotool mouseup 1")]).spawn(); self.cho = 60; }
+    pub fn xong(&self) -> bool { self.j >= self.l.len() && self.bam.is_none() && self.chup.is_none() && self.cho == 0 }
+    pub fn buoc(&mut self, app: &mut App, btns: &[(Rect, String)]) {
+        let s = app.g.s; if self.cho > 0 { self.cho -= 1; return; }
+        if let Some((p, _)) = self.bam.take() { let _ = std::process::Command::new("xdotool").args(["mousemove", &((p.x * s) as i32).to_string(), &((p.y * s) as i32).to_string(), "click", "1"]).status(); self.cho = 14; return; }
+        let Some(v) = self.l.get(self.j).cloned() else { return }; if let Some(n) = v.strip_prefix('~') { self.cho = n.parse().unwrap_or(30); self.j += 1; return; } if let Some((x, y)) = v.strip_prefix('@').and_then(|q| q.split_once(',')) { let p = vec2(x.parse().unwrap_or(210.0), y.parse().unwrap_or(400.0)); self.n += 1; println!("KB {:02}: chạm {},{} ({:?})", self.n, p.x, p.y, app.panel); self.chup = Some(format!("kb{:02}.png", self.n)); self.bam = Some((p, String::new())); self.j += 1; return; }
+        if let Some(d) = v.strip_prefix('^').and_then(|q| q.parse::<f32>().ok()) { self.keo(app, d); self.j += 1; return; } if v == "luu" { app.st.save(); game::cho_ghi(); let _ = std::fs::copy("save_denhatngutong2.json", "kb.json"); self.j += 1; return; }
+        let (thoi, ten) = match v.strip_prefix('?') { Some(t) => (true, t.to_string()), None => (false, v.clone()) }; let lh = app.g.lh;
+        let tim = |f: &dyn Fn(&str) -> bool| btns.iter().rev().find(|(_, t)| f(t)).cloned();
+        let nut = if ten.starts_with("di") && ten[2..].parse::<usize>().is_ok() || ten == "di" {
+            let den = ten[2..].parse::<usize>().unwrap_or(99); if !matches!(app.panel, Panel::Bd | Panel::Fight) || app.st.bi.as_ref().map_or(true, |b| b.di.len() >= den && b.cho == crate::bicanh::DUONG && app.panel == Panel::Bd) { self.j += 1; self.doi = 0; return; }
+            if app.panel == Panel::Fight { tim(&|t| ["Chọn phúc", "Ra khỏi bí cảnh", "Xem túi quà", "Đi tiếp"].contains(&t)) } else { let b = app.st.bi.clone().unwrap(); match b.cho { crate::bicanh::PHUC => { let t = crate::bicanh::PH[b.ba[b.chon_ph()] as usize].t; tim(&|x| x == t) } crate::bicanh::CHUYEN => { let c = crate::bicanh::CL[b.ev as usize].a[(self.n % 2) as usize].0; tim(&|x| x == c) } crate::bicanh::DUONG => { let l: Vec<_> = btns.iter().filter(|(_, t)| t.starts_with("Ô ")).collect(); let k = b.chon(); l.get(b.toi_duoc().iter().position(|&x| x == k).unwrap_or(0)).map(|x| (*x).clone()) } _ => tim(&|t| t == "Nhận hết và về" || t == "Về dưỡng sức" || t == "Cất vào tông môn") } }
+        } else { tim(&|t| t.starts_with(ten.as_str())) };
+        match nut {
+            Some((r, t)) => { let y = r.y + r.h / 2.0; if app.panel != Panel::None && (y > lh - 66.0 || y < 108.0 && y > -4000.0 && r.y < 60.0) { let dy = (lh * 0.55 - y).clamp(-330.0, 330.0); self.keo(app, dy); self.doi += 1; if self.doi > 30 { println!("KB: không cuộn tới được “{}”", ten); self.j = self.l.len(); } return; }
+                self.n += 1; self.doi = 0; println!("KB {:02}: {} ({:?})", self.n, t, app.panel); self.chup = Some(format!("kb{:02}.png", self.n)); self.bam = Some((vec2(r.x + r.w / 2.0, y), t)); if !ten.starts_with("di") || ten.len() > 2 && ten[2..].parse::<usize>().is_err() { self.j += 1; } }
+            None => { self.doi += 1; if self.doi > if thoi { 20 } else { 900 } { if !thoi { println!("KB: không thấy nút “{}” ở {:?}. Đang có: {}", ten, app.panel, btns.iter().map(|b| b.1.as_str()).collect::<Vec<_>>().join(" | ")); self.j = self.l.len(); } else { self.j += 1; } self.doi = 0; } }
+        }
+    }
+}
 pub struct Bot { seed: u64, wait: u32, acts: u32, bugs: Vec<String>, seen: std::collections::BTreeMap<String, u32>, last: String }
 impl Bot {
     pub fn new(seed: u64) -> Bot { macroquad::rand::srand(seed); Bot { seed, wait: 0, acts: 0, bugs: vec![], seen: Default::default(), last: String::new() } }

@@ -167,7 +167,7 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 ## 1.17.0 — hành trình 25 chương
 Người chơi nói không thấy định hướng hay cốt truyện. Từ bản này mọi thứ xoay quanh một mạch: cứ 20 cấp một chương, mỗi chương có truyện, bốn nhiệm vụ, một vùng luyện, một boss. Thẻ chương ở đầu màn chính luôn chỉ việc kế tiếp.
 - `src/chuong.rs`: `CH[25]` là nguồn của mọi thứ: tên chương, tranh boss, hệ, đặc tính, `x` = (hệ số máu, hệ số công) của boss, câu dẫn, nền, bốn nhiệm vụ. `State.ch` số chương đã xong, `chx` 0 chưa mở, 1 đang làm nhiệm vụ, 2 chờ nhận vảy; `chm` mốc đếm lúc mở chương
-  (nhiệm vụ có dấu `+` đếm từ đây), `chq` cờ bốn nhiệm vụ, `cht` số trận thua hụt (boss mang thương tích, bớt 4% máu mỗi trận, nhiều nhất 32%, để không ai kẹt mãi). Chương đã vượt cấp thì nhiệm vụ tính là xong (`vuot`). Vảy rồng +2% sức (`vay_x`).
+  (nhiệm vụ có dấu `+` đếm từ đây), `chq` cờ bốn nhiệm vụ, `cht` số trận thua hụt (boss mang thương tích, từ 1.18 bớt 5% máu mỗi trận, nhiều nhất 50%, để không ai kẹt mãi). Chương đã vượt cấp thì nhiệm vụ tính là xong (`vuot`). Vảy rồng +2% sức (`vay_x`).
 - Chương 10, 18, 23, 25 là boss thế giới (`la_tg`); chưa hạ thì cá không lên quá cảnh giới 18, 33, 42 (`cong_boss`, gọi trong `economy.rs::gate`).
 - `assets/truyen.txt`: lời truyện. `# số mo|boss|ra`, rồi mỗi dòng `người|lời`; người là ke (kể), rua, ha, su, mac, ta (cá chính), boss, cua, ho; `{ta}` tên con mạnh nhất, `{tong}` tên tông môn. Test `loi_hop_le` kiểm tên người và độ dài.
 - `src/truyen.rs` màn hội thoại và cảnh nhận vảy (`Canh::Tr`, `Canh::Vay` trong `dinh.rs`); `src/hanhtrinh.rs` thẻ chương, trang Hành trình, Long Lân Đồ; `src/luat.rs` 11 đặc tính boss và mẹo; `src/thegioi.rs` boss thế giới mỗi ngày; `src/nietban.rs` niết bàn, tâm ma.
@@ -178,4 +178,18 @@ Người chơi nói không thấy định hướng hay cốt truyện. Từ bả
 - Cân bằng: `rt/mps.sh vua:34:7 cham:24:7 luoi:64:7` (dùng bản kiểm tra vừa dựng). Chơi vừa xong 25 chương sau 25 đến 32 ngày, chăm 21, ít 47 đến 50; đa số boss 1 đến 3 trận. `MP_DO=1` in bảng đo hệ số từng boss, `MP_DAU=1` in giờ xong nhiệm vụ những chương đầu.
 - Thử: NGU_PANEL=ht4 (đang làm nhiệm vụ), hts4 (đủ nhiệm vụ), htx (xong hết), the4 (thẻ ở màn chính), trum4 (vào trận), tr4_0_2 (hội thoại chương 4, phần mở, câu 2), vay4, tg, tgf, nb, tamma. Bản lưu cũ để thử nâng cấp: `rt/luu/cu_cap213.json`.
 - Boss quá sức thì trang Hành trình hiện ba việc nên làm (`State::meo_manh`, `App::lam_kh`): cho ăn, đổi đội, đeo đồ, luyện cấp, mang hệ khắc, rèn. Đội ra trận và lịch luyện không còn loại trừ nhau: `send` không gỡ cá khỏi `team`, `team_a` chỉ bỏ con đi thám hiểm; vào trận nào cũng tự cho đội ăn.
-- Việc kế tiếp: Bí cảnh, hoạt động mới theo từng chương (1.18.0).
+
+## 1.18.0 — Bí cảnh, đối thủ mạnh theo đội
+Phần "20 cấp có một hoạt động" mà người chơi yêu cầu. Nhật ký và video của người chơi (Xiaomi 14) cho thấy đội của họ mạnh gấp khoảng mười lần đội trong mô phỏng: boss thế giới gục sau 10 giây, tháp mỗi tầng 2 giây.
+- `src/bicanh.rs` luật chơi, không vẽ gì: `LU[25]` luật vùng, `PH[25]` phúc, `CHU` cộng hưởng, `CL[12]` chuyện lạ, `DV[25]` di vật, `BX[25]` sức địch từng vùng, `DK` ba độ khó. `Bi` là trọn một chuyến, lưu trong `State.bi` nên tắt game vẫn đi tiếp.
+  `cho` là việc đang chờ: DUONG, TRAN, PHUC, CHUYEN, THANG, GUC. Số ngẫu nhiên của chuyến dùng `Rn` (SplitMix64, có test giữ dãy số). `bis` lượt trong ngày, `dvt` số sao từng di vật. Tác dụng di vật lấy qua `State::dvx(loại)`.
+- `src/bicanh_ve.rs` trang và hình: `Panel::Bc` chọn vùng, `Panel::Bd` chuyến đang đi (bản đồ, thẻ phúc, chuyện lạ, tổng kết), `Canh::Dv` cảnh nhận di vật. Diễn cảnh toàn màn hình thì phải để `panel = None`, nếu không bảng sẽ che mất; trang sau lưng nhớ ở `bdu.ve`.
+- Tranh 25 di vật ở `tools/nhan_dang/divat.py` (tên `dv0`..`dv24`, chung ảnh boss.webp). boss.webp nay cao 4032 trên tối đa 4096, bieu_tuong.png dùng 250 trên 256 ô: thêm tranh mới thì phải mở ảnh khác.
+- `src/suc.rs`: đánh thử trong đầu vài trận rồi tìm hệ số (máu, công) từ 1 trở lên cho trận đủ dài, đủ đau. Đội vừa sức thì luôn ra (1, 1), đã đối chiếu bằng `MP_BI=3`. Dùng ở ba chỗ: boss chương đang đi (`App::trum_he`, ít nhất khoảng 22 giây), boss thế giới (`tg_do`, chốt một lần mỗi ngày trong `Tgd.h`, `Tgd.a`,
+  mỗi lượt ăn khoảng 46% máu), bí cảnh (`State::bi_he`, vùng cũ được nới tay theo `BD`). Boss đã hạ đánh lại thì giữ sức gốc.
+- `mb_foes` mạnh thêm để bù di vật; boss cổng (`tg`) máu x1,75, công x1,20.
+- Ngăn trang `back`: mở lại đúng trang vừa rời thì không nhớ thêm, `App::lui` bỏ qua trang của con cá đã đi. Giữa trận chạm ra ngoài khung không thoát; Đóng giữa trận boss thế giới là dừng lượt, vẫn ghi sát thương.
+- Bể đông: `dong_do` thu nhỏ cả đàn khi cá chiếm quá 15% mặt bể, `tranh_nhau` đẩy cá ra xa nhau, hào quang hạ theo số con đang chen bên cạnh (`sg`).
+- Cân bằng (mô phỏng): vừa 24 đến 30 ngày, chăm 17 đến 20, ít khoảng 45; đủ 75 sao sau 30 đến 45 ngày; trung bình khoảng hai trận mỗi boss, tệ nhất 14 đến 15 trận.
+- Thử: NGU_PANEL=bc4 (bc4_1 người mới), bd4_1, bp4_0, bl0..bl11, bf4_1, bx, bg, dv4_1; NGU_HAT đổi hạt giống. Kịch bản bấm theo tên nút, chụp ảnh từng bước: `rt/kb.sh <thư mục> <số khung> "Hành trình;Vào;Vào bí cảnh;di;~160;Cất vào"` (`Kb` trong thu.rs). Bản lưu giống người chơi thật: `rt/nhu_that.py`.
+  Bảng đo: `bang_suc`, `bang_doi_manh`, `do_nhanh` (đều `--ignored`), `MP_BI=1|2|3`.

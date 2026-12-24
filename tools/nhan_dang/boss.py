@@ -699,6 +699,7 @@ def _(P):  # Vũ Môn: hai vách đá, thác nước, cổng trên đỉnh
     vay_(P, 0, -275, 9, 0, '#ffc23a', 1.6); glow(P, 0, -240, 44, '#fff0b0', .6)
     for x,y,r in ((-70,-4,24),(-30,-2,30),(20,-4,32),(66,-2,26),(0,-14,20)): bot(P, x, y, r, '#ffffff', .8)
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'divat.py')).read())
 def ve_b(ten, k=TLB):
     f, w, h, ox, oy = B_[ten]; kit.K = math.ceil(2.6*k); P = kit.Part(ten, w, h, ox, oy); f(P); W, H = round(w*k), round(h*k); a = P.b.makeImageSnapshot().toarray(colorType=SK.ColorType.kRGBA_8888_ColorType).astype(np.float32)/255; al = a[...,3:4]; return cv2.resize(np.dstack([a[...,:3]*al, al]), (W,H), interpolation=cv2.INTER_AREA)
 def nuong():

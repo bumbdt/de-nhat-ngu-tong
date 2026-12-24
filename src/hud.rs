@@ -83,7 +83,7 @@ impl App {
             let bx = 10.0 + j as f32 * (tw + 6.0); let on = *t == self.cur; let warn = if *t == "ap" { self.st.eggs.iter().any(|e| e.t <= now_ms()) } else { self.st.fish.iter().any(|f| !away(f) && State::home(f) == *t && (!f.ill.is_empty() || f.hg < 25.0)) };
             if on { g.hop(bx, DINH + 5.0, tw, 32.0, da::VANG, alpha(rgb(0x7a5e28), 0.96), alpha(rgb(0x3f3016), 0.96)); } else { g.hop(bx, DINH + 5.0, tw, 32.0, da::THE, alpha(rgb(0x1f454c), 0.86), alpha(rgb(0x0f2327), 0.86)); }
             g.text_vua(tk_name(t), bx + tw / 2.0, DINH + 15.5, 12.0, tw - 8.0, 0.5, if on { rgb(0xfbe3a6) } else { INK }); g.text_c(&format!("{}/{}", self.st.cnt(t), self.st.cap_t(t)), bx + tw / 2.0, DINH + 32.0, 10.5, DIM); if warn { g.bt("u_canh", bx + tw - 4.0, DINH + 7.0, 17.0, 1.0, 0.0); }
-            if clicked(&self.inp, bx, DINH + 5.0, tw, 32.0) { sfx("tap"); self.cur = t.to_string(); self.food.clear(); self.play = None; self.inp.click = None; }
+            if clicked_t(&self.inp, bx, DINH + 5.0, tw, 32.0, tk_name(t)) { sfx("tap"); self.cur = t.to_string(); self.food.clear(); self.play = None; self.inp.click = None; }
         }
     }
     /// các hộp tin nổi trên bể: có bản mới, tính năng vừa mở, hướng dẫn tân thủ
@@ -107,7 +107,7 @@ impl App {
     }
     pub fn draw_toast(&self) {
         let g = &self.g; if self.toast.1 <= 0.0 { return; }
-        let a = (self.toast.1.min(0.4) / 0.4).clamp(0.0, 1.0); let lines = g.wrap(&self.toast.0, 14.0, g.lw - 80.0); let h = lines.len() as f32 * 19.0 + 17.0; let w = lines.iter().map(|l| g.tw(l, 14.0)).fold(0.0, f32::max) + 36.0; let y = g.lh - if self.panel == Panel::None { 138.0 } else { 34.0 } - h;
+        let a = (self.toast.1.min(0.4) / 0.4).clamp(0.0, 1.0); let lines = g.wrap(&self.toast.0, 14.0, g.lw - 80.0); let h = lines.len() as f32 * 19.0 + 17.0; let w = lines.iter().map(|l| g.tw(l, 14.0)).fold(0.0, f32::max) + 36.0; let y = if self.panel == Panel::None && self.kp.is_some() { DINH + 46.0 } else { g.lh - if self.panel == Panel::None { 138.0 } else { 34.0 } - h }; // lúc độ kiếp thì báo ở trên, dưới có tên cảnh và nút Bỏ qua
         g.hop(g.lw / 2.0 - w / 2.0, y, w, h, da::VANG, alpha(rgb(0x24454d), 0.97 * a), alpha(rgb(0x0d1c20), 0.97 * a)); for (i, l) in lines.iter().enumerate() { g.text_c(l, g.lw / 2.0, y + 22.5 + i as f32 * 19.0, 14.0, alpha(INK, a)); }
     }
 }

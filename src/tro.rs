@@ -239,7 +239,7 @@ impl App {
     }
     /// gọi phần vẽ của một cảnh; h là chiều cao đã chừa
     pub fn canh_ve(&mut self, k: LegK, x: f32, y: f32, w: f32, h: f32) -> f32 {
-        match k { LegK::Chuong(i) => self.chuong_ve(i, x, y, w, h), LegK::Lan => self.lan_ve(x, y, w, h), LegK::Tg => self.tg_ve(x, y, w, h), LegK::Ky(i) => self.ky_ve(i, x, y, w, h), LegK::Rock => return self.mine_rock(x, y, w), LegK::Lo => self.lo_ve(x, y, w, h), LegK::Wheel => self.quay_ve(x, y, w, h), LegK::Cau(i) => self.cau_ve(i, x, y, w, h), LegK::Bong => self.bong_ve(x, y, w, h), LegK::Dua => self.dua_ve(x, y, w, h), LegK::War => self.chien_ve(x, y, w, h), LegK::HMap(i) => { self.hscene(i, x, y, w); } LegK::Tran => self.tran_ve(x, y, w, h) } h
+        match k { LegK::Bc(i) => self.bc_ve(i, x, y, w, h), LegK::Bd => self.bd_ve(x, y, w, h), LegK::Bl(e) => self.bl_ve(e, x, y, w, h), LegK::Bx(v) => self.bx_ve(v, x, y, w, h), LegK::Chuong(i) => self.chuong_ve(i, x, y, w, h), LegK::Lan => self.lan_ve(x, y, w, h), LegK::Tg => self.tg_ve(x, y, w, h), LegK::Ky(i) => self.ky_ve(i, x, y, w, h), LegK::Rock => return self.mine_rock(x, y, w), LegK::Lo => self.lo_ve(x, y, w, h), LegK::Wheel => self.quay_ve(x, y, w, h), LegK::Cau(i) => self.cau_ve(i, x, y, w, h), LegK::Bong => self.bong_ve(x, y, w, h), LegK::Dua => self.dua_ve(x, y, w, h), LegK::War => self.chien_ve(x, y, w, h), LegK::HMap(i) => { self.hscene(i, x, y, w); } LegK::Tran => self.tran_ve(x, y, w, h) } h
     }
 }
 /// biểu tượng tám ô vòng quay

@@ -26,6 +26,8 @@ impl Gfx {
             v.push(vx(vec2(x + px * k * lat, y + py * k) * s, (q[0] + fx_ * q[2]) / 2048.0, (q[1] + fy * q[3]) / CAO, c, nor)); } }
         grid(v, nx + 1);
     }
+    /// điểm (a, b) trên tranh boss lúc này nằm ở đâu trên màn hình, tính cả thở và lắc (đúng công thức của `quai`, không lao tới)
+    pub fn quai_diem(&self, ten: &str, x: f32, y: f32, k: f32, t: f32, a: f32, b: f32) -> Vec2 { let m = cu(ten); let (_, _, _, oy) = co(ten); let p = t * m.g; let cao = (-b / oy.max(1.0)).clamp(0.0, 1.2); let px = a * (1.0 - m.n * 0.5 * (p * 2.0).sin()) + m.d * cao * cao * (p + cao * 1.4).sin(); let py = b * (1.0 + m.n * (p * 2.0).sin()) + m.b * (p + a * 0.012).sin() * cao.min(1.0); vec2(x + px * k, y + py * k) }
     /// boss vừa khít một ô w x h (x, y là góc trên trái), chân chạm đáy ô
     pub fn quai_o(&self, ten: &str, x: f32, y: f32, w: f32, h: f32, t: f32, bong: f32, c: Color) { let (rw, rh, ox, oy) = co(ten); if rw <= 0.0 { return; } let k = (w / rw).min(h / rh); self.quai(ten, x + w / 2.0 + (ox - rw / 2.0) * k, y + h - (rh - oy) * k, k, 1.0, t, 0.0, 0.0, bong, c); }
 }

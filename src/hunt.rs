@@ -28,18 +28,22 @@ pub fn cg_r(i: usize) -> String { if MP[i].a == MP[i].b { cg_name(MP[i].a).into(
 pub fn mob_cp(i: usize) -> f64 { (cp_u(&ai_foes(m_cm(i), 2)[0]) * if MP[i].a > 0 { 1.0 } else { 0.45 }).round() }
 /// boss giữ vùng i: một mình, máu dày, có tranh và đặc tính riêng (chuong::CH)
 pub fn mb_foes(i: usize) -> Vec<Unit> {
-    let m = &MP[i]; let c = &crate::chuong::CH[i]; let tg = crate::chuong::la_tg(i); let mut u = ai_foes(m.b.max(1), 4);
-    for x in u.iter_mut() { x.hp *= if m.a > 0 { 1.5 } else { 0.62 } * if tg { 1.45 } else { 1.0 } * c.x.0; x.max = x.hp; x.hv = x.hp; x.atk *= if m.a > 0 { 1.15 } else { 0.70 } * if tg { 1.12 } else { 1.0 } * c.x.1; x.f.n = m.boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = sk_set(&x.f); x.sp = c.sp; if c.sp == "mac" { crate::truyen::mac_lan(&mut x.f); } }
+    let m = &MP[i]; let c = &crate::chuong::CH[i]; let tg = crate::chuong::la_tg(i); let mut u = ai_foes(m.b.max(1), 4); let n = i.min(20) as f64; let (hq, aq) = (1.0 + 0.022 * n, 1.0 + 0.008 * n); // bù cho di vật và pháp bảo từ bí cảnh
+    for x in u.iter_mut() { x.hp *= if m.a > 0 { 1.5 } else { 0.62 } * if tg { 1.75 } else { 1.0 } * c.x.0 * hq; x.max = x.hp; x.hv = x.hp; x.atk *= if m.a > 0 { 1.15 } else { 0.70 } * if tg { 1.20 } else { 1.0 } * c.x.1 * aq; x.f.n = m.boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = sk_set(&x.f); x.sp = c.sp; if c.sp == "mac" { crate::truyen::mac_lan(&mut x.f); } }
     u
 }
 impl State { /// đã hạ trong truyện thì đánh lại được, boss của chương đang đi thì phải đủ nhiệm vụ
     pub fn trum_mo(&self, i: usize) -> bool { (self.ch as usize) > i || self.chi() == i && self.ch_san() }
-    /// boss của chương thua hụt thì còn mang thương tích: mỗi trận đánh mất hơn 40% máu bớt 4% máu trận sau, nhiều nhất 32%. Nhờ vậy không ai kẹt mãi một chương
-    pub fn trum_thuong(&self, i: usize) -> f64 { if !self.het_truyen() && self.ch as usize == i { self.cht.min(8) as f64 * 0.04 } else { 0.0 } }
+    /// boss của chương thua hụt thì còn mang thương tích: mỗi trận đánh mất hơn 40% máu bớt 5% máu trận sau, nhiều nhất 50%. Nhờ vậy không ai kẹt mãi một chương
+    /// Đã qua bí cảnh của vùng thì biết trước chỗ yếu, bớt thêm 8%
+    pub fn vet(&self) -> f64 { self.cht.min(10) as f64 * 0.05 }
+    pub fn trum_thuong(&self, i: usize) -> f64 { if !self.het_truyen() && self.ch as usize == i { self.vet() + if self.dv_sao(i) > 0 { 0.08 } else { 0.0 } } else { 0.0 } }
     /// ghi một trận thua, `con` là phần máu boss còn lại; trả về phần thương tích đang mang
-    pub fn trum_thua(&mut self, i: usize, con: f64) -> f64 { if !self.het_truyen() && self.ch as usize == i && self.ch_san() && con < 0.6 { self.cht = (self.cht + 1).min(8); } self.trum_thuong(i) } }
+    pub fn trum_thua(&mut self, i: usize, con: f64) -> f64 { if !self.het_truyen() && self.ch as usize == i && self.ch_san() && con < 0.6 { self.cht = (self.cht + 1).min(10); } self.trum_thuong(i) } }
 /// trận với boss vùng i, boss đang bớt `thuong` phần máu
 pub fn tran_trum(i: usize, doi: Vec<Fish>, thuong: f64) -> Battle { let mut l = mb_foes(i); for u in l.iter_mut() { u.hp *= 1.0 - thuong; u.max = u.hp; u.hv = u.hp; } let mut b = Battle::with_foes(0, doi, l, None); b.mb = Some(i); b.luat = crate::luat::dang(crate::chuong::CH[i].l); b }
+/// boss của chương đang đi gặp đội quá mạnh: nó dốc toàn lực, hệ số (máu, công)
+pub fn trum_suc(i: usize, doi: &[Fish], thuong: f64) -> (f64, f64) { crate::suc::vua_suc(&|| tran_trum(i, doi.to_vec(), thuong), crate::suc::GIAY_TRUM, crate::suc::MAT_TRUM) }
 pub fn boss_cp(i: usize) -> f64 { cp_u(&mb_foes(i)[0]) }
 pub const HON: [&str; 7] = ["Phàm phẩm Yêu Hồn", "Linh phẩm Yêu Hồn", "Thánh phẩm Yêu Hồn", "Hoàng phẩm Yêu Hồn", "Đế phẩm Yêu Hồn", "Tổ phẩm Yêu Hồn", "Tiên phẩm Yêu Hồn"];
 /// công thức rèn: [kiếm, giáp, châu]
@@ -82,7 +86,7 @@ impl State {
     /// đánh quái tự động trong `sec` giây
     pub fn hunt_tick(&mut self, sec: f64) -> Vec<String> {
         let mut out = vec![];
-        let mods = self.gain_x(); let bfe = if self.now_bf("exp") { 2.0 } else { 1.0 };
+        let mods = self.gain_x(); let bfe = if self.now_bf("exp") { 2.0 } else { 1.0 } * (1.0 + self.dvx("exp"));
         for fi in 0..self.fish.len() {
             if self.fish[fi].tk != "map" { continue; }
             let i = self.fish[fi].mp as usize;
@@ -125,7 +129,7 @@ impl State {
         let t = m_t(i); let rr = (t + if r() < 0.35 { 1 } else { 0 } + if r() < 0.05 { 1 } else { 0 }).min(6);
         let mut e = mk_eq(rr); e.v = (e.v * 1.3).round(); let d = format!("{} {} +{}", EQN[e.i], rk_name(rr), e.v); self.bag.push(e);
         let n = 1 + if r() < 0.5 { 1 } else { 0 }; self.put("hon", t, n);
-        let lua = if r() < if crate::chuong::la_tg(i) { 0.30 } else { 0.12 } { 1 } else { 0 }; self.nbh += lua;
+        let lua = if r() < if crate::chuong::la_tg(i) { 0.30 } else { 0.12 } + self.dvx("lua") { 1 } else { 0 }; self.nbh += lua;
         let v = (RT[t] * 6.0 * self.gain_x()).round(); self.add_l(v, GT[t]);
         for id in team { if let Some(fi) = self.find(id) { let f = &mut self.fish[fi]; let x = f.need() * 0.08; State::add_exp(f, x); f.tm += 1.0; } }
         let mut ex = if lua > 0 { ", 1 Niết Bàn Hỏa".to_string() } else { String::new() };

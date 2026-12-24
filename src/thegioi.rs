@@ -9,10 +9,10 @@ use serde::{Deserialize, Serialize};
 
 pub const LUOT: u32 = 3;
 pub const GIAY: f64 = 60.0;
-/// ngày, số lượt đã đánh, phần máu đã đánh mất (0..1), rương đã nhận (bit)
+/// ngày, số lượt đã đánh, phần máu đã đánh mất (0..1), rương đã nhận (bit), hệ số máu và công của boss hôm nay (0 là chưa đo)
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
-pub struct Tgd { pub d: String, pub n: u32, pub m: f64, pub q: u8 }
+pub struct Tgd { pub d: String, pub n: u32, pub m: f64, pub q: u8, pub h: f64, pub a: f64 }
 /// mốc phần trăm của năm rương
 pub const MOC: [f64; 5] = [0.2, 0.4, 0.6, 0.8, 1.0];
 
@@ -26,9 +26,11 @@ impl State {
     /// boss theo sức đàn cá hiện tại, máu là phần còn lại trong ngày
     pub fn tg_foe(&self) -> Vec<Unit> {
         let i = self.tg_ai(); let c = &CH[i]; let mut u = ai_foes(self.max_cg().max(1), 4); let con = (1.0 - self.tg_mat()).max(0.0);
-        for x in u.iter_mut() { x.max = x.hp * 5.2; x.hp = (x.max * con).max(1.0); x.hv = x.hp; x.atk *= 1.05; x.f.n = MP[i].boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = sk_set(&x.f); x.sp = c.sp; if c.sp == "mac" { truyen::mac_lan(&mut x.f); } } u
+        for x in u.iter_mut() { x.max = x.hp * 5.2 * self.tgd.h.max(1.0); x.hp = (x.max * con).max(1.0); x.hv = x.hp; x.atk *= 1.05 * self.tgd.a.max(1.0); x.lin *= self.tgd.a.max(1.0); x.f.n = MP[i].boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = sk_set(&x.f); x.sp = c.sp; if c.sp == "mac" { truyen::mac_lan(&mut x.f); } } u
     }
-    pub fn tg_tran(&self, doi: Vec<Fish>) -> Battle { let mut b = Battle::with_foes(0, doi, self.tg_foe(), None); b.tg = Some(0.0); b.lim = GIAY; b.luat = luat::dang(CH[self.tg_ai()].l); b }
+    pub fn tg_tran(&self, doi: Vec<Fish>) -> Battle { let mut b = Battle::with_foes(0, doi, self.tg_foe(), None); let x = 1.0 + self.dvx("tg"); for u in b.u.iter_mut().filter(|u| !u.foe) { u.atk *= x; u.lin *= x; } b.tg = Some(0.0); b.lim = GIAY; b.luat = luat::dang(CH[self.tg_ai()].l); b }
+    /// lượt đầu trong ngày: đo sức đội rồi chốt máu và công của boss tới hết ngày, để đội rất mạnh cũng phải đánh vài lượt
+    pub fn tg_do(&mut self, doi: &[Fish]) { self.tg_ngay(); if self.tgd.h > 0.0 || self.tgd.n > 0 { return; } let (h, a) = suc::vua_suc(&|| self.tg_tran(doi.to_vec()), suc::GIAY_TG, suc::MAT_TG); self.tgd.h = h; self.tgd.a = a; }
     /// ghi nhận một lượt đánh; trả về phần trăm vừa gây
     pub fn tg_xong(&mut self, dmg: f64, mx: f64, team: &[String]) -> f64 { self.tg_ngay(); let q = (dmg / mx.max(1.0)).clamp(0.0, 1.0); let m0 = self.tgd.m; self.tgd.m = (m0 + q).min(1.0); if self.tgd.m > 0.9995 { self.tgd.m = 1.0; } for id in team { if let Some(fi) = self.find(id) { let f = &mut self.fish[fi]; let x = f.need() * 0.06; State::add_exp(f, x); f.tm += 1.0; } } (self.tgd.m - m0) * 100.0 }
     /// quà của rương thứ j: biểu tượng, chữ
@@ -43,7 +45,7 @@ impl State {
 impl App {
     pub fn tg_vao(&mut self) {
         self.st.tg_ngay(); self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() || self.st.tg_con() == 0 || self.st.tg_mat() >= 1.0 { return; } for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); } let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect();
-        let b = self.st.tg_tran(fs); self.st.tgd.n += 1; self.st.st_add("tg", 1.0); self.st.save(); nhatky::tin(format!("Vào trận boss thế giới {}", MP[self.st.tg_ai()].boss)); self.bt = Some(b); self.open(Panel::Fight); sfx("thunder");
+        self.st.tg_do(&fs); let b = self.st.tg_tran(fs); self.st.tgd.n += 1; self.st.st_add("tg", 1.0); self.st.save(); nhatky::tin(format!("Vào trận boss thế giới {}, sức x{:.1}/{:.1}", MP[self.st.tg_ai()].boss, self.st.tgd.h.max(1.0), self.st.tgd.a.max(1.0))); self.bt = Some(b); self.open(Panel::Fight); sfx("thunder");
     }
     pub fn e_tg(&mut self, ui: &mut eg::Ui) {
         self.st.tg_ngay(); let i = self.st.tg_ai(); let w = ui.available_width(); self.leg(ui, LegK::Tg, w * 0.86); let con = self.st.tg_con(); let mat = self.st.tg_mat(); let team = self.st.team_a();

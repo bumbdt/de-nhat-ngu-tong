@@ -78,7 +78,7 @@ pub fn row_c(ui: &mut eg::Ui, bieu: &str, mau: Color, title: &str, sub: &str, la
 pub fn bt_ten(n: &str) -> &'static str {
     match n { "Nhiệm vụ" => "f_nhiemvu", "Thành tựu" => "f_thanhtuu", "Thỉnh cầu" => "f_thinhcau", "Linh Tuyền" => "f_linhtuyen", "Thám hiểm" => "f_thamhiem", "Sự kiện" => "f_sukien", "Đèn thần" => "f_denthan", "Đua cá" => "f_duaca", "Đào khoáng" => "f_mo", "Dược viên" => "f_vuon", "Đan phòng" => "f_dan", "Thương hội" => "f_thuonghoi", "Tiền trang" => "f_tientrang", "Khu chợ" => "f_cho", "Túi đồ" => "f_tui", "Vòng quay" => "f_vongquay",
         "Lịch luyện" => "f_lichluyen", "Vượt ải" => "f_vuotai", "Thí Luyện Tháp" => "f_thap", "Cảnh giới" => "f_canhgioi", "Động phủ" => "f_dongphu", "Nghiên cứu" => "f_nghiencuu", "Bảng chiến lực" => "f_banglc", "Đế Bá" => "f_deba", "Thủy quân" => "f_thuyquan", "Chinh phạt" => "f_chinhphat", "Kỳ ngộ" => "f_kyngo", "Phi Thăng Bảng" => "f_phithang", "Đồ giám" => "f_dogiam", "Trợ thủ" => "pt_oc", "Nền bể" => "f_nen",
-        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Boss thế giới" => "f_thegioi", _ => "" }
+        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Bí cảnh" => "f_bicanh", "Boss thế giới" => "f_thegioi", _ => "" }
 }
 /// thẻ có biểu tượng, nội dung tự chọn và một nút; trả về true khi bấm nút
 pub fn dong_the(ui: &mut eg::Ui, bieu: &str, mau: Color, lab: &str, on: bool, f: impl FnOnce(&mut eg::Ui)) -> bool {
@@ -123,7 +123,7 @@ impl App {
     }
     /// biểu tượng cạnh tiêu đề của từng bảng
     fn bt_bang(&self) -> &'static str {
-        match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
+        match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Bd => "f_bicanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
             p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
     }
     pub fn eg_draw(&mut self, ui: &mut eg::Ui, w: f32, h: f32, f: Box<dyn Fn(&Gfx, f32, eg::Pos2)>) -> eg::Pos2 {
@@ -212,7 +212,7 @@ impl App {
                     match self.panel.clone() {
                         Panel::Act => self.e_act(ui), Panel::Lau(i) => self.e_lau(ui, i), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
                         Panel::Ban => self.e_ban(ui), Panel::Nen => self.e_nen(ui), Panel::DongPhu => self.e_dp(ui), Panel::Realms => self.e_realms(ui),
-                        Panel::Ht => self.e_ht(ui), Panel::Tg => self.e_tg(ui), Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
+                        Panel::Ht => self.e_ht(ui), Panel::Bc => self.e_bc(ui), Panel::Bd => self.e_bd(ui), Panel::Tg => self.e_tg(ui), Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
                         Panel::Event => self.e_event(ui), Panel::Den => self.e_den(ui),
@@ -245,7 +245,10 @@ impl App {
                 self.sv.insert(key, off);
             });
         });
-        if close && self.ask.is_none() { self.panel = if outside { self.back.clear(); Panel::None } else { self.back.pop().unwrap_or(Panel::None) }; }
+        // giữa trận: chạm ra ngoài khung không thoát; bấm Đóng ở boss thế giới thì dừng lượt này và vẫn ghi sát thương đã gây
+        let tran = self.panel == Panel::Fight && self.bt.as_ref().map_or(false, |b| b.end == 0); let dung = tran && !outside && self.bt.as_ref().map_or(false, |b| b.tg.is_some());
+        if dung && close { if let Some(b) = self.bt.as_mut() { b.end = 2; b.cut.0 = 0.0; } }
+        if close && self.ask.is_none() && !dung && !(tran && outside) { self.panel = if outside { self.back.clear(); Panel::None } else { self.lui() }; }
     }
 
     /// vẽ cá vừa trong khung r, phần thừa bị cắt ở mép khung
@@ -526,6 +529,7 @@ impl App {
         if row_i(ui, "f_capnhat", &format!("Phiên bản {}", APP_VERSION), if has { "Có bản mới" } else { "" }, if has { "Xem bản mới" } else if checking { "Đang kiểm tra" } else { "Kiểm tra" }, !checking) { if has { self.open(Panel::Update); } else { self.start_check(true); } }
         let items = [
             ("t_hanh", "Hành trình", "Cốt truyện 25 chương, cứ 20 cấp một chương: xem chuyện, làm bốn nhiệm vụ, hạ boss giữ vảy đen. Mỗi vảy rồng thu về thêm mãi 2% sức mạnh và máu cho cả đàn. Chạm thẻ chương ở đầu màn hình là tới đúng việc cần làm."),
+            ("f_bicanh", "Bí cảnh", "Mỗi chương có một bí cảnh với luật riêng, mỗi ngày ba lượt. Đi bảy tầng, tự chọn đường, thắng trận thì chọn phúc; ba phúc cùng hệ là cộng hưởng. Qua lần đầu nhận di vật, tăng sức cho cả đàn mãi mãi. Qua độ khó cao hơn thì di vật thêm sao."),
             ("f_thegioi", "Boss thế giới", "Mỗi ngày một con, ba lượt đánh, sát thương cộng dồn. Đây là nguồn Niết Bàn Hỏa đều nhất. Boss chặn cổng phi thăng thì chỉ gặp trong Hành trình."),
             ("f_tongbang", "Vạn Tông Bảng", "Đích cuối: đưa tông môn từ hạng 10.000 lên hạng nhất. Thắng tông nào thì chiếm hạng của tông đó, mỗi bậc thêm mãi 1% kinh nghiệm và linh thạch. Xem hệ và đặc tính của đối thủ để chọn đội."),
             ("nd_no", "Cho ăn", "Chạm mặt nước để rải mồi, hoặc bấm nút Cho ăn để cả hồ no một lượt. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình."),

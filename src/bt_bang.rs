@@ -1,11 +1,13 @@
 // Sinh ra bởi tools/nhan_dang/bt.py (python3 bt.py nuong), đừng sửa tay. Tên biểu tượng và số ô trong assets/bieu_tuong.png, xếp theo tên.
-pub const O: [(&str, u8); 249] = [
+pub const O: [(&str, u8); 252] = [
     ("ac_ball", 161),
     ("ac_hand", 160),
     ("ac_light", 162),
     ("ac_pet", 158),
     ("ac_show", 163),
     ("ac_talk", 159),
+    ("bc_bia", 249),
+    ("bc_tinh", 248),
     ("bf_an", 95),
     ("bf_bien", 97),
     ("bf_dao", 96),
@@ -48,6 +50,7 @@ pub const O: [(&str, u8); 249] = [
     ("evp", 7),
     ("f_amthanh", 197),
     ("f_banglc", 186),
+    ("f_bicanh", 247),
     ("f_canhgioi", 183),
     ("f_capnhat", 203),
     ("f_chinhphat", 189),
