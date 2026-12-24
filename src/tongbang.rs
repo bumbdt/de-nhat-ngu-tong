@@ -108,7 +108,7 @@ impl State {
 
 impl App {
     pub fn tb_vao(&mut self) {
-        let team = self.st.team_a(); if team.is_empty() || (self.st.nhat() && self.st.thu_con() == 0) { return; } for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); }
+        self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() || (self.st.nhat() && self.st.thu_con() == 0) { return; } for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); }
         let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); let i = if self.st.nhat() { self.st.thu_doi().0 } else { self.st.tb as usize }; let mut b = Battle::with_foes(0, fs, self.st.tb_doi(), None); b.tb = Some(i);
         b.ban = Some((TONG[i].n.into(), rgb(0xffe08a), 2.4, if self.st.nhat() { "đến thách ngôi".into() } else { format!("hạng {}", hang_chu(TONG[i].h)) })); nhatky::tin(format!("Vào trận tông bảng {}", TONG[i].n)); self.bt = Some(b); self.open(Panel::Fight);
     }
@@ -135,7 +135,7 @@ impl App {
         for d in &dong { match d { None => { let (r, _) = ui.allocate_exact_size(eg::vec2(w, 14.0), eg::Sense::hover()); for j in 0..3 { da::khoi(cat, eg::Rect::from_center_size(r.center() + eg::vec2((j as f32 - 1.0) * 12.0, 0.0), eg::vec2(5.0, 5.0)), da::DAY, rgb(0x5f8a92), rgb(0x5f8a92)); } } Some(k) => self.tb_dong(ui, *k, 0) } }
         let (r, _) = ui.allocate_exact_size(eg::vec2(w, 42.0), eg::Sense::hover()); da::khoi(cat, r, da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); da::vua(ui, r.min.x + 38.0, r.center().y, &if nhat { "1".into() } else { hang_chu(self.st.hang()) }, 15.5, C_GOLD, 58.0, 0.5); da::vua(ui, r.min.x + 78.0, r.center().y, &self.st.ten_tong(), 15.0, C_INK, w - 150.0, 0.0); da::vua(ui, r.max.x - 12.0, r.center().y, "Bạn", 12.5, C_GOLD, 60.0, 1.0);
         for k in (0..me).rev().take(3) { self.tb_dong(ui, k, 1); }
-        h2(ui, "Đội ra trận"); self.e_team(ui, |f| f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0, |f| if f.bq > 0 { "Đang bế quan".into() } else { "Đói hoặc bệnh".into() }); khac_che(ui);
+        h2(ui, "Đội ra trận"); self.e_team(ui, |f| f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 && f.tk != "xa", |f| if f.bq > 0 { "Đang bế quan".into() } else if f.tk == "xa" { "Đang thám hiểm".into() } else { "Đói hoặc bệnh".into() }); khac_che(ui);
     }
     fn tb_dong(&self, ui: &mut eg::Ui, k: usize, thua: u8) {
         let s = &TONG[k]; let w = ui.available_width(); let cat = ui.clip_rect(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 36.0), eg::Sense::hover()); if !cat.intersects(r) { return; } let dau = s.h <= 3 && thua == 0; let m = [rgb(0xffd84a), rgb(0xd8e4ea), rgb(0xe0a068)][(s.h.max(1) as usize - 1).min(2)];

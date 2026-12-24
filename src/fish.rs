@@ -89,6 +89,7 @@ pub struct Fish {
     pub o: String,
     pub mp: u32, pub hq: f64, pub kq: f64, pub ah: Option<u8>, pub aht: f64, // lịch luyện
     pub hb: u32, pub hh: String, pub ng: u8, // căn cốt, hóa hình
+    pub nbt: f64,                    // thua tâm ma: tới lúc nào mới niết bàn lại được (ms)
     pub gt: u8,                      // dáng nhân dạng: 0 theo mã cá, 1 nam, 2 nữ
     pub xa: u32, pub back: f64, pub home: String, // thám hiểm                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
@@ -273,7 +274,7 @@ impl Fish {
     }
     // ---- chiến lực (bst, cp) ----
     pub fn pw(&self) -> f64 {
-        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()] * if self.hl > 0 { 1.5 } else { 1.0 } * match self.kf.as_str() { "to" => 1.15, "tien" => 1.3, _ => 1.0 }
+        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()] * match self.hl { 0 => 1.0, 1 => 1.5, _ => 1.8 } * match self.kf.as_str() { "to" => 1.15, "tien" => 1.3, _ => 1.0 }
     }
     pub fn bst(&self) -> [f64; 4] {
         let p = self.pw();

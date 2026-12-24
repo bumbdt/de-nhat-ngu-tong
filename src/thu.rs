@@ -96,6 +96,17 @@ pub fn trang(app: &mut App, p: &str) -> Panel {
         "none" => Panel::None,
         // bể với nền và giờ cho trước: NGU_NEN, NGU_HOUR
         "tuthan" => { app.st.tut = Some(99); app.toast.1 = 0.0; if let Ok(k) = std::env::var("NGU_NEN") { app.st.bg = k; } Panel::None },
+        // truyện: ht<chương> trang hành trình đang làm nhiệm vụ, hts<chương> đủ nhiệm vụ, htx đã xong hết; tr<chương>_<phần>_<câu>; vay<chương>; trum<chương> vào trận; tg, nb, tamma
+        q if q == "tg" || q == "nb" || q == "tamma" || q == "htx" || q == "tgf" || ["ht", "tr", "vay", "trum", "the"].iter().any(|k| q.strip_prefix(k).map_or(false, |v| v.starts_with(|c: char| c.is_ascii_digit() || c == 's'))) => {
+            app.st.tut = Some(99); app.toast.1 = 0.0; let so = |s: &str| s.trim_start_matches(|c: char| !c.is_ascii_digit()).split('_').map(|v| v.parse::<usize>().unwrap_or(0)).collect::<Vec<_>>(); let v = so(q); let n = v.first().copied().unwrap_or(1).clamp(1, 25) - 1;
+            let cap = |app: &mut App, c: u32| { for (j, f) in app.st.fish.iter_mut().enumerate() { f.cg = c.saturating_sub(j as u32 % 3).max(1); f.lv = f.cg * 10 + 6; f.hg = 80.0; } app.st.team = app.st.fish.iter().rev().take(3).map(|f| f.id.clone()).collect(); };
+            app.st.ch = n as u32; let kt = std::env::var("NGU_KT").ok().and_then(|v| v.parse::<f32>().ok());
+            if q == "htx" { app.st.ch = 25; cap(app, 45); return Panel::Ht; } if q == "tg" || q == "tgf" { cap(app, 30); app.st.ch = std::env::var("NGU_CH").ok().and_then(|v| v.parse().ok()).unwrap_or(11); if q == "tgf" { app.tg_vao(); return Panel::Fight; } app.st.tg_ngay(); app.st.tgd.m = 0.47; app.st.tgd.n = 1; app.st.tgd.q = 1; return Panel::Tg; }
+            if q == "nb" || q == "tamma" { cap(app, 12); app.st.nbh = 9; for t in 0..7 { app.st.put("hon", t, 40); app.st.put("thao", t, 99); } let i = 0; { let f = &mut app.st.fish[i]; f.cg = 10; f.lv = 109; f.xp = f.need(); } let id = app.st.fish[i].id.clone(); app.itab = 2; if q == "tamma" { app.bt = app.st.nb_vao(i); return Panel::Fight; } return Panel::Info(id); }
+            cap(app, MP[n].b.max(1)); if q.starts_with("tr_") || q.starts_with("tr") && !q.starts_with("trum") { app.man = Some(dinh::Man { k: dinh::Canh::Tr { i: n, phan: v.get(1).copied().unwrap_or(0).min(2), cau: v.get(2).copied().unwrap_or(0), lai: false }, t: kt.unwrap_or(4.0), ra: 0.0 }); return Panel::None; }
+            if q.starts_with("vay") { app.st.chx = 2; app.qua = app.st.ch_nhan(); app.man = Some(dinh::Man { k: dinh::Canh::Vay { i: n }, t: kt.unwrap_or(5.0), ra: 0.0 }); return Panel::None; }
+            app.st.ch_mo(); if q.starts_with("trum") || q.contains('s') { app.st.chq = 15; } else { app.st.ch_kiem(); } if q.starts_with("trum") { app.start_boss(n); return Panel::Fight; } if q.starts_with("the") { return Panel::None; } Panel::Ht
+        }
         _ => Panel::Info(id)
     }
 }

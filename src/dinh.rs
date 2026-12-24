@@ -2,7 +2,7 @@
 use super::*;
 use crate::da::{self, rgb, K};
 
-#[derive(Clone, Copy, PartialEq)] pub enum Canh { Dau, Mo(usize), Ngoi }
+#[derive(Clone, Copy, PartialEq)] pub enum Canh { Dau, Mo(usize), Ngoi, /* chương, phần, câu, đang xem lại */ Tr { i: usize, phan: usize, cau: usize, lai: bool }, Vay { i: usize } }
 /// t: đã chạy bao lâu, ra: lớn hơn 0 là đang mờ dần để vào game
 pub struct Man { pub k: Canh, pub t: f32, pub ra: f32 }
 const MO: [(&str, [&str; 3]); 4] = [
@@ -11,8 +11,8 @@ const MO: [(&str, [&str; 3]); 4] = [
     ("dem", ["Đêm phi thăng, người để lại", "một hồ nước, ba con cá nhỏ, và một câu:", "“Cá cũng hóa được rồng.”"]),
     ("", ["Hạng 10.000, chót bảng.", "Từ hôm nay bạn là chưởng môn.", "Hãy đặt tên cho tông môn của mình."]),
 ];
-fn eo(q: f32) -> f32 { 1.0 - (1.0 - q.clamp(0.0, 1.0)).powi(3) }
-fn hien(t: f32, a: f32, d: f32) -> f32 { ((t - a) / d).clamp(0.0, 1.0) }
+pub fn eo(q: f32) -> f32 { 1.0 - (1.0 - q.clamp(0.0, 1.0)).powi(3) }
+pub fn hien(t: f32, a: f32, d: f32) -> f32 { ((t - a) / d).clamp(0.0, 1.0) }
 
 impl State {
     pub fn ten_tong(&self) -> String { if self.tong.is_empty() { "Tiểu Ngư Tông".into() } else { self.tong.clone() } }
@@ -21,23 +21,27 @@ impl App {
     pub fn dang_co(&mut self) { self.st.dau = 2; self.man = Some(Man { k: Canh::Ngoi, t: 0.0, ra: 0.0 }); self.panel = Panel::None; self.back.clear(); sfx("magic"); }
     /// một bước của cảnh toàn màn hình; nuốt cú chạm
     pub fn man_step(&mut self, dt: f32) {
-        if self.ask.is_some() { return; } let tap = self.inp.click.take(); self.inp.down = false; let (w, h) = (self.g.lw, self.g.lh); let Some(m) = self.man.as_mut() else { return }; let cu = m.t; m.t += dt; let mut xong = false; let mut dat = false;
+        if self.ask.is_some() { return; } let tap = self.inp.click.take(); self.inp.down = false; let (w, h) = (self.g.lw, self.g.lh); let Some(m) = self.man.as_mut() else { return }; let cu = m.t; m.t += dt; let mut xong = false; let mut dat = false; let mut cham = None;
         if m.ra > 0.0 { m.ra += dt; if m.ra > 0.40 { xong = true; } }
         else { match m.k {
             Canh::Dau => if tap.is_some() && m.t > 0.25 { m.ra = 0.01; sfx("bloom"); },
             Canh::Mo(i) => if let Some(p) = tap {
                 if i == 3 { let (y, bw) = (h - 150.0, w - 60.0); if p.y > y && p.y < y + 46.0 && p.x > 30.0 && p.x < 30.0 + bw { dat = true; } else if p.y > y + 54.0 && p.y < y + 106.0 { m.ra = 0.01; sfx("bloom"); } } else if m.t < 2.0 { m.t = 2.0; } else { m.k = Canh::Mo(i + 1); m.t = 0.0; sfx("tap"); }
             },
+            Canh::Tr { .. } | Canh::Vay { .. } => { if let Canh::Vay { .. } = m.k { for (q, s) in [(0.3, "tick"), (1.25, "thunder"), (1.4, "rare"), (2.0, "bloom")] { if cu < q && m.t >= q { sfx(s); } } } cham = tap; }
             Canh::Ngoi => { for (q, s) in [(1.2, "thunder"), (2.6, "bloom"), (3.4, "rare"), (4.6, "win")] { if cu < q && m.t >= q { sfx(s); } } if tap.is_some() { if m.t < 5.2 { m.t = 5.2; } else if m.t > 6.2 { m.ra = 0.01; } } }
         } }
+        if let Some(p) = cham { if let Some(Man { k: Canh::Vay { .. }, .. }) = self.man { self.vay_cham(p); } else { self.tr_cham(p); } return; }
         if dat { let t = self.st.ten_tong(); self.ask_open(AskK::Tong, "Đặt tên tông môn".into(), t); }
-        if xong { let k = self.man.take().unwrap().k; match k { Canh::Mo(_) => { self.st.dau = 1; self.st.save(); } Canh::Ngoi => { self.say(format!("{} đứng đầu thiên hạ! Mỗi ngày có {} lượt thủ ngôi, giữ càng lâu danh vọng càng cao.", self.st.ten_tong(), tongbang::THU)); self.toast.1 = 6.0; self.st.save(); } _ => { if self.st.dau == 0 && self.st.tut.map_or(true, |t| t == 0) { self.man = Some(Man { k: Canh::Mo(0), t: 0.0, ra: 0.0 }); } } } }
+        if xong { let k = self.man.take().unwrap().k; match k { Canh::Tr { i, phan, lai, .. } => self.tr_xong(i, phan, lai), Canh::Vay { i } => { self.qua.clear(); if self.vay_moi { if i + 1 < crate::chuong::SO { self.ke_truyen(i + 1, 0, false); } else { self.open(Panel::Ht); } } } Canh::Mo(_) => { self.st.dau = 1; self.st.save(); self.ke_truyen(0, 0, false); } Canh::Ngoi => { self.say(format!("{} đứng đầu thiên hạ! Mỗi ngày có {} lượt thủ ngôi, giữ càng lâu danh vọng càng cao.", self.st.ten_tong(), tongbang::THU)); self.toast.1 = 6.0; self.st.save(); } _ => { if self.st.dau == 0 && self.st.tut.map_or(true, |t| t == 0) { self.man = Some(Man { k: Canh::Mo(0), t: 0.0, ra: 0.0 }); } } } }
     }
     pub fn man_draw(&self) {
         let Some(m) = &self.man else { return }; let g = &self.g; let (w, h) = (g.lw, g.lh); let t = m.t; let tt = self.t; let ra = hien(m.ra, 0.0, 0.38); let gl: f32 = if self.st.chop > 0 { 0.35 } else { 1.0 };
         // cá mạnh nhất đứng trước
         let mut ds: Vec<usize> = (0..self.st.fish.len()).collect(); ds.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap_or(std::cmp::Ordering::Equal));
         match m.k {
+            Canh::Tr { i, phan, cau, .. } => self.tr_ve(i, phan, cau, t, m.ra),
+            Canh::Vay { i } => self.vay_ve(i, t, m.ra),
             Canh::Dau => {
                 let (d, r) = self.st.dem_nay(); let bg = if self.st.nhat() && self.st.bg.is_empty() { "tien" } else { self.st.bg.as_str() }; g.nen(0.0, 0.0, w, h, tt, bg, d, r); let y = h * 0.21; g.fx_star(w / 2.0, y + 26.0, 330.0, Color::new(1.0, 0.86, 0.55, 0.40));
                 for (j, &i) in ds.iter().skip(1).take(5).enumerate() { let z = j as f32; let dir = if j % 2 == 0 { 1.0 } else { -1.0 }; let u = (tt * (0.018 + 0.006 * z) + z * 0.21 + 0.1).fract(); let px = if dir > 0.0 { u * 1.4 - 0.2 } else { 1.2 - u * 1.4 }; let f = &self.st.fish[i]; g.fish(&f.k, &look(f), w * px, h * (0.42 + 0.085 * z) + (tt + z * 2.0).sin() * 9.0, 17.0 + 3.0 * z, dir, tt * 1.3 + z, 0.0, 0.86); }
@@ -51,7 +55,7 @@ impl App {
                 let (bg, l) = &MO[i]; g.nen(0.0, 0.0, w, h, tt, bg, 0.0, 0.0); let c = vec2(w / 2.0, h * 0.42); let q = eo(hien(t, 0.0, 0.8));
                 match i {
                     0 => { for j in 0..14 { let a = j as f32 * 0.4488 + tt * 0.1; g.fx_beam(c, c + vec2(a.cos(), a.sin()) * h * 0.55, 20.0, Color::new(1.0, 0.86, 0.5, 0.16 * q), 1.0, 0.0); } g.fx_circle(c.x, c.y + 96.0, 190.0 * q, 0.22, alpha(rgb(0xffe08a), 0.8)); g.fx_star(c.x, c.y, 300.0, Color::new(1.0, 0.85, 0.5, 0.5 * q)); g.bt("f_tongbang", c.x, c.y + (tt * 1.4).sin() * 5.0, 210.0 * q, 1.0, 0.0); }
-                    1 => { let mut f = Fish::new("chep"); f.hh = "su".into(); f.gt = 1; f.g = Some(crate::fx::demo_gene("chep", 1, "scale", "", 30.0)); f.id = "suphu".into(); g.fx_star(c.x, c.y, 240.0, Color::new(1.0, 0.85, 0.6, 0.35 * q)); g.fx_circle(c.x, c.y + 128.0, 150.0, 0.18, alpha(rgb(0xffd0a0), 0.6)); g.nguoi("chep", &look(&f), &nguoi::dang(&f), c.x, c.y, 108.0, 1.0, tt * 1.2, 0.0, q, 0.0); for j in 0..7 { let a = tt * 0.35 + j as f32 * 0.8976; let (x, y) = (c.x + a.cos() * 158.0, c.y + 20.0 + a.sin() * 92.0); let k = ["bay", "vang", "koi", "bay", "xiem", "vang", "he"][j]; let f = Fish { k: k.into(), ..Default::default() }; g.fish(k, &look(&f), x, y, 15.0 + 4.0 * a.sin(), if a.sin() > 0.0 { -1.0 } else { 1.0 }, tt * 2.0 + j as f32, 0.0, 0.9 * q); } }
+                    1 => { g.fx_star(c.x, c.y, 240.0, Color::new(1.0, 0.85, 0.6, 0.35 * q)); g.fx_circle(c.x, c.y + 128.0, 150.0, 0.18, alpha(rgb(0xffd0a0), 0.6)); g.quai("su", c.x + 12.0, c.y + 134.0, 1.12 + 0.08 * q, 1.0, tt, 0.0, 0.0, 0.0, Color::new(1.0, 1.0, 1.0, q)); for j in 0..7 { let a = tt * 0.35 + j as f32 * 0.8976; let (x, y) = (c.x + a.cos() * 158.0, c.y + 20.0 + a.sin() * 92.0); let k = ["bay", "vang", "koi", "bay", "xiem", "vang", "he"][j]; let f = Fish { k: k.into(), ..Default::default() }; g.fish(k, &look(&f), x, y, 15.0 + 4.0 * a.sin(), if a.sin() > 0.0 { -1.0 } else { 1.0 }, tt * 2.0 + j as f32, 0.0, 0.9 * q); } }
                     2 => { g.fx_pillar(c.x, -20.0, h * 0.86, 120.0 * q, alpha(rgb(0xbcd4ff), 0.5), WHITE); g.fx_vortex(c.x, h * 0.16, 120.0 * q, 0.4, alpha(rgb(0xd8e4ff), 0.7), WHITE, 0.6); let u = (t * 0.16).min(1.0); g.fx_star(c.x, h * (0.36 - 0.22 * u), 90.0, Color::new(1.0, 1.0, 1.0, 0.9)); for (j, k) in ["bay", "vang", "bay"].iter().enumerate() { let f = Fish { k: (*k).into(), g: Some(crate::fx::demo_gene(k, 0, "scale", "", 20.0 + j as f64 * 130.0)), ..Default::default() }; let z = j as f32 - 1.0; g.fish(k, &look(&f), c.x + z * 84.0, h * 0.60 + z.abs() * 22.0 + (tt * 1.3 + z).sin() * 5.0, 27.0, if j == 2 { -1.0 } else { 1.0 }, tt * 1.8 + z, -0.22 * if j == 2 { -1.0 } else { 1.0 }, q); } }
                     _ => { for (j, &i) in ds.iter().take(3).enumerate() { let z = j as f32; let f = &self.st.fish[i]; g.fish(&f.k, &look(f), w * (0.5 + 0.26 * (tt * 0.4 + z * 2.1).sin()), h * (0.36 + 0.09 * z) + (tt + z).sin() * 8.0, 34.0, if (tt * 0.4 + z * 2.1).cos() > 0.0 { 1.0 } else { -1.0 }, tt * 1.6 + z, 0.0, q); } }
                 }

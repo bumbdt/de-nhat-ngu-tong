@@ -15,7 +15,7 @@ pub fn mo_ta(n: &str) -> &'static str {
         "Rèn pháp bảo" => "Mở rương, rèn từ khoáng thạch và yêu đan", "Kho pháp bảo" => "Mua, bán, phân giải pháp bảo", "Túi đồ" => "Pháp bảo, đan dược, vật liệu đang có", "Dược viên" => "Trồng thảo dược để luyện đan",
         "Động phủ" => "Xây công trình, cộng vĩnh viễn cho cả đàn", "Trợ thủ" => "Ốc, rùa, mực, cua làm việc trong bể", "Nền bể" => "Đổi nền, chọn ngày đêm, sắp đồ trang trí", "Thương hội" => "Mua bán vật liệu theo giá lên xuống", "Khu chợ" => "Phù, trận đồ, kinh thư, áo, linh noãn",
         "Sự kiện" => "Vớt bong bóng báu, đổi quà theo ngày", "Đèn thần" => "Xoa đèn gọi cá hiếm", "Đua cá" => "Bấm thật nhanh để về đích trước", "Vòng quay" => "Thử vận may lấy linh noãn, ngọc, bùa", "Tiền trang" => "Đổi qua lại bốn loại linh thạch",
-        "Lịch luyện" => "Gửi cá đi đánh quái, tắt game vẫn đánh", "Thám hiểm" => "Cử cá đi tìm kho báu theo giờ", "Linh Tuyền" => "Tung linh võng chiêu mộ cá hoang", "Đào khoáng" => "Đập đá lấy khoáng, cá thợ tự đào linh thạch", _ => "",
+        "Lịch luyện" => "Gửi cá đi đánh quái, tắt game vẫn đánh", "Boss thế giới" => "Mỗi ngày ba lượt, đánh càng đau quà càng nhiều", "Thám hiểm" => "Cử cá đi tìm kho báu theo giờ", "Linh Tuyền" => "Tung linh võng chiêu mộ cá hoang", "Đào khoáng" => "Đập đá lấy khoáng, cá thợ tự đào linh thạch", _ => "",
     }
 }
 /// các bản đã ra, mới nhất ở đầu: số bản, tên, nội dung
@@ -25,9 +25,9 @@ fn vai(k: &str, hh: &str, gt: u8, r: usize, hue: f64, id: &str) -> Fish { Fish {
 
 impl App {
     pub fn e_lau(&mut self, ui: &mut eg::Ui, i: usize) {
-        self.lau_canh(ui, i); let it = self.lau_items(i); let mc = if self.st.adm > 0 { 999 } else { self.st.max_cg() };
+        self.lau_canh(ui, i); let it = self.lau_items(i);
         for (n, p) in it {
-            let lock = unl_of(n).filter(|&c| mc < c); let bd = self.act_badge(n); let co = !bd.is_empty() && lock.is_none();
+            let lock = self.st.khoa(n); let bd = self.act_badge(n); let co = !bd.is_empty() && lock.is_none();
             let l = da::the_hinh(ui, 52.0, 48.0, if co { da::VANG } else { da::THE }, if lock.is_some() { Some((rgb(0x182427), rgb(0x121c1f))) } else { None }, &[], true, |ui| {
                 ui.set_max_width(ui.available_width() - 20.0); ui.label(RichText::new(n).size(15.5).color(if lock.is_some() { C_DIM } else { C_INK })); note(ui, mo_ta(n));
                 if let Some(c) = lock { ui.label(RichText::new(format!("Mở khi có cá đạt {}", cg_name(c))).size(12.0).color(C_GOLD)); } else if co { ui.label(RichText::new(&bd).size(12.0).color(C_GREEN)); }

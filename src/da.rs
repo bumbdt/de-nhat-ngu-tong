@@ -27,7 +27,7 @@ impl K {
     fn mau(self) -> (Color, Color) { match self { K::Vang => (rgb(0xf3cb6b), rgb(0xb27a28)), K::Xanh => (rgb(0x34797c), rgb(0x1b484c)), K::Do => (rgb(0xcf5a4c), rgb(0x7e2723)), K::Toi => (rgb(0x20393f), rgb(0x15282d)), K::Tat => (rgb(0x2a383b), rgb(0x1e2a2d)) } }
     fn chu(self) -> Color { match self { K::Vang => rgb(0x35200a), K::Tat => rgb(0x86979a), _ => rgb(0xeef4ee) } }
 }
-fn o_bt(t: &str) -> Option<u8> { O.binary_search_by(|p| p.0.cmp(t)).ok().map(|i| O[i].1) }
+pub fn o_bt(t: &str) -> Option<u8> { O.binary_search_by(|p| p.0.cmp(t)).ok().map(|i| O[i].1) }
 
 impl Gfx {
     /// khung giao diện; st: kiểu, c trên, c2 dưới

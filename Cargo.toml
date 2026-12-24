@@ -1,7 +1,7 @@
 [package]
 # tên gói phải là "game": Android nạp thư viện theo phần cuối của package_name (vn.denhatngutong.game)
 name = "game"
-version = "1.16.1"
+version = "1.17.0"
 edition = "2021"
 
 [dependencies]
@@ -10,6 +10,7 @@ egui-macroquad = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_path_to_error = "0.1"
+image-webp = "0.2" # đọc assets/boss.webp
 fontdue = "0.9" # macroquad vốn đã dùng; game gọi thẳng cho kho chữ riêng (src/chu.rs)
 
 # bản sửa: gom đỉnh vào một bộ đệm mỗi lần xả (xem ghi chú trong quad_gl.rs và painter.rs)
@@ -27,8 +28,8 @@ strip = true
 [package.metadata.android]
 package_name = "vn.denhatngutong.game"
 label = "Đệ Nhất Ngư Tông"
-version_code = 36
-version_name = "1.16.1"
+version_code = 37
+version_name = "1.17.0"
 fullscreen = false
 android_version = 33
 target_sdk_version = 33

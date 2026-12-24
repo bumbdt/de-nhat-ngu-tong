@@ -1,0 +1,408 @@
+# 1 mo
+ke|Sáng hôm sau, nước hồ đục như nước vo gạo.
+rua|Chưởng môn dậy rồi à? Lão là Rùa, quản gia ở đây tám trăm năm.
+rua|Lương thì bảy trăm năm nay chưa ai trả. Lão nhắc vậy thôi, không vội.
+rua|Sư phụ ngươi đi rồi. Để lại ba con cá, nửa bao cám và một câu nghe rất oai.
+ta|Đói.
+rua|Đấy, câu thứ hai của tông môn ta. Cho ăn đi, rồi lên suối xem ai khuấy nước.
+# 1 boss
+ke|Giữa lòng suối, một con cua to bằng cái thuyền đang đập càng vào đá.
+boss|Ta không muốn thế này! Cái thứ trên lưng ta cứ bảo: đập đi, đập nữa đi!
+rua|Trên mai nó có một cái vảy đen. Tám trăm năm, lão chưa thấy vảy nào mọc trên cua.
+# 1 ra
+ke|Vảy đen rơi ra, sáng dần thành màu vàng, rồi bám vào {ta}.
+boss|Nhẹ cả người. Ta chỉ là cua hiền, ăn rêu thôi. Xin lỗi cái cầu của làng nhé.
+ta|Ngứa.
+rua|Lạ thật. Lão phải về lục lại sách... à không, lão quên hết chữ rồi.
+ke|Lão Rùa nhìn cái vảy rất lâu, không nói thêm câu nào.
+# 2 mo
+ke|Hạ nguồn có một làng chài. Ba hôm nay lưới kéo lên toàn bùn đen.
+ha|Chưởng môn ơi! Cá ở đầm kêu đau, kêu cả đêm, cháu không ngủ được.
+rua|Cô bé nghe được cá nói à?
+ha|Dạ, từ nhỏ. Con cá của chưởng môn vừa bảo nó đói.
+ta|Đói.
+rua|Nghe đúng thật. Được, đi cùng. Nhưng luyện ít đan giải độc mang theo đã.
+# 2 boss
+ha|Con mãng xà kia khóc kìa. Nó bảo nó canh đầm này cho làng cháu ba đời rồi.
+boss|Tránh ra. Có người áo đen đặt tay lên trán ta. Từ đó ta nhả ra cái gì cũng là độc.
+rua|Người áo đen...
+# 2 ra
+boss|Nước trong rồi. Nhờ cô bé nói với làng, sang năm cá sẽ về nhiều.
+ha|Chưởng môn cho cháu theo với! Cháu biết vá lưới, nấu cháo, với phiên dịch tiếng cá.
+rua|Nhận đi. Tông môn ta đang thiếu người biết nấu cháo.
+ke|Trên bờ đầm còn một dấu chân. Nước chảy tới đó thì vòng sang hướng khác.
+# 3 mo
+ke|Hai mảnh vảy vàng trên mình {ta} cùng chỉ về một hướng: rừng tảo phía đông.
+rua|Thôi thì lão kể một nửa. Ngày xưa có con cá chép đầu tiên nhảy qua được Vũ Môn.
+rua|Nó hóa rồng, thiên hạ gọi là Tổ Long. Lúc mất, nó gỡ hai mươi lăm cái vảy để trấn một nơi.
+ha|Nơi nào ạ?
+rua|Nửa kia lão kể sau. Lão già rồi, nói nhiều hụt hơi.
+ta|Rùa giấu.
+# 3 boss
+boss|Tám cái tay của ta, cái nào cũng ôm con dân. Giờ chúng tự bóp lấy nhau!
+ha|Trên đầu ông ấy có vảy đen, giống con cua với con mãng xà!
+boss|Đánh mạnh vào. Đừng thương ta. Thương ta thì cả rừng này chết.
+# 3 ra
+boss|Tám tay nghe lời cả rồi. Cảm ơn. Để ta đếm lại con dân xem đủ không.
+boss|Thiếu một đứa... à, nó ngủ trong túi ta.
+ha|Ông Rùa, ai đi gắn vảy đen vậy ạ?
+rua|Một người rất buồn. Lão chỉ biết tới đó.
+# 4 mo
+ke|Vực này nước đỏ quanh năm. Dân chài gọi là chỗ mặt trời chết đuối.
+ha|Cháu nghe dưới đó có người đọc tên mình, đọc đi đọc lại.
+rua|Là một con giao long. Giao là rồng chưa đủ, thiếu đúng một bước.
+ta|Ta cũng thiếu.
+rua|Ngươi thì thiếu nhiều bước. Ăn no rồi tính.
+# 4 boss
+boss|Hắn hứa rồi. Mang vảy đen này, lần sau ta sẽ qua được Vũ Môn.
+boss|Ta nhảy sáu mươi lần rồi. Ngươi có biết sáu mươi lần rơi xuống là thế nào không?
+ha|Nó hỏi thật đấy chưởng môn. Nó không dọa đâu.
+# 4 ra
+boss|Ra là lời hứa suông. Thôi, ta nghỉ nhảy một thời gian.
+ta|Nhảy lần nữa đi. Ta xem.
+boss|Con cá này nói chuyện dễ ghét thật. Được, sang năm ngươi tới xem.
+ke|Lần đầu tiên {ta} nói liền hai câu. Lão Rùa ghi vào sổ.
+# 5 mo
+ke|Sương xuống, giữa biển hiện ra một tòa lầu thắp đèn. Thuyền nào vào cũng không ra.
+rua|Con thận đấy. Một con sò già, hơi thở của nó dựng được cả thành quách.
+ha|Cháu thấy bà ngoại ngồi trên lầu... nhưng bà mất rồi mà.
+rua|Nó cho mình thấy thứ mình nhớ nhất. Nên lão sẽ nhắm mắt mà đi.
+# 5 boss
+ke|Trong sương có một người quen ngồi bên hồ. Sư phụ, trẻ hơn bây giờ nhiều.
+su|Ăn từ từ thôi, Tiểu Mặc. Mai mốt con lớn, ta đưa con ra Vũ Môn.
+ke|Trong chậu nước trước mặt người, một con cá đen nhỏ ngẩng lên.
+boss|Xem đủ chưa? Muốn xem tiếp thì ở lại đây. Ở lại mãi mãi.
+# 5 ra
+boss|Ta chỉ sợ ngồi một mình dưới đáy biển. Xin lỗi mấy con thuyền.
+ha|Cháu sẽ dặn làng mỗi rằm ghé thăm bà. Nhưng bà phải cho người ta về nhé.
+ta|Tiểu Mặc là ai?
+rua|... Lão lãng tai rồi. Về thôi, sương lạnh.
+# 6 mo
+ke|Hàn đàm đóng băng tới tận đáy. Dưới lớp băng có một mảnh giấy đứng yên.
+ha|Chữ của sư phụ chưởng môn! Nét giống hệt tấm biển trước cổng.
+rua|Con phượng nằm đè lên lá thư. Chim mà đẻ trứng dưới nước, khó tính lắm.
+ta|Lạnh.
+rua|Hái ít thảo dược ấm, luyện mấy viên đan. Lão không muốn vớt cá đông đá về.
+# 6 boss
+boss|Đừng lại gần tổ. Trứng của ta ngủ ba trăm năm chưa nở, tại các ngươi ồn.
+ha|Không phải tại ồn đâu bà ơi. Cái vảy đen trên cánh bà làm trứng lạnh đấy.
+boss|Nói bậy. Hắn bảo vảy này giữ ấm cho con ta.
+# 6 ra
+ke|Vảy đen rơi. Trong tổ có tiếng gõ nhẹ, từ phía bên kia vỏ trứng.
+boss|Nó gõ. Các ngươi nghe không? Nó gõ!
+su|Lão Rùa, phong ấn Quy Khư đã nứt. Ta xuống giữ trước. Nuôi bọn nhỏ giúp ta.
+ha|Còn tờ thứ hai. Ngoài bìa đề: Gửi Mặc Lân.
+rua|Cất đi cháu. Khi nào gặp thì đưa tận tay.
+# 7 mo
+ke|Di tích nằm dưới ba lớp đá. Cửa khắc một dòng: Ai nằm ở đây cũng từng bay.
+rua|Nghĩa trang của cá. Con nào nhảy Vũ Môn mà không qua thì được chôn ở chỗ này.
+ha|Nhiều quá ông ơi. Cháu đếm tới chín trăm rồi.
+ta|Ta mà ngã thì nằm chỗ nào?
+rua|Đừng nói gở. Thắp hương rồi đi.
+# 7 boss
+boss|Đứng lại. Khai tên ngôi mộ cần viếng.
+ke|Người canh mộ bằng đá, ngực có vết nứt phát sáng, trên vai dính một vảy đen.
+ha|Mặc Lân. Chúng cháu tìm mộ Mặc Lân.
+boss|Mộ ấy trống. Người nằm trong đó đã đứng dậy, và lấy đi lòng nhân của ta.
+# 7 ra
+boss|Cảm ơn. Ta lại nhớ được tên từng đứa một.
+boss|Mặc Lân nhảy ba lần. Lần thứ ba rơi xuống Quy Khư, không ai vớt được.
+ha|Nên sư phụ làm cho bạn ấy một ngôi mộ trống...
+ke|Trước mộ có chén cám đã khô. Mỗi năm một chén, xếp thành hàng dài.
+# 8 mo
+ke|Lôi Trạch sét đánh suốt ngày. Cá ở đây quen rồi, chớp mắt theo nhịp sét.
+ha|Có người đứng giữa đầm. Sét đánh vòng qua người đó.
+mac:Người áo đen|Ngươi là người nuôi cá mới à?
+mac:Người áo đen|Ta hỏi thật. Ngươi nuôi chúng để làm gì?
+ta|Để ta ăn.
+mac:Người áo đen|Con này vui tính. Ngày trước ta cũng vậy.
+# 8 boss
+mac:Người áo đen|Đứng đây mà xem. Cá nào muốn bay cũng phải chịu sét trước.
+boss|Rẹt! Ai... rẹt... tới gần ta... rẹt... là cháy!
+rua|Con chình già này vốn sợ làm đau người khác, nên mới ở một mình.
+# 8 ra
+boss|Hết rẹt rồi. Lâu lắm mới có người đứng gần ta mà không cháy tóc.
+ha|Tóc cháu cháy một ít. Không sao đâu ạ.
+ke|Người áo đen đã đi. Chỗ hắn đứng, nước không gợn một vòng nào.
+rua|Lão nhìn thấy mặt hắn rồi... Thôi, về ăn cơm.
+# 9 mo
+ke|Long Uyên có một con rồng vàng, già tới mức râu mọc rong.
+rua|Nó từng là cá chép ở sông quê ta. Lão còn nợ nó một ván cờ.
+ta|Rồng thật à? Cho ta xem gần.
+rua|Xem thì xem. Dạo này nó quên mất mình là ai, cẩn thận cái đuôi.
+# 9 boss
+boss|Cá chép à? Đừng nhảy. Nghe ta, đừng bao giờ nhảy.
+boss|Ta qua được Vũ Môn. Bạn ta không qua được đứa nào. Ngươi biết rồng sống bao lâu không?
+ta|Lâu?
+boss|Lâu hơn tất cả những ai nhớ tên thật của ta.
+# 9 ra
+boss|Vảy đen bảo: quên đi cho đỡ nhớ. Ta nghe theo. Dở thật.
+boss|Nhóc, hóa rồng thì oai. Nhưng rồng thật ra rất cô đơn.
+ta|Vậy ta hóa rồng xong về hồ ở. Ở hồ đông.
+ke|Con rồng già cười, mặt nước rung ba ngày. Ván cờ năm xưa, Lão Rùa lại thua.
+# 10 mo
+ke|Vũ Môn. Nước đổ từ trời xuống, to đến nỗi không nghe thấy tim mình đập.
+ha|Có ai đó ngồi chặn trước cổng. Không phải rồng, cũng không phải cá.
+rua|Chưởng môn, lão có chuyện phải thú thật.
+rua|Con cá đen của sư phụ là Mặc Lân. Nó ngã ở đây ba lần. Lần cuối, lão có mặt.
+rua|Sư phụ với tay xuống. Nó cũng với tay lên. Chỉ thiếu một gang tay thôi.
+ta|Rồi sao?
+rua|Rồi lão giấu chuyện này, giấu tới hôm nay.
+# 10 boss
+mac:Mặc Lân|Ông ấy buông tay. Ông Rùa, ông nhìn thấy mà.
+rua|Không phải buông, Tiểu Mặc. Là với không tới!
+mac:Mặc Lân|Ta lấy giận làm da, lấy tiếc làm xương, nặn ra con giao này. Qua được nó thì qua cổng.
+boss|Không ai qua. Không ai được phép qua nữa.
+# 10 ra
+ke|Ma giao tan thành nước. Cổng Vũ Môn mở, gió từ Thập Tam Châu thổi xuống.
+ta|Ta nhảy nhé?
+ha|Nhảy đi! Rơi thì cháu đỡ, cháu có mang lưới!
+rua|Đủ tu vi rồi hẵng nhảy, thiên kiếp không nể ai. Mười vảy rồi. Còn mười lăm.
+# 11 mo
+ke|Thập Tam Châu. Biển ở đây rộng đến nỗi chưa ai kịp đặt tên.
+ha|Có tiếng gì trầm lắm, cháu nghe bằng bụng chứ không bằng tai.
+rua|Cá voi gọi con. Nó gọi một câu, ba tháng sau mới có tiếng vọng lại.
+ta|Nó gọi gì?
+ha|Về ăn cơm. Chỉ vậy thôi ạ.
+# 11 boss
+boss|Con ta đâu? Trong bụng ngươi phải không? Hay trong bụng ta?
+ha|Nó rối trí rồi. Vảy đen làm nó nuốt mọi thứ, vì tưởng đang ôm con vào lòng.
+rua|Cẩn thận, nó há miệng là cả đội vào trong đó ngồi chung.
+# 11 ra
+ke|Cá voi ho một tiếng. Ra bốn chiếc thuyền, một hòn đảo, và một con cá voi con.
+boss|Con ở đây suốt à?
+ha|Bé bảo trong đó ấm, với lại mẹ hát hay.
+ta|Ta cũng muốn có người gọi về ăn cơm.
+ke|Tối đó Tiểu Hà đứng bên hồ gọi thật to. Cả đàn ùa lên.
+# 12 mo
+ke|Cốc này có chín lối vào. Lối nào cũng cắm biển: Đường này an toàn.
+rua|Mẹ của vạn con rắn, chín cái đầu. Một đầu nói thật, tám đầu nói dối.
+ha|Đầu nào nói thật ạ?
+rua|Mỗi ngày mỗi khác. Nó cũng mệt.
+# 12 boss
+boss|Ta không đói. Ta rất vui. Ta không nhớ các con. Ta chưa từng gặp người áo đen.
+ha|Tám cái đầu kia nói ngược hết. Còn cái thứ chín nói nhỏ lắm...
+boss|Giúp ta với.
+# 12 ra
+boss|Tám cái đầu kia xin lỗi. Cái này thì xin lỗi thật.
+boss|Hắn hỏi đường xuống Quy Khư. Ta chỉ sai tám lần. Lần thứ chín ta lỡ nói đúng.
+rua|Vậy là hắn không muốn phá. Hắn muốn xuống.
+ta|Xuống làm gì?
+ke|Không ai trả lời. Chín cái đầu cùng nhìn đi chỗ khác.
+# 13 mo
+ke|Quần đảo Hổ Sa có chợ nổi. Cái gì cũng bán, trừ nước mắm. Nhắc tới là đánh nhau.
+rua|Chủ chợ là con cá mập răng bọc vàng. Nó được giao giữ một cái vảy của Tổ Long.
+ha|Rồi có giữ không ạ?
+rua|Giữ được mười năm thì bán. Lấy tiền làm răng.
+ta|Răng có ngon không?
+# 13 boss
+boss|Vảy à? Bán rồi. Khách áo đen trả hậu lắm, còn tặng thêm cái vảy đen này.
+boss|Từ đó ta ăn gì cũng ra vị vàng. Đói mà không nuốt nổi. Ngươi trả bao nhiêu?
+rua|Trả một trận đòn. Miễn phí vận chuyển.
+# 13 ra
+ke|Răng vàng rụng đầy sàn. Bên dưới là hàm răng thật, hơi sún.
+boss|Ơ, cháo này có vị cháo! Cô bé, bán ta cả nồi!
+ha|Không bán. Chú ăn đi, rồi chú rửa nồi.
+boss|Khách áo đen chỉ hỏi ta một câu: bán rồi có hối không? Giờ ta biết trả lời rồi.
+# 14 mo
+ke|Vạn Hóa Tinh Hà chảy ngược. Có kẻ nắm khúc sông mà lật như lật chiếu.
+rua|Vô Chi Kỳ, con khỉ nước. Ngày xưa nó giữ sông, bị xích vì giữ hơi mạnh tay.
+ha|Nó vừa đánh vừa khóc, chưởng môn ạ.
+ta|Ai đánh nó trước?
+rua|Câu đó đáng lẽ phải có người hỏi từ ba nghìn năm trước.
+# 14 boss
+boss|Sông này của cá! Ai đắp đập, ta lật! Ai xây cầu, ta lật!
+ha|Đập dỡ lâu rồi mà. Nó vẫn thấy đập, tại vảy đen che mắt.
+boss|Nước mắt à? Không, sông bắn lên đấy.
+# 14 ra
+ke|Dòng sông nằm xuống, thở ra một hơi dài. Cá lội ngược về từng đàn.
+boss|Dỡ đập rồi? Thật à? Vậy cái xích này, bao lâu nay ta tự đeo à?
+ta|Tháo đi.
+ke|Vô Chi Kỳ tháo xích, treo lên cây. Trẻ con Tinh Hà dùng làm xích đu.
+# 15 mo
+ke|Chỗ này từng là biển. Một nghìn năm trước nước bỏ đi, để lại cát và vỏ ốc.
+ha|Cháu không nghe thấy gì cả. Lần đầu tiên cháu không nghe thấy gì.
+rua|Nước chảy xuống Quy Khư hết. Phong ấn nứt từ hồi đó, nứt từ chỗ này.
+ta|Khát.
+rua|Gieo ít hạt xuống đi chưởng môn. Biết đâu.
+# 15 boss
+boss|Nước... trong người các ngươi... có nước...
+ha|Nó vốn là giun biển, bé xíu. Biển cạn, nó đào xuống tìm nước, đào mãi, lớn thành thế này.
+rua|Một nghìn năm đi tìm nước. Đánh cho nó được nghỉ.
+# 15 ra
+ke|Vảy đen rơi xuống cát. Chỗ đó ướt. Rồi có một giọt rơi xuống từ trên trời.
+ha|Mưa! Ông Rùa, mưa kìa!
+boss|À. Ra nó ở trên đó.
+ke|Con trùng nằm ngửa ra hứng mưa. Hạt vừa gieo nhú lên một chấm xanh.
+# 16 mo
+ke|Thiên Lộ là con đường đá nổi trên mây. Bước hụt một phiến là rơi.
+rua|Người giữ đường hỏi ba câu. Trả lời được thì qua.
+ha|Nếu không trả lời được?
+rua|Thì đánh nhau. Đa số chọn đánh nhau, vì câu hỏi khó.
+# 16 boss
+boss|Câu một: ngươi nuôi cá, hay cá nuôi ngươi?
+ta|Ai đói trước thì nuôi trước.
+boss|Câu hai: nếu nó nhảy và rơi, ngươi có để nó nhảy lần nữa?
+ha|Chưởng môn gật đầu ạ. Nhưng chưởng môn đứng ở dưới chờ.
+boss|Câu ba. Có kẻ trả lời "không" với câu này, và ta để hắn gắn vảy đen. Đỡ lấy!
+# 16 ra
+boss|Câu ba là: nếu không hóa rồng, nó có còn là con của ngươi không?
+ke|Không ai cần trả lời. {ta} đang ngủ gật ngay cạnh chưởng môn.
+boss|Năm xưa Mặc Lân đứng đây, trả lời thay cho thầy mình. Nó nói: không.
+rua|Nó trả lời sai. Sai suốt mấy chục năm.
+# 17 mo
+ke|Cổ địa có mười hai cột đồ đằng, tạc mười hai con vật. Ở giữa có cột thứ mười ba.
+ha|Cột đó tạc một con cá đen. Nét đục vụng lắm, như người mới học.
+rua|Tay nghề của sư phụ ngươi. Đóng cái ghế còn gãy chân.
+ta|Có chữ.
+ke|Dưới chân cột khắc: Tiểu Mặc, lần thứ nhất. Cao được bảy thước.
+# 17 boss
+boss|Mười hai chúng ta giữ mười hai điều. Dũng, nhẫn, hiếu, nghĩa... quên hết rồi!
+boss|Vảy đen dạy chúng ta điều thứ mười ba: đừng mong gì cả.
+rua|Cái đó không phải điều nào hết. Cái đó là mệt thôi.
+# 17 ra
+boss|Nhớ lại được mười một điều. Điều thứ mười hai để mai nhớ tiếp.
+ha|Sư phụ khắc cả ba lần nhảy, lần nào cũng đo. Lần ba cao gấp đôi lần đầu.
+ta|Vậy là giỏi mà.
+rua|Ừ. Giỏi. Chắc chưa ai nói cho nó nghe.
+# 18 mo
+ke|Trước cổng lên Tam Tiên Giới, trăng biến mất. Cá trong hồ bơi vòng vòng, không ngủ.
+rua|Con Côn nuốt trăng rồi. Trăng kéo nước lên. Mất trăng thì nước chỉ biết chảy xuống.
+ha|Xuống Quy Khư ạ?
+mac:Mặc Lân|Ừ. Xuống đó. Dưới đó tối, yên và bằng phẳng. Không có cổng nào. Không ai phải nhảy.
+ta|Có cơm không?
+mac:Mặc Lân|... Không.
+ta|Vậy ta không đi.
+# 18 boss
+mac:Mặc Lân|Sư phụ ngươi đang giữ cửa dưới đó. Giữ hộ cả những kẻ chẳng nhờ ông ấy giữ.
+rua|Tiểu Mặc, về đi con. Cháo vẫn để phần.
+mac:Mặc Lân|Muộn rồi ông Rùa. Côn, nuốt nốt đi.
+boss|Trăng... ngon... nhưng lạnh bụng...
+# 18 ra
+ke|Côn nấc một cái. Trăng bay ra, hơi ướt, treo lại chỗ cũ.
+ha|Cháu đưa lá thư mà anh ấy không cầm. Anh ấy chỉ nhìn chữ ngoài bìa.
+rua|Nhìn là được rồi. Lần trước nó còn không dám quay lại.
+ta|Mười tám vảy rồi. Nặng. Nặng thì phải ăn nhiều.
+# 19 mo
+ke|Tam Tiên Giới. Cung điện đổ nát mà sân sạch bong. Có ai đó quét mỗi ngày.
+ha|Con rối gỗ. Nó quét từ cổng tới điện, rồi quay lại quét từ đầu.
+rua|Chủ nó dặn: quét sân đi, ta về ngay. Đó là chuyện của ba nghìn năm trước.
+ta|Về ngay là bao lâu?
+rua|Đừng hỏi câu đó trước mặt nó.
+# 19 boss
+boss|Khách tới à? Xin chờ. Chủ ta về ngay. Xin đừng giẫm lên chỗ vừa quét.
+ha|Dây trên lưng nó đứt hết rồi. Vậy mà nó vẫn đứng, vẫn quét.
+boss|Người áo đen nói chủ ta không về nữa. Nói dối. Ai nói thế ta đánh!
+# 19 ra
+boss|Nước trong mắt ta... gỗ cũng chảy nước được à?
+ha|Chủ cậu không về nữa đâu. Nhưng sân đẹp lắm. Mình thấy mà.
+boss|Có người thấy à. Vậy thì được.
+ke|Con rối dựng chổi vào góc tường. Lần đầu tiên nó ngồi xuống bậc thềm.
+# 20 mo
+ke|Suối ở cung này đỏ và ấm. Cá uống một ngụm, vảy mọc nhanh gấp mười.
+rua|Đừng cho cá uống! Nước đó là thọ nguyên của những con khác.
+ha|Bà hoàng sứa gửi thiệp mời. Thơm quá, cháu thấy sợ.
+ta|Có tiệc?
+# 20 boss
+boss|Chưởng môn vất vả rồi. Đưa ta chín trăm con cá thường, đêm nay con của ngươi hóa rồng.
+ta|Chín trăm con nào?
+boss|Con nào chẳng được. Cá tạp thôi mà.
+ta|Ta cũng từng là cá tạp. Ở hồ, đứa nào cũng có tên.
+# 20 ra
+boss|Bốn nghìn năm chỉ có hai kẻ từ chối ta. Kẻ trước vừa lắc đầu vừa khóc.
+rua|Kẻ trước... Tiểu Mặc à?
+boss|Hắn nói: đạp lên bạn mà lên thì thầy hắn không cho ăn cơm.
+ha|Vậy là anh ấy vẫn còn nhớ.
+ke|Suối chảy trong lại. Dưới đáy, trứng cá li ti bắt đầu cựa mình.
+# 21 mo
+ke|Thần Sơn cứ trăm năm lại nhích một bước. Dân trên núi tưởng là động đất.
+rua|Chưởng môn vào trước đi. Lão... đứng ngoài chờ.
+ha|Ông Rùa sao thế? Ông run kìa.
+rua|Không có gì. Lão hơi sợ bị mắng.
+ta|Ai mắng?
+# 21 boss
+boss|Thằng Ba đấy à. Tám trăm năm mới vác mặt về.
+rua|... Dạ, thưa cha.
+ha|CHA?
+boss|Ta ngủ dậy thấy vai nặng, nghĩ toàn chuyện dở. Đập ta đi. Đập mạnh vào, ta dày lắm.
+# 21 ra
+boss|Đỡ rồi. Nghe nói mày làm quản gia nuôi cá. Có lương không?
+rua|Dạ... bảy trăm năm chưa ai trả.
+boss|Vậy mà không bỏ đi à?
+rua|Dạ không. Ở đó đông vui.
+ke|Con rùa già không nói gì. Trên lưng nó, ngọn núi nở hoa trái mùa.
+# 22 mo
+ke|Trên mây có con chim vàng, cánh che kín chín dặm. Đuôi nó là đuôi cá.
+rua|Bằng đấy. Vốn là cá Côn hóa thành. Bay lâu quá, quên mất mình biết bơi.
+ha|Nó hỏi cháu: dưới kia xanh xanh là gì? Là biển mà nó không biết.
+ta|Ta mà bay, ta có quên không?
+rua|Có lão nhắc. Ngày ba bữa lão nhắc.
+# 22 boss
+boss|Thứ gì bơi được đều thấp kém! Ta sinh ra trên trời!
+ta|Đuôi ngươi ướt.
+boss|Câm miệng!
+ha|Vảy đen nằm ngay gốc đuôi. Nó sợ ai nhìn thấy cái đuôi đó.
+# 22 ra
+ke|Kim Bằng rơi xuống biển, chìm một lúc lâu. Rồi có tiếng cười ùng ục nổi lên.
+boss|Ta biết bơi! Các ngươi thấy không, ta biết bơi!
+boss|Nhóc, đừng nghe ai bảo cá thấp. Không có nước thì trời lấy gì mà xanh.
+ta|Hai mươi hai vảy. Phía trước là ai?
+rua|Là đại sư huynh của ngươi.
+# 23 mo
+ke|Thủy Tổ Đạo Trường, nơi sinh ra giọt nước đầu tiên. Mặc Lân ngồi một mình ở đó.
+mac:Mặc Lân|Hai mươi hai cái vảy, ngươi gỡ sạch. Mệt không, sư đệ?
+ta|Mệt. Mà vui.
+mac:Mặc Lân|Ngày trước ta cũng vui. Mấy con cá nhỏ, một cái hồ, một ông thầy hay quên.
+ha|Anh ơi, thư của anh. Em giữ khô từ hồi hàn đàm tới giờ.
+mac:Mặc Lân|Để đó. Đánh xong ta đọc. Nếu còn đọc được.
+# 23 boss
+mac:Mặc Lân|Ngươi không phải kẻ thù của ta. Nhưng ngươi đứng chắn trước cái cổng cuối cùng.
+ta|Sư huynh nhảy mười bốn thước. Ta xem cột rồi. Ta chưa cao bằng.
+mac:Mặc Lân|... Đừng nói nữa. Ra tay đi.
+# 23 ra
+ke|Vảy đen trên người Mặc Lân rơi lả tả. Bên dưới là một con cá gầy, đầy sẹo.
+su|Tiểu Mặc. Con ngã ba lần, ta đỡ hụt cả ba. Lỗi ở ta. Về ăn cơm nhé. Thầy.
+mac:Mặc Lân|Chữ ông ấy chưa bao giờ ngay hàng.
+rua|Con đọc được không?
+mac:Mặc Lân|Nhòe rồi. Không phải tại mực.
+ke|Dưới chân họ, nền đá nứt toác. Quy Khư đã mở. Mặc Lân nhảy xuống trước.
+mac:Mặc Lân|Sư đệ, ta giữ được một lúc. Nhanh lên.
+# 24 mo
+ke|Vô Thượng. Ở đây không có trên dưới, chỉ có tiếng nước chảy xuống mãi.
+ha|Cháu không thấy gì hết. Ông Rùa, nắm tay cháu.
+rua|Lão đang nắm đây. Khoan, tay ai thế này?
+ke|Trong bóng tối, một con mắt mở ra. Rồi hai. Rồi chín.
+ta|Nhiều mắt thế, ngủ sao được.
+# 24 boss
+boss|Ta là mọi thứ các ngươi không dám nhìn. Vảy đen là móng tay của ta.
+boss|Không ai tới cứu đâu. Ai rơi xuống đây cũng một mình.
+ke|Có tiếng càng cua gõ vào đá. Cốc. Cốc. Cốc.
+# 24 ra
+ke|Cua, mãng xà, bạch tuộc, giao long, sò, phượng... đứng kín bóng tối, con nào cũng mang đèn.
+cua|Ta tới trả cái cầu. À nhầm, trả ơn.
+ho|Nồi rửa rồi nhé, cô bé!
+boss|Sao... sáng quá...
+ta|Thấy chưa. Đâu có một mình.
+rua|Hai mươi bốn. Còn một cái cuối, nằm ở đáy.
+# 25 mo
+ke|Đáy của mọi thứ. Nước khắp bốn giới đổ xuống đây rồi biến mất.
+ke|Giữa vòng xoáy có một ông già ngồi chống cửa, và một con cá đen chống cùng.
+su|Ơ, đông thế. Cho cá ăn chưa?
+rua|Hầu hạ bao nhiêu năm, gặp lại, câu đầu tiên là vậy đó.
+mac:Mặc Lân|Sư đệ, nó tỉnh rồi. Con rồng làm bằng tất cả những lần ngã.
+ta|Ta no rồi. Giờ ta nhảy.
+# 25 boss
+boss|Ta là mọi con cá không qua được cổng. Ta là sáu mươi lần rơi, là chín trăm ngôi mộ.
+su|Nó không ác. Nó đau thôi. Mạnh tay mà thật lòng nhé, các con.
+ta|Sư huynh, ngươi đỡ ta chứ?
+mac:Mặc Lân|Lần này ai cũng đỡ được.
+# 25 ra
+ke|Vảy thứ hai mươi lăm khớp vào. Vũ Môn hiện ra ở nơi sâu nhất, dựng bằng ánh sáng.
+ke|{ta} nhảy. Không ai nín thở. Vì nếu rơi, ở dưới có rất nhiều bàn tay.
+ta|Ơ. Ta dài ra.
+su|Cá cũng hóa được rồng. Ta nói rồi mà. Con muốn bay lên trời không?
+ta|Con không hóa rồng để bay đi. Con hóa rồng để ở lại.
+ke|Hai mươi lăm vảy vàng khép miệng Quy Khư. Nước bốn giới thôi chảy xuống.
+ke|Mấy hôm sau, hồ nhà có thêm một con cá đen nhỏ. Nó hay bơi cạnh con rồng to nhất.
+ha|Về ăn cơm!
+rua|Chưởng môn, giờ bàn chuyện lương của lão nhé?

@@ -73,6 +73,8 @@ pub struct Unit {
     pub bn: f64, pub bd: f64, pub bt2: f64, pub bf: f64, pub bm: f64, pub tri: f64,
     pub sks: Vec<String>, pub si: usize, pub x: f32, pub y: f32, pub dd: bool,
     pub hv: f64, pub die: f32, // máu đang hiện trên thanh, thời gian tan biến
+    /// boss: tranh (rỗng là vẽ cá), còn là ảo ảnh bao lâu, đang bị nuốt bao lâu, khiên mai giáp còn bao lâu, đã cuồng nộ
+    pub sp: &'static str, pub ao: f64, pub nuot: f64, pub gkh: f64, pub cuong: bool,
 }
 pub struct Fx { pub x: f32, pub y: f32, pub s: String, pub c: Color, pub t: f32, pub z: f32 }
 pub struct Battle {
@@ -92,12 +94,14 @@ pub struct Battle {
     pub mb: Option<usize>, // boss lịch luyện
     pub ai: Option<(u32, u32)>, // vượt ải: (ải, cửa)
     pub tb: Option<usize>, // vạn tông bảng: tông thứ mấy
+    /// boss thế giới hằng ngày: tổng sát thương đã gây; tâm ma: mã cá đang niết bàn; giới hạn giờ; đặc tính của boss
+    pub tg: Option<f64>, pub nb: Option<String>, pub lim: f64, pub luat: Vec<crate::luat::Dang>,
 }
 
 pub fn unit(f: Fish, b: [f64; 4], foe: bool, boss: bool) -> Unit {
     let sks = sk_set(&f);
     Unit { f, hp: b[0], max: b[0], atk: b[1], lin: b[2], spd: b[3], cd: 0.6 + r() * 1.2, rg: if foe { 0.0 } else { 30.0 }, foe, boss,
-        sh: 0.0, an: 0.0, hit: 0.0, slow: 0.0, stun: 0.0, bn: 0.0, bd: 0.0, bt2: 0.0, bf: 0.0, bm: 1.0, tri: 1.0, sks, si: 0, x: 0.0, y: 0.0, dd: false, hv: b[0], die: 0.0 }
+        sh: 0.0, an: 0.0, hit: 0.0, slow: 0.0, stun: 0.0, bn: 0.0, bd: 0.0, bt2: 0.0, bf: 0.0, bm: 1.0, tri: 1.0, sks, si: 0, x: 0.0, y: 0.0, dd: false, hv: b[0], die: 0.0, sp: "", ao: 0.0, nuot: 0.0, gkh: 0.0, cuong: false }
 }
 fn genes(k: &str, n: usize) -> Gene {
     let s = sp(k); let v = || 0.88 + r() * 0.24;
@@ -120,7 +124,7 @@ pub fn foes(n: u32) -> Vec<Unit> {
         unit(f, [170.0 * m, 17.0 * p * if boss { 1.5 } else { 1.0 }, 14.0 * p, 48.0 + n as f64 * 0.6], true, boss)
     }).collect()
 }
-pub fn fit(f: &Fish) -> bool { !crate::more::away(f) && f.stage() > 1 && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }
+pub fn fit(f: &Fish) -> bool { f.tk != "xa" && f.stage() > 1 && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }
 
 impl Battle {
     pub fn new(n: u32, team: Vec<Fish>) -> Battle {
@@ -130,7 +134,7 @@ impl Battle {
     pub fn with_foes(n: u32, team: Vec<Fish>, fs: Vec<Unit>, ai: Option<(u32, u32)>) -> Battle {
         let mut u: Vec<Unit> = team.into_iter().map(|f| { let b = f.bst(); unit(f, b, false, false) }).collect();
         u.extend(fs);
-        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None, tb: None };
+        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None, tb: None, tg: None, nb: None, lim: 90.0, luat: vec![] };
         for side in [false, true] {
             let idx: Vec<usize> = (0..b.u.len()).filter(|&i| b.u[i].foe == side).collect();
             let l = idx.len();
@@ -147,7 +151,7 @@ impl Battle {
         if mine.len() >= 3 && els.len() >= 3 { for &i in &mine { b.u[i].tri = 1.12; } b.ban = Some(("Tam Hành Trận".into(), hex("#ffe08a"), 1.8, "Đội đủ 3 hệ, công +12%".into())); }
         b
     }
-    fn vis(&mut self, k: Vk, el: &str, a: usize, b: usize, d: f32) { let p = |u: &Unit| vec2(u.x, u.y); let pow = if self.u[b].boss { 1.35 } else { 1.0 }; let v = Vfx { k, el: el_i(el), a: p(&self.u[a]), b: p(&self.u[b]), t: -self.dl, d, big: self.big, sd: (r() * 40.0) as f32, pow }; self.v.push(v); if self.v.len() > 60 { self.v.remove(0); } }
+    pub fn vis(&mut self, k: Vk, el: &str, a: usize, b: usize, d: f32) { let p = |u: &Unit| vec2(u.x, u.y); let pow = if self.u[b].boss { 1.35 } else { 1.0 }; let v = Vfx { k, el: el_i(el), a: p(&self.u[a]), b: p(&self.u[b]), t: -self.dl, d, big: self.big, sd: (r() * 40.0) as f32, pow }; self.v.push(v); if self.v.len() > 60 { self.v.remove(0); } }
     fn alive(&self, foe: bool) -> Vec<usize> { (0..self.u.len()).filter(|&i| self.u[i].foe == foe && self.u[i].hp > 0.0).collect() }
     pub fn dmg(&mut self, a: usize, b: usize, mut v: f64, el: Option<&str>) -> f64 {
         let e0 = el.map(|s| s.to_string()).unwrap_or_else(|| self.u[a].f.le.clone());
@@ -157,15 +161,17 @@ impl Battle {
         if self.u[a].bf > 0.0 { v *= self.u[a].bm; }
         v *= self.u[a].tri;
         if self.u[b].f.pn == "nhat" && !self.u[b].foe && r() < 0.2 { let (x, y) = (self.u[b].x, self.u[b].y); self.fx.push(Fx { x, y: y - 40.0, s: "Né".into(), c: Color::new(1.0, 1.0, 1.0, 1.0), t: 1.0, z: 1.0 }); return 0.0; }
+        let lt = self.luat_trung(a, b); if lt <= 0.0 { return 0.0; } v *= lt;
         self.vis(Vk::Hit, &e0, a, b, if self.big { 0.75 } else { 0.42 }); let dl = self.dl;
         let cr = r() < (0.06 + self.u[a].lin / 500.0).min(0.4);
         let mut d = (v * k * (0.88 + r() * 0.24) * if cr { 1.7 } else { 1.0 }).round();
         let tb = &mut self.u[b];
-        if tb.sh > 0.0 { let s = tb.sh.min(d); tb.sh -= s; d -= s; }
+        if tb.sh > 0.0 { let s = tb.sh.min(d); tb.sh -= s; d -= s; if tb.sh <= 0.0 { tb.gkh = 0.0; } }
+        if tb.boss && tb.foe { if let Some(g) = self.tg.as_mut() { *g += d.min(tb.hp.max(0.0)); } }
         tb.hp -= d; tb.hit = 0.25 + dl as f64; tb.rg = (tb.rg + 9.0).min(100.0);
         let (x, y) = (tb.x, tb.y);
         self.fx.push(Fx { x: x + (r() as f32 - 0.5) * 30.0, y: y - 34.0 + dl * 40.0, s: format!("{}-{}", if cr { "Bạo kích " } else { "" }, d), c: if cr { hex("#ffd84a") } else if k > 1.0 { hex("#ff9f6b") } else { Color::new(1.0, 1.0, 1.0, 1.0) }, t: 1.0 + dl * 1.2, z: if cr { 2.1 } else { 1.5 } });
-        d
+        self.luat_tra(a, b, d); d
     }
     pub fn skill(&mut self, a: usize) {
         self.u[a].rg = 0.0; self.u[a].an = 0.6;
@@ -234,6 +240,7 @@ impl Battle {
         for e in self.fx.iter_mut() { e.t -= dt as f32 * 1.2; e.y -= 40.0 * dt as f32; }
         self.fx.retain(|e| e.t > 0.0);
         if self.end > 0 { return; }
+        self.luat_buoc(dt);
         for a in 0..self.u.len() {
             if self.u[a].hp <= 0.0 || self.end > 0 { continue; }
             {
@@ -245,16 +252,16 @@ impl Battle {
                 un.cd -= dt * if un.slow > 0.0 { 0.55 } else { 1.0 } * if un.stun > 0.0 { 0.0 } else { 1.0 };
             }
             if self.u[a].bt2 >= 1.0 { self.u[a].bt2 = 0.0; let (x, y, d) = (self.u[a].x, self.u[a].y, self.u[a].bd); self.fx.push(Fx { x, y: y - 30.0, s: format!("-{}", d.round()), c: hex("#ff9a5a"), t: 0.8, z: 1.0 }); }
-            if !self.u[a].foe && auto && self.u[a].rg >= 100.0 { self.skill(a); }
+            if (!self.u[a].foe && auto || self.u[a].foe && self.nb.is_some()) && self.u[a].rg >= 100.0 { self.skill(a); } // tâm ma ra chiêu nhanh như chính chủ
             if self.u[a].cd <= 0.0 {
                 let es = self.alive(!self.u[a].foe);
                 if !es.is_empty() {
                     if self.u[a].rg >= 100.0 && self.u[a].foe { self.skill(a); }
-                    else { let t0 = any(&es); let v = self.u[a].atk; self.dl = 0.2; self.dmg(a, t0, v, None); self.dl = 0.0; self.u[a].rg = (self.u[a].rg + 24.0).min(100.0); self.u[a].an = 0.35; }
+                    else { let (n, q) = self.luat_can(a); for j in 0..n { let es = self.alive(!self.u[a].foe); if es.is_empty() { break; } let t0 = any(&es); let v = self.u[a].atk * q; self.dl = 0.2 + 0.12 * j as f32; self.dmg(a, t0, v, None); } self.dl = 0.0; self.u[a].rg = (self.u[a].rg + 24.0).min(100.0); self.u[a].an = 0.35; }
                 }
                 self.u[a].cd = (2.4 / (0.6 + self.u[a].spd / 70.0)).max(0.5);
             }
-            if self.alive(true).is_empty() || self.alive(false).is_empty() || self.t > 90.0 {
+            if self.alive(true).is_empty() || self.alive(false).is_empty() || self.t > self.lim {
                 self.end = if self.alive(true).is_empty() { 1 } else { 2 };
             }
         }

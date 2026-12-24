@@ -92,6 +92,11 @@ pub fn arena(g: &Gfx, x: f32, y: f32, w: f32, h: f32, t: f32, th: Color, seed: f
         for o in [0.0f32, 0.94] { let yy = ty + (fy - ty) * o; g.rrect(cx - cw * 0.72, yy, cw * 1.44, 8.0 * k, 2.0, mix(a, BLACK, 0.15)); g.rect(cx - cw * 0.72, yy, cw * 1.44, 1.6, mix(a, WHITE, 0.35)); }
         for j in 0..3 { let yy = ty + (fy - ty) * (0.25 + 0.22 * j as f32); let gl = 0.45 + 0.35 * (t * 1.6 + j as f32 + px * 9.0).sin(); g.rect(cx - cw * 0.16, yy, cw * 0.32, 8.0 * k, alpha(mix(th, WHITE, 0.3), gl)); g.fx_star(cx, yy + 4.0 * k, 17.0 * k, alpha(th, gl * 0.8)); }
         g.fx_flame(vec2(cx, ty + 2.0), vec2(0.0, -1.0), 34.0 * k, 11.0 * k, mix(th, hex("#ff7a2a"), 0.35), WHITE, px * 20.0); }
+    san(g, x, y, w, h, t, th);
+}
+/// sàn đấu: nền đá phối cảnh và trận đồ, bắt đầu từ 66% chiều cao
+pub fn san(g: &Gfx, x: f32, y: f32, w: f32, h: f32, t: f32, th: Color) {
+    let s = g.s; let fy = y + h * 0.66; let v = |px: f32, py: f32, c: Color| Vertex::new(px * s, py * s, 0.0, 0.0, 0.0, c);
     let (f0, f1) = (mix(hex("#2f4a52"), th, 0.16), hex("#0c1a20"));
     draw_mesh(&Mesh { vertices: vec![v(x, fy, f0), v(x + w, fy, f0), v(x + w, y + h, f1), v(x, y + h, f1)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
     let (cx, cy) = (x + w / 2.0, fy + h * 0.165); let (rx, ry) = (w * 0.47, h * 0.145);

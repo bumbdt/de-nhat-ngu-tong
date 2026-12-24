@@ -23,7 +23,7 @@ pub const LAU: [Lau; 16] = [
     l("Thương Hội", "l_thuong", 62.0, 750.0, 0.88, &["Thương hội", "Khu chợ"]),
     l("Hội Tiên Đài", "l_hoi", 183.0, 744.0, 0.90, &["Sự kiện", "Đèn thần", "Đua cá", "Vòng quay"]),
     l("Tiền Trang", "l_tien", 306.0, 752.0, 0.90, &["Tiền trang"]),
-    l("Lịch Luyện", "l_cong", 183.0, 872.0, 0.90, &["Lịch luyện", "Thám hiểm"]),
+    l("Lịch Luyện", "l_cong", 183.0, 872.0, 0.90, &["Lịch luyện", "Boss thế giới", "Thám hiểm"]),
     l("Linh Tuyền", "l_tuyen", 64.0, 920.0, 0.88, &["Linh Tuyền"]),
     l("Khoáng Mạch", "l_mo", 306.0, 888.0, 0.92, &["Đào khoáng"]),
     l("Linh Trì", "", 183.0, 990.0, 1.0, &[]),
@@ -106,13 +106,12 @@ impl App {
     /// mở bảng từ bảng hiện tại, nút Đóng sẽ quay về đây
     pub fn go(&mut self, p: Panel) { let c = self.panel.clone(); if c != Panel::None { self.back.push(c); } self.open(p); }
     pub fn e_map(&mut self, ui: &mut eg::Ui) {
-        let mc = if self.st.adm > 0 { 999 } else { self.st.max_cg() };
         let (r, _) = ui.allocate_exact_size(eg::vec2(ui.available_width(), MH), eg::Sense::hover());
         let o = eg::pos2(r.center().x - MW / 2.0, r.min.y);
         let mut st = vec![]; let mut hit = None;
         for (i, l) in LAU.iter().enumerate() {
-            let need = l.it.iter().map(|n| unl_of(n).unwrap_or(0)).min().unwrap_or(0); let lock = mc < need;
-            let bd = l.it.iter().any(|n| unl_of(n).map_or(true, |c| mc >= c) && !self.act_badge(n).is_empty());
+            let lock = !l.it.is_empty() && l.it.iter().all(|n| self.st.khoa(n).is_some()); let need = l.it.iter().filter_map(|n| self.st.khoa(n)).min().unwrap_or(0);
+            let bd = l.it.iter().any(|n| self.st.khoa(n).is_none() && !self.act_badge(n).is_empty());
             let v = vung(l); let q = eg::Rect::from_min_size(eg::pos2(o.x + v.x, o.y + v.y), eg::vec2(v.w, v.h));
             let resp = ui.interact(q, eg::Id::new(("lau", i)), eg::Sense::click()); if ui.clip_rect().contains(q.center()) { reg(&resp, l.n, true); }
             st.push((lock, bd, resp.is_pointer_button_down_on()));

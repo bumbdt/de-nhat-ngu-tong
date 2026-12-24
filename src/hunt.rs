@@ -6,35 +6,40 @@ use crate::fish::*;
 use crate::game::*;
 
 pub struct Map { pub n: &'static str, pub a: u32, pub b: u32, pub mobs: [&'static str; 3], pub boss: &'static str }
-pub const MP: [Map; 16] = [
-    Map { n: "Thanh Khê Thủy Vực", a: 0, b: 0, mobs: ["Tôm gai", "Cua đá", "Lươn bùn"], boss: "Cự Cua Vương" },
-    Map { n: "Hắc Thủy Đầm", a: 1, b: 3, mobs: ["Thủy xà", "Hắc ngư", "Cá sấu non"], boss: "Hắc Thủy Mãng" },
-    Map { n: "Vạn Yêu Lâm Hải", a: 4, b: 6, mobs: ["Hải yêu", "Bạch tuộc độc", "Sứa lửa"], boss: "Vạn Yêu Hải Vương" },
-    Map { n: "Huyết Sắc Hải Câu", a: 7, b: 9, mobs: ["Huyết sa", "Quỷ ngư", "Huyết giao"], boss: "Huyết Giao Long" },
-    Map { n: "Cửu U Hàn Đàm", a: 10, b: 12, mobs: ["Hàn băng quy", "U linh ngư", "Băng giao"], boss: "Cửu U Băng Phượng" },
-    Map { n: "Cổ Thánh Di Tích", a: 13, b: 15, mobs: ["Thạch khôi", "Tàn hồn thánh thú", "Cổ giáp ngư"], boss: "Cổ Thánh Tàn Hồn" },
-    Map { n: "Thần Hoàng Long Uyên", a: 16, b: 18, mobs: ["Long tôm", "Giao long", "Thần hoàng xà"], boss: "Thần Hoàng Cổ Long" },
-    Map { n: "Hỗn Độn Hải", a: 19, b: 21, mobs: ["Hỗn độn ngư", "Hư không trùng", "Đạo thú"], boss: "Hỗn Độn Cự Kình" },
-    Map { n: "Đạo Xà Cốc", a: 22, b: 24, mobs: ["Đạo xà", "Cửu đầu trăn", "Hóa xà"], boss: "Vạn Xà Chi Mẫu" },
-    Map { n: "Vạn Hóa Tinh Hà", a: 25, b: 27, mobs: ["Tinh ngư", "Thủy hầu vương", "Tinh hà giao"], boss: "Tinh Hà Thần Kình" },
-    Map { n: "Thánh Hiền Thiên Lộ", a: 28, b: 30, mobs: ["Thiên binh hồn", "Thánh hiền ảnh", "Kim giáp thú"], boss: "Thiên Lộ Thủ Hộ" },
-    Map { n: "Đồ Đằng Cổ Địa", a: 31, b: 33, mobs: ["Đồ đằng thú", "Ma thần tàn ảnh", "Cổ vương ngư"], boss: "Thập Nhị Đồ Đằng Thú" },
-    Map { n: "Tiên Đạo Phế Tích", a: 34, b: 36, mobs: ["Tiên khôi", "Huyết tuyền yêu", "Thai tức thú"], boss: "Phế Tích Tiên Khôi" },
-    Map { n: "Bất Hủ Thần Sơn", a: 37, b: 39, mobs: ["Bất hủ yêu", "Thần sơn quy", "Chân tôn ảnh"], boss: "Bất Hủ Thần Quy" },
-    Map { n: "Thủy Tổ Đạo Trường", a: 40, b: 42, mobs: ["Đạo trường hộ vệ", "Ngự thiên thú", "Đạo thống ảnh"], boss: "Thủy Tổ Đạo Ảnh" },
-    Map { n: "Vô Thượng Hắc Ám Vực", a: 43, b: 45, mobs: ["Hắc ám sinh linh", "Ngụy tiên tàn hồn", "Cự đầu tàn ảnh"], boss: "Hắc Ám Cự Đầu" },
+const fn mp(n: &'static str, a: u32, b: u32, mobs: [&'static str; 3], boss: &'static str) -> Map { Map { n, a, b, mobs, boss } }
+/// 25 vùng, mỗi vùng ứng với một chương trong chuong.rs
+pub const MP: [Map; 25] = [
+    mp("Thanh Khê Thủy Vực", 0, 1, ["Tôm gai", "Cua đá", "Lươn bùn"], "Cự Cua Vương"), mp("Hắc Thủy Đầm", 2, 3, ["Thủy xà", "Hắc ngư", "Cá sấu non"], "Hắc Thủy Mãng"), mp("Vạn Yêu Lâm Hải", 4, 5, ["Hải yêu", "Bạch tuộc độc", "Sứa lửa"], "Vạn Yêu Hải Vương"),
+    mp("Huyết Sắc Hải Câu", 6, 7, ["Huyết sa", "Quỷ ngư", "Huyết giao"], "Huyết Giao Long"), mp("Thận Lâu Mê Vụ", 8, 9, ["Sò ma", "Ảo ngư", "Vụ linh"], "Huyễn Thận"), mp("Cửu U Hàn Đàm", 10, 11, ["Hàn băng quy", "U linh ngư", "Băng giao"], "Cửu U Băng Phượng"),
+    mp("Cổ Thánh Di Tích", 12, 13, ["Thạch khôi", "Tàn hồn thánh thú", "Cổ giáp ngư"], "Cổ Thánh Tàn Hồn"), mp("Lôi Trạch", 14, 15, ["Điện ngư", "Lôi man", "Chớp thú"], "Lôi Man Vương"), mp("Thần Hoàng Long Uyên", 16, 17, ["Long tôm", "Giao long", "Thần hoàng xà"], "Thần Hoàng Cổ Long"),
+    mp("Vũ Môn Cửu Giới", 18, 18, ["Thác linh", "Hắc lân ngư", "Môn thú"], "Hắc Lân Ma Giao"),
+    mp("Hỗn Độn Hải", 19, 20, ["Hỗn độn ngư", "Hư không trùng", "Đạo thú"], "Hỗn Độn Cự Kình"), mp("Đạo Xà Cốc", 21, 22, ["Đạo xà", "Cửu đầu trăn", "Hóa xà"], "Vạn Xà Chi Mẫu"), mp("Hổ Sa Quần Đảo", 23, 24, ["Hổ sa", "Kiếm ngư", "Cua cướp biển"], "Kim Nha Hổ Sa"),
+    mp("Vạn Hóa Tinh Hà", 25, 26, ["Tinh ngư", "Thủy hầu", "Tinh hà giao"], "Vô Chi Kỳ"), mp("Lưu Sa Hải", 27, 28, ["Sa trùng", "Ốc sa mạc", "Cát ảnh"], "Lưu Sa Cự Trùng"), mp("Thánh Hiền Thiên Lộ", 29, 30, ["Thiên binh hồn", "Thánh hiền ảnh", "Kim giáp thú"], "Thiên Lộ Thủ Hộ"),
+    mp("Đồ Đằng Cổ Địa", 31, 32, ["Đồ đằng thú", "Ma thần tàn ảnh", "Cổ vương ngư"], "Thập Nhị Đồ Đằng Thú"), mp("Vũ Môn Trung Giới", 33, 33, ["Nguyệt ngư", "Ám triều", "Côn tử"], "Thôn Nguyệt Côn"),
+    mp("Tiên Đạo Phế Tích", 34, 35, ["Mộc khôi", "Phế khí", "Thai tức thú"], "Phế Tích Tiên Khôi"), mp("Huyết Tuyền Cung", 36, 37, ["Huyết tuyền yêu", "Huyết sứa", "Cung nữ ảnh"], "Huyết Tuyền Yêu Hậu"), mp("Bất Hủ Thần Sơn", 38, 39, ["Bất hủ yêu", "Thần sơn quy", "Chân tôn ảnh"], "Bất Hủ Thần Quy"),
+    mp("Ngự Thiên Vân Hải", 40, 41, ["Vân ngư", "Ngự thiên thú", "Phong điểu"], "Vân Hải Kim Bằng"), mp("Thủy Tổ Đạo Trường", 42, 42, ["Đạo trường hộ vệ", "Đạo thống ảnh", "Mặc ảnh"], "Mặc Lân"),
+    mp("Vô Thượng Hắc Ám Vực", 43, 44, ["Hắc ám sinh linh", "Ngụy tiên tàn hồn", "Cự đầu tàn ảnh"], "Hắc Ám Cự Đầu"), mp("Quy Khư", 45, 45, ["Quy khư tàn niệm", "Vô diện ngư", "Ma long tử"], "Quy Khư Ma Long"),
 ];
 pub fn m_cm(i: usize) -> u32 { ((MP[i].a + MP[i].b) as f64 / 2.0).round().max(1.0) as u32 }
 pub fn m_t(i: usize) -> usize { if MP[i].a > 0 { t_of_c(m_cm(i)) } else { 0 } }
 pub fn lv_top(i: usize) -> u32 { (MP[i].b * 10 + 9).min(459) }
 pub fn lv_r(i: usize) -> String { format!("{} đến {}", if MP[i].a > 0 { MP[i].a * 10 } else { 1 }, lv_top(i)) }
-pub fn cg_r(i: usize) -> String { if MP[i].a > 0 { format!("{} đến {}", cg_name(MP[i].a), cg_name(MP[i].b)) } else { "Phàm ngư".into() } }
+pub fn cg_r(i: usize) -> String { if MP[i].a == MP[i].b { cg_name(MP[i].a).into() } else if MP[i].a > 0 { format!("{} đến {}", cg_name(MP[i].a), cg_name(MP[i].b)) } else { format!("Phàm ngư đến {}", cg_name(MP[i].b)) } }
 pub fn mob_cp(i: usize) -> f64 { (cp_u(&ai_foes(m_cm(i), 2)[0]) * if MP[i].a > 0 { 1.0 } else { 0.45 }).round() }
+/// boss giữ vùng i: một mình, máu dày, có tranh và đặc tính riêng (chuong::CH)
 pub fn mb_foes(i: usize) -> Vec<Unit> {
-    let m = &MP[i]; let mut u = ai_foes(m.b.max(1), 4);
-    for x in u.iter_mut() { x.hp *= if m.a > 0 { 1.5 } else { 0.55 }; x.max = x.hp; x.atk *= if m.a > 0 { 1.15 } else { 0.65 }; x.f.n = m.boss.into(); }
+    let m = &MP[i]; let c = &crate::chuong::CH[i]; let tg = crate::chuong::la_tg(i); let mut u = ai_foes(m.b.max(1), 4);
+    for x in u.iter_mut() { x.hp *= if m.a > 0 { 1.5 } else { 0.62 } * if tg { 1.45 } else { 1.0 } * c.x.0; x.max = x.hp; x.hv = x.hp; x.atk *= if m.a > 0 { 1.15 } else { 0.70 } * if tg { 1.12 } else { 1.0 } * c.x.1; x.f.n = m.boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = sk_set(&x.f); x.sp = c.sp; if c.sp == "mac" { crate::truyen::mac_lan(&mut x.f); } }
     u
 }
+impl State { /// đã hạ trong truyện thì đánh lại được, boss của chương đang đi thì phải đủ nhiệm vụ
+    pub fn trum_mo(&self, i: usize) -> bool { (self.ch as usize) > i || self.chi() == i && self.ch_san() }
+    /// boss của chương thua hụt thì còn mang thương tích: mỗi trận đánh mất hơn 40% máu bớt 4% máu trận sau, nhiều nhất 32%. Nhờ vậy không ai kẹt mãi một chương
+    pub fn trum_thuong(&self, i: usize) -> f64 { if !self.het_truyen() && self.ch as usize == i { self.cht.min(8) as f64 * 0.04 } else { 0.0 } }
+    /// ghi một trận thua, `con` là phần máu boss còn lại; trả về phần thương tích đang mang
+    pub fn trum_thua(&mut self, i: usize, con: f64) -> f64 { if !self.het_truyen() && self.ch as usize == i && self.ch_san() && con < 0.6 { self.cht = (self.cht + 1).min(8); } self.trum_thuong(i) } }
+/// trận với boss vùng i, boss đang bớt `thuong` phần máu
+pub fn tran_trum(i: usize, doi: Vec<Fish>, thuong: f64) -> Battle { let mut l = mb_foes(i); for u in l.iter_mut() { u.hp *= 1.0 - thuong; u.max = u.hp; u.hv = u.hp; } let mut b = Battle::with_foes(0, doi, l, None); b.mb = Some(i); b.luat = crate::luat::dang(crate::chuong::CH[i].l); b }
 pub fn boss_cp(i: usize) -> f64 { cp_u(&mb_foes(i)[0]) }
 pub const HON: [&str; 7] = ["Phàm phẩm Yêu Hồn", "Linh phẩm Yêu Hồn", "Thánh phẩm Yêu Hồn", "Hoàng phẩm Yêu Hồn", "Đế phẩm Yêu Hồn", "Tổ phẩm Yêu Hồn", "Tiên phẩm Yêu Hồn"];
 /// công thức rèn: [kiếm, giáp, châu]
@@ -66,8 +71,8 @@ impl State {
         b
     }
     pub fn send(&mut self, fi: usize, i: usize) {
-        let id = self.fish[fi].id.clone(); self.team.retain(|x| *x != id);
-        let f = &mut self.fish[fi]; f.tk = "map".into(); f.mp = i as u32; f.hq = 0.0; if f.ah.is_none() { f.ah = Some(1); }
+        let f = &mut self.fish[fi]; f.tk = "map".into(); // vẫn ở trong đội ra trận: có trận thì gọi về đánh, xong lại đi tiếp
+        f.mp = i as u32; f.hq = 0.0; if f.ah.is_none() { f.ah = Some(1); }
     }
     pub fn recall(&mut self, fi: usize, why: &str) -> String {
         let f = &mut self.fish[fi]; f.tk = "chinh".into(); f.x = 0.2 + r() as f32 * 0.6; f.y = 0.3 + r() as f32 * 0.4; f.aht = now_ms() + 25000.0;
@@ -120,10 +125,11 @@ impl State {
         let t = m_t(i); let rr = (t + if r() < 0.35 { 1 } else { 0 } + if r() < 0.05 { 1 } else { 0 }).min(6);
         let mut e = mk_eq(rr); e.v = (e.v * 1.3).round(); let d = format!("{} {} +{}", EQN[e.i], rk_name(rr), e.v); self.bag.push(e);
         let n = 1 + if r() < 0.5 { 1 } else { 0 }; self.put("hon", t, n);
+        let lua = if r() < if crate::chuong::la_tg(i) { 0.30 } else { 0.12 } { 1 } else { 0 }; self.nbh += lua;
         let v = (RT[t] * 6.0 * self.gain_x()).round(); self.add_l(v, GT[t]);
         for id in team { if let Some(fi) = self.find(id) { let f = &mut self.fish[fi]; let x = f.need() * 0.08; State::add_exp(f, x); f.tm += 1.0; } }
-        let mut ex = String::new();
-        if !self.bk.contains_key(&i.to_string()) { self.bk.insert(i.to_string(), 1); self.ngoc += 10.0; ex = ", 10 ngọc lần đầu hạ boss".into(); }
+        let mut ex = if lua > 0 { ", 1 Niết Bàn Hỏa".to_string() } else { String::new() };
+        if !self.bk.contains_key(&i.to_string()) { self.bk.insert(i.to_string(), 1); self.ngoc += 10.0; ex += ", 10 ngọc lần đầu hạ boss"; }
         self.bcd.insert(i.to_string(), now_ms() + 20.0 * 60000.0); self.st_add("boss", 1.0);
         self.hlog(format!("Hạ {}: {}", MP[i].boss, d));
         format!("{}, {} {}, {} {}{} và kinh nghiệm cho cả đội", d, n, HON[t], fmt_num(v), CU[GT[t]], ex)

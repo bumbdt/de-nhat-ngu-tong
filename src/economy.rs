@@ -117,8 +117,9 @@ impl State {
     /// quét ải: mỗi ngày QUET lượt, còn lại bao nhiêu
     pub fn quet_con(&self) -> u32 { if self.quet.d == crate::extras::today() { QUET.saturating_sub(self.quet.n) } else { QUET } }
     pub fn quet_dung(&mut self) { let d = crate::extras::today(); if self.quet.d != d { self.quet = crate::final_::Evd { d, n: 0 }; } self.quet.n += 1; }
-    pub fn gate(&self, c: u32) -> bool { (c == 18 || c == 33 || c == 42) && self.ai < c * 5 }
-    pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; !crate::more::away(f) && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
+    pub fn gate(&self, c: u32) -> bool { (c == 18 || c == 33 || c == 42) && (self.ai < c * 5 || self.cong_boss(c).is_some()) }
+    /// đội ra trận; con đang lịch luyện vẫn gọi về đánh được, chỉ con đi thám hiểm là không
+    pub fn team_a(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| { let f = &self.fish[i]; f.tk != "xa" && f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 }).take(3).collect() }
     /// thưởng ải c cửa s; sweep: quét lại
     pub fn ai_win(&mut self, c: u32, s: u32, sweep: bool) -> String {
         let t = ai_t(c); let g = GT[t]; let b = s == 4;

@@ -163,3 +163,19 @@ Cố ý bỏ: âm thanh, nền thủy mặc vẽ tay, đăng nhập, Drive, qu�
 ## 1.16.1 — nhẹ bằng nửa
 - Bỏ bản armv7: tranh nằm trong thư viện (`include_bytes!`) nên mỗi loại máy là một bản tranh, APK 25 MB xuống khoảng 13 MB. Cần lại máy 32 bit thì thêm `armv7-linux-androideabi` vào `build_targets` và build.yml.
 - Hào quang bỏ atan, cos, sin (dùng thẳng hướng), cột nắng bỏ pow và chỉ tô 5/6 trên của bể. Đo từng loại hình tốn bao nhiêu: `P=none TAT=aura,water bash rt/dogpu.sh` (biến `NGU_TAT` tắt loại hình theo tên hàm trong shader). Trên llvmpipe, bể 9 cá: nền 21%, cột nắng 13%, thân cá 11%, hào quang 9%, khung giao diện 5%.
+
+## 1.17.0 — hành trình 25 chương
+Người chơi nói không thấy định hướng hay cốt truyện. Từ bản này mọi thứ xoay quanh một mạch: cứ 20 cấp một chương, mỗi chương có truyện, bốn nhiệm vụ, một vùng luyện, một boss. Thẻ chương ở đầu màn chính luôn chỉ việc kế tiếp.
+- `src/chuong.rs`: `CH[25]` là nguồn của mọi thứ: tên chương, tranh boss, hệ, đặc tính, `x` = (hệ số máu, hệ số công) của boss, câu dẫn, nền, bốn nhiệm vụ. `State.ch` số chương đã xong, `chx` 0 chưa mở, 1 đang làm nhiệm vụ, 2 chờ nhận vảy; `chm` mốc đếm lúc mở chương
+  (nhiệm vụ có dấu `+` đếm từ đây), `chq` cờ bốn nhiệm vụ, `cht` số trận thua hụt (boss mang thương tích, bớt 4% máu mỗi trận, nhiều nhất 32%, để không ai kẹt mãi). Chương đã vượt cấp thì nhiệm vụ tính là xong (`vuot`). Vảy rồng +2% sức (`vay_x`).
+- Chương 10, 18, 23, 25 là boss thế giới (`la_tg`); chưa hạ thì cá không lên quá cảnh giới 18, 33, 42 (`cong_boss`, gọi trong `economy.rs::gate`).
+- `assets/truyen.txt`: lời truyện. `# số mo|boss|ra`, rồi mỗi dòng `người|lời`; người là ke (kể), rua, ha, su, mac, ta (cá chính), boss, cua, ho; `{ta}` tên con mạnh nhất, `{tong}` tên tông môn. Test `loi_hop_le` kiểm tên người và độ dài.
+- `src/truyen.rs` màn hội thoại và cảnh nhận vảy (`Canh::Tr`, `Canh::Vay` trong `dinh.rs`); `src/hanhtrinh.rs` thẻ chương, trang Hành trình, Long Lân Đồ; `src/luat.rs` 11 đặc tính boss và mẹo; `src/thegioi.rs` boss thế giới mỗi ngày; `src/nietban.rs` niết bàn, tâm ma.
+- `MP` trong `hunt.rs` giờ có đúng 25 vùng, vùng i là của chương i. Bản lưu trước 1.17 dời số vùng ở `nang_chuong` (ver 5).
+- Tranh boss: `tools/nhan_dang/boss.py` (xem một nhóm `python3 boss.py ran,cua` ra /tmp/boss.png; ghi vào game `python3 boss.py nuong`, khoảng 75 giây) ra `assets/boss.webp` 2048 x 3776 và `src/boss_bang.rs`. Mọi con quay mặt sang trái.
+  Tranh lớn nên lưu WebP có mất mát, alpha nhân sẵn, giải mã bằng `image-webp` (`tranh.rs::doc_webp`). Vẽ bằng `Gfx::quai` (lưới uốn, thở) hoặc `quai_o` (nằm gọn trong ô), shader loại 28.
+- Niết bàn: `NB_CG` cảnh giới phải viên mãn, `NB_LUA` số lửa, `TAM` tâm ma mạnh hơn bao nhiêu. Tâm ma không có pháp bảo và ra chiêu nhanh như người chơi. Lửa mất và 12 giờ chờ tính ngay lúc vào trận.
+- Cân bằng: `rt/mps.sh vua:34:7 cham:24:7 luoi:64:7` (dùng bản kiểm tra vừa dựng). Chơi vừa xong 25 chương sau 25 đến 32 ngày, chăm 21, ít 47 đến 50; đa số boss 1 đến 3 trận. `MP_DO=1` in bảng đo hệ số từng boss, `MP_DAU=1` in giờ xong nhiệm vụ những chương đầu.
+- Thử: NGU_PANEL=ht4 (đang làm nhiệm vụ), hts4 (đủ nhiệm vụ), htx (xong hết), the4 (thẻ ở màn chính), trum4 (vào trận), tr4_0_2 (hội thoại chương 4, phần mở, câu 2), vay4, tg, tgf, nb, tamma. Bản lưu cũ để thử nâng cấp: `rt/luu/cu_cap213.json`.
+- Boss quá sức thì trang Hành trình hiện ba việc nên làm (`State::meo_manh`, `App::lam_kh`): cho ăn, đổi đội, đeo đồ, luyện cấp, mang hệ khắc, rèn. Đội ra trận và lịch luyện không còn loại trừ nhau: `send` không gỡ cá khỏi `team`, `team_a` chỉ bỏ con đi thám hiểm; vào trận nào cũng tự cho đội ăn.
+- Việc kế tiếp: Bí cảnh, hoạt động mới theo từng chương (1.18.0).

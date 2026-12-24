@@ -78,7 +78,7 @@ pub fn row_c(ui: &mut eg::Ui, bieu: &str, mau: Color, title: &str, sub: &str, la
 pub fn bt_ten(n: &str) -> &'static str {
     match n { "Nhiệm vụ" => "f_nhiemvu", "Thành tựu" => "f_thanhtuu", "Thỉnh cầu" => "f_thinhcau", "Linh Tuyền" => "f_linhtuyen", "Thám hiểm" => "f_thamhiem", "Sự kiện" => "f_sukien", "Đèn thần" => "f_denthan", "Đua cá" => "f_duaca", "Đào khoáng" => "f_mo", "Dược viên" => "f_vuon", "Đan phòng" => "f_dan", "Thương hội" => "f_thuonghoi", "Tiền trang" => "f_tientrang", "Khu chợ" => "f_cho", "Túi đồ" => "f_tui", "Vòng quay" => "f_vongquay",
         "Lịch luyện" => "f_lichluyen", "Vượt ải" => "f_vuotai", "Thí Luyện Tháp" => "f_thap", "Cảnh giới" => "f_canhgioi", "Động phủ" => "f_dongphu", "Nghiên cứu" => "f_nghiencuu", "Bảng chiến lực" => "f_banglc", "Đế Bá" => "f_deba", "Thủy quân" => "f_thuyquan", "Chinh phạt" => "f_chinhphat", "Kỳ ngộ" => "f_kyngo", "Phi Thăng Bảng" => "f_phithang", "Đồ giám" => "f_dogiam", "Trợ thủ" => "pt_oc", "Nền bể" => "f_nen",
-        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", _ => "" }
+        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Boss thế giới" => "f_thegioi", _ => "" }
 }
 /// thẻ có biểu tượng, nội dung tự chọn và một nút; trả về true khi bấm nút
 pub fn dong_the(ui: &mut eg::Ui, bieu: &str, mau: Color, lab: &str, on: bool, f: impl FnOnce(&mut eg::Ui)) -> bool {
@@ -95,7 +95,7 @@ pub fn dong_viec(ui: &mut eg::Ui, bieu: &str, ten: &str, co: f64, can: f64, qua:
 }
 pub fn xu_bt(g: usize) -> &'static str { ["xu0", "xu1", "xu2", "xu3"][g.min(3)] }
 /// biểu tượng của việc trong nhiệm vụ và thành tựu
-pub fn bt_viec(k: &str) -> &'static str { match k { "fed" => "nd_no", "coin" => "f_mo", "ai" => "f_vuotai", "giet" => "f_lichluyen", "hai" => "f_vuon", "dan" => "f_dan", "play" => "nd_than", "hatch" => "noan", "cau" => "f_linhtuyen", "don" => "f_thinhcau", "sold" => "t_detu", "thap" => "f_thap", "lai" => "t_ket", "cure" => "med1", "kill" => "eq03", "tu" => "sn3", "dex" => "f_dogiam", _ => "f_nhiemvu" } }
+pub fn bt_viec(k: &str) -> &'static str { match k { "fed" => "nd_no", "coin" => "f_mo", "ai" => "f_vuotai", "giet" => "f_lichluyen", "hai" => "f_vuon", "dan" => "f_dan", "play" => "nd_than", "hatch" => "noan", "cau" => "f_linhtuyen", "don" => "f_thinhcau", "sold" => "t_detu", "thap" => "f_thap", "lai" => "t_ket", "cure" => "med1", "kill" => "eq03", "tu" => "sn3", "dex" => "f_dogiam", "cg" => "f_canhgioi", "th" => "f_thap", "tb" => "f_tongbang", "hh" => "t_detu", "gieo" => "f_vuon", "lo" => "f_dan", "quai" | "boss" => "f_lichluyen", "ren" => "f_ren", "xa" => "f_thamhiem", "ev" => "f_sukien", "dl" => "f_dongphu", "ban" => "f_thuonghoi", "wdn" => "f_chinhphat", "tg" => "f_thegioi", "thang" => "f_duaca", "td" => "f_kyngo", k if k.starts_with("rk") => "u_sao", _ => "f_nhiemvu" } }
 /// chỗ trống: biểu tượng mờ và một câu gợi ý
 pub fn trong(ui: &mut eg::Ui, bieu: &str, t: &str) { ui.add_space(18.0); let w = ui.available_width(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 64.0), eg::Sense::hover()); da::hinh(ui.clip_rect(), bieu, r.center().x, r.center().y, 60.0, 0.55, 0.6); ui.vertical_centered(|ui| { ui.set_max_width(w * 0.86); ui.label(RichText::new(t).size(13.5).color(C_DIM)); }); ui.add_space(10.0); }
 /// chữ nhỏ canh giữa, tối đa hai dòng, bắt đầu từ y
@@ -123,7 +123,7 @@ impl App {
     }
     /// biểu tượng cạnh tiêu đề của từng bảng
     fn bt_bang(&self) -> &'static str {
-        match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
+        match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
             p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
     }
     pub fn eg_draw(&mut self, ui: &mut eg::Ui, w: f32, h: f32, f: Box<dyn Fn(&Gfx, f32, eg::Pos2)>) -> eg::Pos2 {
@@ -212,7 +212,7 @@ impl App {
                     match self.panel.clone() {
                         Panel::Act => self.e_act(ui), Panel::Lau(i) => self.e_lau(ui, i), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
                         Panel::Ban => self.e_ban(ui), Panel::Nen => self.e_nen(ui), Panel::DongPhu => self.e_dp(ui), Panel::Realms => self.e_realms(ui),
-                        Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
+                        Panel::Ht => self.e_ht(ui), Panel::Tg => self.e_tg(ui), Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
                         Panel::Event => self.e_event(ui), Panel::Den => self.e_den(ui),
@@ -318,12 +318,11 @@ impl App {
     }
     /// các ô tính năng xếp hai cột
     pub fn tiles(&mut self, ui: &mut eg::Ui, items: &[(&'static str, Panel)]) {
-        let mc = if self.st.adm > 0 { 999 } else { self.st.max_cg() };
         let cw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0;
         for pair in items.chunks(2) {
             ui.horizontal(|ui| {
                 for (n, p) in pair {
-                    let lock = unl_of(n).filter(|&c| mc < c);
+                    let lock = self.st.khoa(n);
                     let bd = self.act_badge(n);
                     let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
                     let (r, resp) = ui.allocate_exact_size(eg::vec2(cw, 54.0), eg::Sense::click()); reg(&resp, n, true); let cat = ui.clip_rect(); let co = !bd.is_empty() && !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng" | "Sao lưu, mã quà"); let giu = resp.is_pointer_button_down_on();
@@ -526,12 +525,15 @@ impl App {
         let checking = matches!(self.upd, Upd::Checking | Upd::Downloading(..)); let has = matches!(self.upd, Upd::Avail(_) | Upd::Ready(_) | Upd::Failed(_));
         if row_i(ui, "f_capnhat", &format!("Phiên bản {}", APP_VERSION), if has { "Có bản mới" } else { "" }, if has { "Xem bản mới" } else if checking { "Đang kiểm tra" } else { "Kiểm tra" }, !checking) { if has { self.open(Panel::Update); } else { self.start_check(true); } }
         let items = [
-            ("f_tongbang", "Vạn Tông Bảng", "Đích của game: đưa tông môn từ hạng 10.000 lên hạng nhất. Thắng tông nào thì chiếm hạng của tông đó, mỗi bậc thêm mãi 1% kinh nghiệm và linh thạch. Xem hệ và đặc tính của đối thủ để chọn đội."),
+            ("t_hanh", "Hành trình", "Cốt truyện 25 chương, cứ 20 cấp một chương: xem chuyện, làm bốn nhiệm vụ, hạ boss giữ vảy đen. Mỗi vảy rồng thu về thêm mãi 2% sức mạnh và máu cho cả đàn. Chạm thẻ chương ở đầu màn hình là tới đúng việc cần làm."),
+            ("f_thegioi", "Boss thế giới", "Mỗi ngày một con, ba lượt đánh, sát thương cộng dồn. Đây là nguồn Niết Bàn Hỏa đều nhất. Boss chặn cổng phi thăng thì chỉ gặp trong Hành trình."),
+            ("f_tongbang", "Vạn Tông Bảng", "Đích cuối: đưa tông môn từ hạng 10.000 lên hạng nhất. Thắng tông nào thì chiếm hạng của tông đó, mỗi bậc thêm mãi 1% kinh nghiệm và linh thạch. Xem hệ và đặc tính của đối thủ để chọn đội."),
             ("nd_no", "Cho ăn", "Chạm mặt nước để rải mồi, hoặc bấm nút Cho ăn để cả hồ no một lượt. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình."),
             ("t_detu", "Đệ tử", "Mỗi con cá là một đệ tử: có phẩm (Phàm đến Tiên), tính cách, linh căn và 6 chỉ số. Chạm vào cá để chăm sóc, đeo pháp bảo, rút huyết mạch, chọn tuyệt kỹ, hóa hình, phi thăng."),
             ("sn3", "Lên cấp nhanh", "Cá trong hồ tự tăng kinh nghiệm, nhưng nhanh nhất là gửi đi Lịch luyện: đánh quái liên tục, tắt game vẫn đánh. Tu vi đan và vượt ải cũng cho kinh nghiệm. Càng lên cao, mỗi cấp càng cần nhiều quái."),
             ("f_canhgioi", "Độ kiếp", "Đầy kinh nghiệm ở cấp cuối mỗi cảnh giới thì độ kiếp để lên cảnh giới mới. Phá Cảnh Đan tăng tỉ lệ vượt qua, thua thì chỉ hao kinh nghiệm. Có 45 cảnh giới, 4 giới."),
-            ("t_ket", "Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn có thể ra phẩm cao hơn cha mẹ, dị biến hoặc huyết mạch. Niết bàn cũng nâng phẩm, nhưng phải tu lại từ cấp 1."),
+            ("t_ket", "Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn có thể ra phẩm cao hơn cha mẹ, dị biến hoặc huyết mạch. Đây là đường nâng phẩm chính."),
+            ("nbh", "Niết bàn trùng sinh", "Nâng phẩm một con cá, đổi lại phải tu từ cấp 1. Cá phải viên mãn cảnh giới yêu cầu, có Niết Bàn Hỏa do boss rơi, rồi một mình thắng tâm ma. Thua thì mất lửa và nghỉ 12 giờ. Tâm ma không chép được pháp bảo, nên đeo đồ tốt trước khi thử."),
             ("t_map", "Hoạt động", "Mọi tính năng nằm ở nút Hoạt động, trên bản đồ tông môn. Tính năng mở dần theo cảnh giới cao nhất của đàn cá. Ô có dấu chấm than là đang có việc cần làm."),
             ("u_gio", "Khi vắng mặt", "Tắt game đi, cá vẫn tu luyện, lịch luyện vẫn đánh và mỏ vẫn đào (tối đa 8 giờ). Nhớ quay lại cho cá ăn."),
             ("f_saoluu", "Sao lưu", "Vào Hoạt động, mục Sao lưu, mã quà để chép mã tiến trình, giữ ở nơi an toàn phòng khi đổi máy."),
@@ -792,15 +794,9 @@ impl App {
     }
     fn e_list(&mut self, ui: &mut eg::Ui) {
         if self.tien.is_some() { self.e_tien(ui); return; }
-        let dp = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count(); let (nb, ng) = self.st.niet_ban_ds();
+        let dp = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count();
         if dp > 0 && wide_i(ui, "f_canhgioi", &format!("Đột phá cả đàn ({} con)", dp), true, true) {
             let (a, b) = self.st.dot_pha_het(); self.say(if b == 0 { format!("{} đệ tử vượt thiên kiếp!", a) } else { format!("{} đệ tử vượt thiên kiếp, {} con thất bại, hao 30% kinh nghiệm.", a, b) }); self.st.save();
-        }
-        if nb.len() > 1 {
-            let chac = self.sell_confirm.as_ref().map_or(false, |s| s.0 == "nietban"); let du = self.st.ngoc >= ng;
-            if wide_i(ui, "t_ket", &if chac { format!("Bấm lần nữa: {} con về cấp 1, tốn {} ngọc", nb.len(), fmt_num(ng)) } else { format!("Niết bàn cả đàn ({} con, {} ngọc)", nb.len(), fmt_num(ng)) }, du, chac) {
-                if chac { self.sell_confirm = None; let mut n = 0; for i in nb { if !self.st.rebirth(i).is_empty() { n += 1; } } self.say(format!("{} đệ tử niết bàn, mỗi con lên một phẩm và mọi chỉ số +10.", n)); self.st.save(); } else { self.sell_confirm = Some(("nietban".into(), 4.0)); }
-            }
         }
         if self.st.fish.len() > 4 { if let Some(k) = chon(ui, &["Mới nhận", "Chiến lực", "Phẩm"], self.lsx) { self.lsx = k; } let w = ui.available_width(); if da::nut(ui, "Tiễn nhiều con một lượt", K::Toi, eg::vec2(w, 36.0), true, Some("u_qua")) { self.tien = Some(vec![]); return; } }
         let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); match self.lsx { 1 => l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()), 2 => l.sort_by_key(|&i| (6 - self.st.fish[i].rk(), 999 - self.st.fish[i].lv)), _ => {} }
@@ -907,7 +903,7 @@ impl App {
         let n = self.st.th + 1; let fo = foes(n); let team = self.st.team_fish(); self.doi_dau(ui, &format!("Tầng {}", n), &team, &fo);
         if wide_i(ui, "f_lichluyen", &if team.is_empty() { "Chọn cá ra trận bên dưới".to_string() } else { format!("Đánh tầng {}", n) }, !team.is_empty(), true) { self.start_fight(); return; }
         note(ui, &format!("Đã vượt {} tầng. Chọn tối đa 3 cá trưởng thành, khỏe, không đói. Cứ 10 tầng gặp một trùm.", self.st.th));
-        self.e_team(ui, fit, |f| if f.stage() < 2 { "Chưa trưởng thành".into() } else if f.bq > 0 { "Đang bế quan".into() } else { "Đói hoặc bệnh".into() });
+        self.e_team(ui, fit, |f| if f.stage() < 2 { "Chưa trưởng thành".into() } else if f.bq > 0 { "Đang bế quan".into() } else if f.tk == "xa" { "Đang thám hiểm".into() } else { "Đói hoặc bệnh".into() });
         khac_che(ui);
     }
     fn e_pass(&mut self, ui: &mut eg::Ui) {
@@ -926,8 +922,8 @@ impl App {
                 self.amsg = if done > 0 { format!("Quét {} lần: lần cuối được {}.", done, last) } else { "Đội đói hoặc bệnh, cho ăn rồi quét tiếp.".into() }; self.st.save();
             }
         }
-        h2(ui, "Đội ra trận"); note(ui, "Tối đa 3 cá, không bệnh, không đói, không bế quan.");
-        self.e_team(ui, |f| f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0, |f| if f.bq > 0 { "Đang bế quan".into() } else { "Đói hoặc bệnh".into() }); khac_che(ui);
+        h2(ui, "Đội ra trận"); note(ui, "Tối đa 3 cá, không bệnh, không đói, không bế quan. Con đang lịch luyện vẫn chọn được.");
+        self.e_team(ui, |f| f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 && f.tk != "xa", |f| if f.bq > 0 { "Đang bế quan".into() } else if f.tk == "xa" { "Đang thám hiểm".into() } else { "Đói hoặc bệnh".into() }); khac_che(ui);
     }
     fn e_garden(&mut self, ui: &mut eg::Ui) {
         self.e_wallet(ui); self.e_stage(ui); let tt = self.stg; let lock = tt > self.st.max_tier(); let g = GT[tt]; let seed = State::seed_x(tt);
@@ -1005,14 +1001,14 @@ impl App {
 
 
     fn e_hunt(&mut self, ui: &mut eg::Ui) {
-        self.e_wallet(ui); note(ui, "Cá ra map tự đánh quái, kiếm kinh nghiệm, linh thạch, vật liệu, pháp bảo. Tắt game vẫn đánh tối đa 8 giờ. Đầy kinh nghiệm cần độ kiếp thì cá tự về hồ, độ xong lại tự đi.");
+        self.e_wallet(ui); note(ui, "Cá ra map tự đánh quái, kiếm kinh nghiệm, linh thạch, vật liệu, pháp bảo. Tắt game vẫn đánh tối đa 8 giờ. Đầy kinh nghiệm cần độ kiếp thì cá tự về hồ, độ xong lại tự đi. Con trong đội ra trận vẫn đi được, có trận thì tự về đánh.");
         da::vi_tien(ui, &[("t_detu", format!("Đang lịch luyện {}/{}", self.st.hunters(), self.st.h_max()))]); let mc = self.st.max_cg(); let mut go = None;
         for i in 0..MP.len() {
-            let m = &MP[i]; let ok = mc >= m.a; let h = self.st.fish.iter().filter(|f| f.tk == "map" && f.mp as usize == i).count(); let cd = self.st.bcd.get(&i.to_string()).copied().unwrap_or(0.0) - now_ms(); let boss = ok && cd <= 0.0; let c = rk_color(m_t(i));
+            let m = &MP[i]; let ok = mc >= m.a; let h = self.st.fish.iter().filter(|f| f.tk == "map" && f.mp as usize == i).count(); let cd = self.st.bcd.get(&i.to_string()).copied().unwrap_or(0.0) - now_ms(); let boss = ok && cd <= 0.0 && self.st.trum_mo(i); let c = rk_color(m_t(i));
             let l = da::the_hinh(ui, 82.0, 66.0, if h > 0 { da::VANG } else { da::THE }, if ok { None } else { Some((rgb(0x182427), rgb(0x121c1f))) }, &[(&if ok { "Vào".to_string() } else { format!("Cần {}", cg_name(m.a)) }, ok, K::Vang)], false, |ui| {
                 ui.label(RichText::new(m.n).size(15.0).color(if ok { C_GOLD } else { C_DIM })); note(ui, &format!("{} · quái cấp {}", cg_r(i), lv_r(i))); let mut v = vec![("sn0", fmt_num(mob_cp(i)))]; if h > 0 { v.push(("t_detu", format!("{} con", h))); } da::dong(ui, &v, 12.0, if h > 0 { C_GREEN } else { C_DIM });
             });
-            let cat = ui.clip_rect(); da::khoi(cat, l.anh, da::O_DO, if ok { c } else { rgb(0x33464b) }, c); let u = &mb_foes(i)[0]; let f = u.f.clone(); self.ca_tai(cat, l.anh.shrink(2.5), &f, if ok { 1.0 } else { 0.2 }); if !ok { da::de(cat, "u_khoa", l.anh.center().x, l.anh.center().y, 24.0); } if boss { da::de_chu(cat, "Có trùm", l.anh.center().x, l.anh.min.y + 3.0, 10.0, WHITE, 0.5, Some(rgb(0xcf5a4c))); }
+            let cat = ui.clip_rect(); da::khoi(cat, l.anh, da::O_DO, if ok { c } else { rgb(0x33464b) }, c); let gap = (self.st.ch as usize) > i; self.boss_tai(cat, l.anh.shrink(4.0), crate::chuong::CH[i].sp, if gap { 0.0 } else if ok { 0.72 } else { 0.94 }); if !ok { da::de(cat, "u_khoa", l.anh.center().x, l.anh.center().y, 24.0); } if boss { da::de_chu(cat, "Có boss", l.anh.center().x, l.anh.min.y + 3.0, 10.0, WHITE, 0.5, Some(rgb(0xcf5a4c))); }
             if l.nut.is_some() { go = Some(i); }
         }
         if let Some(i) = go { self.open(Panel::HMap(i)); self.hsc = None; }
