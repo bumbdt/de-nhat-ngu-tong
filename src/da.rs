@@ -99,7 +99,7 @@ pub fn dat(i: usize, cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) {
 pub fn khoi(cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { if cat.intersects(r) { DUOI.with(|v| v.borrow_mut().push(Khoi { cat, r, st, c, c2 })); } }
 fn o_vuong(x: f32, y: f32, z: f32) -> eg::Rect { eg::Rect::from_center_size(eg::pos2(x, y), eg::vec2(z, z)) }
 /// biểu tượng nằm ở bộ tranh chiêu: vật hộ kiếp (vk3_4: loại 3 phẩm 4, bỏ phần phẩm đi), pháp bảo (eq03: phi kiếm phẩm 3), Thiên Ti, thiên y
-fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else if bt == "ti" || bt == "ao" || bt.len() == 4 && bt.starts_with("eq") { Some(bt) } else { None } }
+fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else if matches!(bt, "ti" | "ao" | "dtr" | "xtr" | "tto") || bt.len() == 4 && bt.starts_with("eq") { Some(bt) } else { None } }
 #[cfg(test)]
 fn co_bt(k: &str) -> bool { tranh_vk(k).map_or_else(|| o_bt(k).is_some(), |v| crate::hinh::o(v).is_some()) }
 pub fn hinh(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32, a: f32, xam: f32) { if let Some(k) = tranh_vk(bt) { return hinh_ch(cat, k, x, y, z, if xam > 0.0 { Color::new(0.42, 0.50, 0.54, a) } else { Color::new(1.0, 1.0, 1.0, a) }, false); } if !bt.is_empty() && cat.intersects(o_vuong(x, y, z)) { TREN.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a, xam }))); } }

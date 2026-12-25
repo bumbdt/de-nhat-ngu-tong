@@ -17,7 +17,7 @@ NHO = {"tim", "k_nhan", "phu", "tho", "la", "docvu", "guong", "xich", "tuyet", "
 TO = {"k_ma", "k_de1", "k_de2", "k_de3", "k_dao", "k_hon", "song", "thuylong", "hoalong", "loilong", "phuong", "rong", "con", "mieng", "kiem", "cay", "mat", "hoalien", "lua", "nui"}
 
 
-def la_vat(t): return t.startswith(("vk", "eq")) or t in ("ti", "ao")
+def la_vat(t): return t.startswith(("vk", "eq")) or t in ("ti", "ao", "dtr", "xtr", "tto")
 
 
 def vat(p):

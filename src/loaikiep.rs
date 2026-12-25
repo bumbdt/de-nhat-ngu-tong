@@ -134,7 +134,7 @@ impl State {
         let (n, v) = self.kp_thu(f, j); if v != 0.0 { o.push((n, v)); }
         if !l.el.is_empty() { let ten = |k: &str| vs(&t("LE")[k][0]).to_string(); if khac_ko(&f.le, l.el) { o.push((format!("{} khắc {}", ten(&f.le), ten(l.el)), 6.0)); } else if khac_ko(l.el, &f.le) { o.push((format!("{} khắc {}", ten(l.el), ten(&f.le)), -6.0)); } else if l.el == f.le { o.push((format!("Cùng hành {}", ten(l.el)), 3.0)); } }
         if f.kt > 0 { o.push(("Đã bày trận".into(), 10.0)); } if f.hk > 0 { o.push(("Phá Cảnh Đan".into(), 14.0)); } if self.now_bf("an") { o.push((vs(&t("BF")["an"][0]).into(), 10.0)); }
-        if f.bl() > 0 { o.push(("Thân thiết".into(), f.bl() as f64 * 3.0)); } let m = self.rs("mt"); if m > 0 { o.push(("Mạch Hộ kiếp".into(), 2.0 * m as f64)); } if f.ka >> j & 1 == 1 { o.push((format!("Đã có {}", l.an.0), 4.0)); }
+        if f.bl() > 0 { o.push(("Thân thiết".into(), f.bl() as f64 * 3.0)); } let m = self.rs("mt"); if m > 0 { o.push(("Mạch Hộ kiếp".into(), 2.0 * m as f64)); } if self.dt_kiep() > 0.0 { o.push(("Hộ Tông Đại Trận".into(), self.dt_kiep())); } if f.ka >> j & 1 == 1 { o.push((format!("Đã có {}", l.an.0), 4.0)); }
         o
     }
     /// giá bày trận: bốn phần mười giá đột phá

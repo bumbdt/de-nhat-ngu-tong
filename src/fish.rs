@@ -54,6 +54,8 @@ pub struct Gene {
 #[serde(default)]
 pub struct Fish {
     pub id: String,
+    /// vị trí trong đội hình (1 chủ tướng, 2 tiên phong, 3 hộ pháp, 0 ngoài đội); tính lại từ State.team, không lưu
+    #[serde(skip)] pub vt: u8,
     pub k: String,
     pub n: String,
     pub x: f32,

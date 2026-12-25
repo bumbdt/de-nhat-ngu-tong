@@ -38,12 +38,12 @@ impl App {
         // di vật của vùng và cơ hội
         let v = self.du_bi(i, d); let (dc, dm) = App::doan_chu(v); let s2 = (d as u8 + 1).max(sao); let l = da::the_hinh(ui, 56.0, 56.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(if sao > 0 { DV[i].t } else { "Di vật chưa rõ" }).size(14.5).color(C_GOLD)); note(ui, &if sao >= 3 { format!("{}. Đã đủ ba sao.", dv_mo(i, 3)) } else if sao > d as u8 { format!("{}. Qua độ khó cao hơn để thêm sao.", dv_mo(i, sao)) } else { format!("Qua độ khó này: {}", dv_mo(i, s2)) }); });
         let cat = ui.clip_rect(); let o = l.anh; let bong = if sao > 0 { 0.0 } else { 0.9 }; self.ov.push((cat, Box::new(move |g: &Gfx, t: f32| g.quai_o(&format!("dv{}", i), o.min.x, o.min.y, o.width(), o.height(), t, bong, WHITE))));
-        sosuc::the_so(ui, &format!("{}, {}", MP[i].n, DK[d].0.to_lowercase()), sosuc::can_bi(i, d, self.bdu.he), self.st.cp_doi(), Some((dc, dm)), "Cơ hội đi hết bảy tầng");
+        sosuc::the_so(ui, &format!("{}, {}", MP[i].n, DK[d].0.to_lowercase()), sosuc::can_bi(i, d, self.bdu.he), self.st.cp_doi(), Some((dc, dm)), "Cơ hội đi hết bảy tầng"); self.the_doi(ui);
         if v >= 0.0 && v <= 0.25 { note(ui, if i > 0 { "Đội còn yếu so với vùng này. Thử vùng trước, hoặc luyện thêm rồi quay lại." } else { "Đội còn non. Cho cá ăn, lên cấp thêm rồi hãy vào." }); }
         if v >= 0.0 && self.bdu.he.0 * self.bdu.he.1 > 1.6 { note(ui, "Đội bạn mạnh vượt xa vùng này nên quái trong bí cảnh cũng mạnh lên theo."); }
         let con = self.st.bi_con(); let co = con > 0 && self.st.bi.is_none(); let doi = !self.st.team_a().is_empty();
         let lab = if self.st.bi.is_some() { "Còn chuyến đang dở".to_string() } else if con == 0 { "Hết lượt hôm nay".into() } else if !doi { "Chọn đội ra trận".into() } else { format!("Vào bí cảnh, còn {} lượt", con) };
-        if wide_i(ui, "f_bicanh", &lab, co, true) { if !doi { self.go(Panel::Pass); return; } if self.st.bi_vao(i, d) { nhatky::tin(format!("Vào bí cảnh {} độ khó {}", MP[i].n, DK[d].0)); self.st.save(); self.bdu.loi = String::new(); self.bdu.tu = None; self.bdu.ht = 0.0; self.go(Panel::Bd); sfx("bloom"); } return; }
+        if wide_i(ui, "f_bicanh", &lab, co, true) { if !doi { self.go(Panel::Doi); return; } if self.st.bi_vao(i, d) { nhatky::tin(format!("Vào bí cảnh {} độ khó {}", MP[i].n, DK[d].0)); self.st.save(); self.bdu.loi = String::new(); self.bdu.tu = None; self.bdu.ht = 0.0; self.go(Panel::Bd); sfx("bloom"); } return; }
         if (d as u8) < sao { if wide_i(ui, "u_nhanh", "Quét nhanh, nhận quà ngay", co && doi, false) { let q = self.st.bi_quet(i, d); if !q.is_empty() { self.say(format!("Quét xong: {}.", q.iter().map(|x| x.1.clone()).collect::<Vec<_>>().join(", "))); sfx("coin"); self.st.save(); } } }
         note(ui, "Bảy tầng, tự chọn đường. Máu giữ nguyên qua các trận, thắng thì được chọn phúc. Gục giữa đường chỉ giữ được nửa túi quà.");
         // 25 vùng

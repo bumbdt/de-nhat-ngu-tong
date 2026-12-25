@@ -166,7 +166,7 @@ impl Gfx {
 impl App {
     pub fn kp_new(&mut self, i: usize, m: u8) -> Kp {
         let h = State::home(&self.st.fish[i]).to_string();
-        if h != self.cur { self.cur = h; self.food.clear(); self.play = None; }
+        if !self.don() && h != self.cur { self.cur = h; self.food.clear(); self.play = None; }
         // đã xem vài lần thì diễn nhanh; ba kiếp giữ cổng (rời cảnh giới 18, 33, 42) vẫn diễn đủ
         let lk = if m == 0 { loai(&self.st.fish[i]) } else { 7 }; let kn = match m { 0 => format!("kl{}", lk), m => format!("kp{}", m) }; let da_xem = self.st.st.get(&kn).copied().unwrap_or(0.0); self.st.st_add(&kn, 1.0); let nhanh = if m == 0 { da_xem >= 3.0 && lk < THUONG_ } else { da_xem >= 1.0 };
         let f = self.st.fish[i].clone(); let from = self.fish_pos(&f); self.panel = Panel::None; self.back.clear(); sfx("gather"); if m == 0 { crate::nhatky::tin(format!("Độ kiếp: {} gặp {}", f.n, LK[lk].n)); }

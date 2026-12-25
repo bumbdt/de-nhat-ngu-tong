@@ -82,7 +82,7 @@ pub fn row_c(ui: &mut eg::Ui, bieu: &str, mau: Color, title: &str, sub: &str, la
 pub fn bt_ten(n: &str) -> &'static str {
     match n { "Nhiệm vụ" => "f_nhiemvu", "Thành tựu" => "f_thanhtuu", "Thỉnh cầu" => "f_thinhcau", "Linh Tuyền" => "f_linhtuyen", "Thám hiểm" => "f_thamhiem", "Sự kiện" => "f_sukien", "Đèn thần" => "f_denthan", "Đua cá" => "f_duaca", "Đào khoáng" => "f_mo", "Dược viên" => "f_vuon", "Đan phòng" => "f_dan", "Thương hội" => "f_thuonghoi", "Tiền trang" => "f_tientrang", "Khu chợ" => "f_cho", "Túi đồ" => "f_tui", "Vòng quay" => "f_vongquay",
         "Lịch luyện" => "f_lichluyen", "Vượt ải" => "f_vuotai", "Thí Luyện Tháp" => "f_thap", "Cảnh giới" => "f_canhgioi", "Động phủ" => "f_dongphu", "Nghiên cứu" => "f_nghiencuu", "Bảng chiến lực" => "f_banglc", "Đế Bá" => "f_deba", "Thủy quân" => "f_thuyquan", "Chinh phạt" => "f_chinhphat", "Kỳ ngộ" => "f_kyngo", "Phi Thăng Bảng" => "f_phithang", "Đồ giám" => "f_dogiam", "Trợ thủ" => "pt_oc", "Nền bể" => "f_nen",
-        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Bí cảnh" => "f_bicanh", "Boss thế giới" => "f_thegioi", _ => "" }
+        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Xếp trận" => "xtr", "Hộ Tông Đại Trận" => "dtr", "Bí cảnh" => "f_bicanh", "Boss thế giới" => "f_thegioi", _ => "" }
 }
 /// thẻ có biểu tượng, nội dung tự chọn và một nút; trả về true khi bấm nút
 pub fn dong_the(ui: &mut eg::Ui, bieu: &str, mau: Color, lab: &str, on: bool, f: impl FnOnce(&mut eg::Ui)) -> bool {
@@ -171,7 +171,7 @@ impl App {
     /// khóa nhớ chỗ cuộn của trang đang mở. Trang có nhiều thẻ thì mỗi thẻ một chỗ, đổi thẻ không bị kéo theo chỗ cũ
     pub fn khoa_cuon(&self) -> String {
         match &self.panel {
-            Panel::Info(_) => format!("{:?}/{}/{}", self.panel, self.itab, if self.itab != 3 { 0 } else if self.tb_da { 9 } else { self.tb_o }), Panel::Food => format!("Food/{}", self.ft),
+            Panel::Info(_) => format!("{:?}/{}/{}", self.panel, self.itab, if self.itab != 3 { 0 } else if self.tb_da { 9 } else { self.tb_o }), Panel::Food => format!("Food/{}", self.ft), Panel::Doi => format!("Doi/{}", self.dh_t),
             Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => format!("{:?}/{}", self.panel, self.stg), _ => format!("{:?}", self.panel),
         }
     }
@@ -216,7 +216,7 @@ impl App {
                 }
                 ui.add_space(4.0);
                 // cuộn tự làm: egui trượt quá xa sau mỗi lần vuốt và còn trôi tiếp cả khi bảng đã đóng
-                if let (Panel::Info(id), 3) = (self.panel.clone(), self.itab) { if let Some(i) = self.st.find(&id) { self.tb_ghim(ui, i); } }
+                if let (Panel::Info(id), 3) = (self.panel.clone(), self.itab) { if let Some(i) = self.st.find(&id) { self.tb_ghim(ui, i); } } if self.panel == Panel::Doi { self.doi_ghim(ui); }
                 let key = self.khoa_cuon();
                 if key != self.slast { self.svel = 0.0; self.sdrag = false; self.slast = key.clone(); }
                 let off0 = self.sv.get(&key).copied().unwrap_or(0.0);
@@ -225,7 +225,7 @@ impl App {
                     match self.panel.clone() {
                         Panel::Act => self.e_act(ui), Panel::Lau(i) => self.e_lau(ui, i), Panel::Quest => self.e_quest(ui), Panel::Ach => self.e_ach(ui), Panel::Ng => self.e_ng(ui),
                         Panel::Ban => self.e_ban(ui), Panel::Nen => self.e_nen(ui), Panel::DongPhu => self.e_dp(ui), Panel::Realms => self.e_realms(ui),
-                        Panel::Ht => self.e_ht(ui), Panel::Bc => self.e_bc(ui), Panel::Bd => self.e_bd(ui), Panel::Tg => self.e_tg(ui), Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
+                        Panel::Doi => self.e_doi(ui), Panel::Dt => self.e_dt(ui), Panel::Ht => self.e_ht(ui), Panel::Bc => self.e_bc(ui), Panel::Bd => self.e_bd(ui), Panel::Tg => self.e_tg(ui), Panel::Tb => self.e_tb(ui), Panel::Ptb => self.e_ptb(ui), Panel::Luu => self.e_luu(ui), Panel::Log => self.e_log(ui), Panel::Bank => self.e_bank(ui), Panel::Tui(t) => self.e_tui(ui, t),
                         Panel::Don => self.e_don(ui), Panel::Help => self.e_help(ui), Panel::Update => self.e_update(ui), Panel::Food => self.e_food(ui),
                         Panel::Market(t) => self.e_market(ui, t),
                         Panel::Event => self.e_event(ui), Panel::Den => self.e_den(ui),
@@ -461,9 +461,11 @@ impl App {
         }
     }
     fn e_bank(&mut self, ui: &mut eg::Ui) {
-        note(ui, "Mỗi giới dùng một loại linh thạch. Hàng của giới nào thì trả bằng tiền giới đó.");
-        let gi = t("GI"); let so: Vec<f64> = (0..4).map(|g| self.st.bal(g).floor()).collect();
-        da::luoi(ui, 2, 4, 66.0, |ui, g, r| { let cat = ui.clip_rect(); da::khoi(cat, r, da::THE, rgb(0x21424a), rgb(0x152b30)); da::hinh(cat, xu_bt(g), r.min.x + 28.0, r.center().y, 46.0, 1.0, 0.0); let x = r.min.x + 54.0; let w = r.max.x - x - 6.0; da::vua(ui, x, r.center().y - 15.0, &fmt_num(so[g]), 16.0, C_GOLD, w, 0.0); da::vua(ui, x, r.center().y + 3.0, CU[g], 12.0, C_INK, w, 0.0); da::vua(ui, x, r.center().y + 18.0, vs(&gi[g][0]), 11.0, C_DIM, w, 0.0); });
+        note(ui, "Mỗi giới dùng một loại linh thạch để đột phá và mua đồ. Chưa tới giới ấy thì đốt vào Hộ Tông Đại Trận, đá càng quý trận càng mạnh.");
+        for g in 0..4 { let q = crate::daitran::TR[g]; let c = Color::from_hex(q.5); let l = da::the_hinh(ui, 46.0, 46.0, da::THE, Some((mix(rgb(0x1f3d45), c, 0.12), rgb(0x12262b))), &[], false, |ui| {
+            da::hang(ui, 20.0, true, |ui| { ui.spacing_mut().item_spacing.x = 8.0; ui.label(RichText::new(["Hạ thạch", "Trung thạch", "Thượng thạch", "Tiên thạch"][g]).size(14.5)); ui.label(RichText::new(fmt_num(self.st.bal(g).floor())).size(16.0).color(C_GOLD)); });
+            ui.label(RichText::new(["Mua bán, độ kiếp tới cấp 189", "Mua bán, độ kiếp từ Đạo Tơ, cấp 190", "Mua bán, độ kiếp từ Chân Đồ, cấp 340", "Mua bán, độ kiếp từ Cự Đầu Viễn Cổ, cấp 430"][g]).size(12.8)); note(ui, &format!("Đốt vào {}: tu luyện +{:.0}%{}", q.0, q.1 * 100.0, if q.3 > 0.0 { format!(", sức cả đàn +{:.0}%.", q.3 * 100.0) } else { ".".into() })); }); da::hinh(ui.clip_rect(), xu_bt(g), l.anh.center().x, l.anh.center().y, 48.0, 1.0, 0.0); }
+        if self.dt_mo() && wide_i(ui, "dtr", "Mở Hộ Tông Đại Trận", true, true) { self.go(Panel::Dt); return; }
         for g in 0..3 {
             h2(ui, &format!("Đổi {} và {}", CU[g], CU[g + 1])); let bw = (ui.available_width() - 14.0) / 3.0; let k = 1100.0; let (co, tren) = (self.st.bal(g), self.st.bal(g + 1)); let mut chon = 0;
             ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; if da::nut(ui, "Đổi 1.100", K::Xanh, eg::vec2(bw, 38.0), co >= k, Some(xu_bt(g))) { chon = 1; } if da::nut(ui, "Đổi hết", K::Vang, eg::vec2(bw, 38.0), co >= k, Some(xu_bt(g))) { chon = 2; } if da::nut(ui, "Đổi 1", K::Xanh, eg::vec2(bw, 38.0), tren >= 1.0, Some(xu_bt(g + 1))) { chon = 3; } });
@@ -891,14 +893,6 @@ impl App {
         let tt = self.stg;
         note(ui, &if tt > self.st.max_tier() { format!("Giai đoạn {}: chưa mở, {}.", TN[tt], need_t(tt).to_lowercase()) } else { format!("Giai đoạn {}: {}. Dùng {}.", TN[tt], vs(&t("TR")[tt]), CU[GT[tt]]) });
     }
-    /// lưới chọn đội cá (tối đa 3); ok(f) quyết định cá được chọn
-    pub fn e_team(&mut self, ui: &mut eg::Ui, ok: fn(&Fish) -> bool, why: fn(&Fish) -> String) {
-        let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()); let team = self.st.team.clone();
-        if let Some(i) = self.luoi_ca(ui, &l, |a, i| { let f = &a.st.fish[i]; let o = ok(f); (if o { format!("{} · {}", vs(&t("LE")[&f.le][0]), fmt_num(f.cp())) } else { why(f) }, o, team.contains(&f.id)) }) {
-            let id = self.st.fish[i].id.clone(); let s = &mut self.st; s.team.retain(|i| s.fish.iter().any(|f| f.id == *i && ok(f)));
-            if let Some(p) = s.team.iter().position(|x| *x == id) { s.team.remove(p); } else { s.team.push(id); if s.team.len() > 3 { s.team.remove(0); } } self.st.save();
-        }
-    }
     fn e_bag(&mut self, ui: &mut eg::Ui) {
         self.e_wallet(ui); h2(ui, "Thương hội bày bán"); note(ui, "Hàng đổi mỗi 30 phút. Muốn đồ tốt hơn thì đánh trùm lịch luyện hoặc tự rèn.");
         let tt = self.st.max_tier(); let mut buy = None;
@@ -911,9 +905,8 @@ impl App {
     }
     fn e_tower(&mut self, ui: &mut eg::Ui) {
         let n = self.st.th + 1; let fo = foes(n); let team = self.st.team_fish(); let v = if team.is_empty() { -1.0 } else { let d: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); self.du_doan(&format!("th{}", n), |_| Battle::new(n, d.clone())) }; self.doi_dau(ui, &format!("Tầng {}", n), &team, &fo, v, sosuc::can_thap(n));
-        if wide_i(ui, "f_lichluyen", &if team.is_empty() { "Chọn cá ra trận bên dưới".to_string() } else { format!("Đánh tầng {}", n) }, !team.is_empty(), true) { self.start_fight(); return; }
-        note(ui, &format!("Đã vượt {} tầng. Chọn tối đa 3 cá trưởng thành, khỏe, không đói. Cứ 10 tầng gặp một trùm.", self.st.th));
-        self.e_team(ui, fit, |f| if f.stage() < 2 { "Chưa trưởng thành".into() } else if f.bq > 0 { "Đang bế quan".into() } else if f.tk == "xa" { "Đang thám hiểm".into() } else { "Đói hoặc bệnh".into() });
+        if wide_i(ui, "f_lichluyen", &if team.is_empty() { "Xếp đội ra trận".to_string() } else { format!("Đánh tầng {}", n) }, true, true) { if team.is_empty() { self.go(Panel::Doi); } else { self.start_fight(); } return; }
+        if wide_i(ui, "t_detu", "Xếp trận", true, false) { self.dh_t = 0; self.go(Panel::Doi); return; } note(ui, &format!("Đã vượt {} tầng. Cứ 10 tầng gặp một trùm. Vào tháp phải là cá trưởng thành, khỏe, không đói.", self.st.th));
         khac_che(ui);
     }
     fn e_pass(&mut self, ui: &mut eg::Ui) {
@@ -921,7 +914,7 @@ impl App {
         let n = self.st.ai; let c = ai_c(n).min(45); let team = self.st.team_a();
         if n < 225 {
             let s = n % 5; let fo = ai_foes(c, s); let v = if team.is_empty() { -1.0 } else { self.du_doan(&format!("ai{}", n), |d| Battle::new_ai(c, s, d)) }; self.doi_dau(ui, &format!("Ải {} · cửa {}/5", cg_name(c), s + 1), &team, &fo, v, sosuc::can_ai(c, s));
-            if wide_i(ui, "f_vuotai", if team.is_empty() { "Chọn cá ra trận bên dưới" } else { "Xông ải" }, !team.is_empty(), true) { self.start_ai(c, s); return; }
+            if wide_i(ui, "f_vuotai", if team.is_empty() { "Xếp đội ra trận" } else { "Xông ải" }, true, true) { if team.is_empty() { self.go(Panel::Doi); } else { self.start_ai(c, s); } return; } if wide_i(ui, "t_detu", "Xếp trận", true, false) { self.dh_t = 0; self.go(Panel::Doi); return; }
         } else { ui.label(RichText::new("Đã vượt hết mọi cửa ải.").color(C_GOLD)); }
         if n > 0 {
             let pc = ai_c(n.saturating_sub(1)); let ps = (n - 1) % 5; let mut q = 0; let bw = (ui.available_width() - 7.0) / 2.0;
@@ -932,8 +925,7 @@ impl App {
                 self.amsg = if done > 0 { format!("Quét {} lần: lần cuối được {}.", done, last) } else { "Đội đói hoặc bệnh, cho ăn rồi quét tiếp.".into() }; self.st.save();
             }
         }
-        h2(ui, "Đội ra trận"); note(ui, "Tối đa 3 cá, không bệnh, không đói, không bế quan. Con đang lịch luyện vẫn chọn được.");
-        self.e_team(ui, |f| f.ill.is_empty() && f.hg >= 15.0 && f.bq == 0 && f.tk != "xa", |f| if f.bq > 0 { "Đang bế quan".into() } else if f.tk == "xa" { "Đang thám hiểm".into() } else { "Đói hoặc bệnh".into() }); khac_che(ui);
+        khac_che(ui);
     }
     fn e_garden(&mut self, ui: &mut eg::Ui) {
         self.e_wallet(ui); self.e_stage(ui); let tt = self.stg; let lock = tt > self.st.max_tier(); let g = GT[tt]; let seed = State::seed_x(tt);

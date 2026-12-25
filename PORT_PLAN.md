@@ -288,3 +288,16 @@ Người chơi: "tôi nghĩ nên hiển thị chiến lực của boss", "cá c�
 - Tranh hiệu ứng `assets/chieu.webp` nay rộng 4096 (`chieu_anh::RONG`), pháp tướng để cỡ 900 điểm ảnh. Lời tả ở `tools/tranh_ai/loi_ph.py`, phóng to bằng `phongto.py` rồi mới đóng gói.
 - Uy và linh văn đáng thêm bao nhiêu phần sức thì đo bằng `mophong::gia_uy`, cộng vào `Fish::cp` qua `linhvan::cp_them` (Tổ +32%, Tiên +42%, đủ sáu món Đế phẩm +15%), để chiến lực nói đúng sức thật.
 - Boss từ chương 5 khó thêm: `rt/chinhsuc.py` lấy đội yếu nhất trong các bản mô phỏng, `rt/canboss.sh` chỉnh boss rồi sinh lại `can.rs`. Mô phỏng: vừa 22 tới 25 ngày, chăm 20, ít 46; boss khó phải thử 3 tới 9 trận.
+
+## 1.27.0 — màn hình chính một con, trang Xếp trận
+Người chơi: "có nên chỉ hiển thị 1 cá ở màn hình chính không? còn lại cá như 1 đồng đội, bấm vào xếp trận đánh phó bản, đánh cốt truyện".
+- `src/xeptran.rs` lo hết. `State.mh` 0 là một con, 1 là cả đàn; `App::don()`. Chủ tướng là `team[0]` (`App.chu`), không có đội thì con khỏe nhất. `App.mhz` 1 là phóng to hết cỡ, 0 là cỡ thường trong đàn; mọi chỗ vẽ và tính chạm đi qua `fsize` và `hien_ca`. Ở màn một con thì `here()` là mọi con đang ở nhà, không phân biệt hồ.
+- `App.thanh`: bề cao thanh đội hình, `tank()` bớt đi bấy nhiêu, nên trứng, đồ trang trí, đáy bể tự dời lên. Đang độ kiếp thì thanh trượt xuống trả chỗ cho cảnh.
+- Thủy quái: `mon_vao` lấy mười hai con khỏe nhất ở mọi hồ, `mhz` về 0, xong thì cả đàn mờ dần (`mon_d`).
+- Vị trí: `State.team` giữ đúng ba ô, ô trống là chuỗi rỗng. `Fish.vt` (không lưu) do `vt_dong` tính lại mỗi giây và mỗi lần xếp; `Battle::with_foes` cộng theo `VT_X`, `muc_danh` cho địch nhắm tiên phong 40%.
+- Bảng chọn cá cũ ở Tháp, Vượt ải, Vạn Tông Bảng đã bỏ, mọi nơi dẫn về `Panel::Doi`; `the_doi` là thẻ đội hình gọn đặt ở các trang đánh nhau.
+- Trang thử: `chu`, `dan`, `doi` (NGU_RK, NGU_HH, NGU_TAB, NGU_O).
+- `ca::dai` cho biết đuôi và mũi vươn ra bao xa; `chu_co`, `chu_cho` dựa vào đó để cá đuôi dài không lòi khỏi màn hình.
+- `src/daitran.rs`: Hộ Tông Đại Trận, vì người chơi hỏi "chưa thấy tác dụng của trung phẩm thạch, thượng phẩm thạch và tiên thạch để làm gì cả". `State.dtr` là phẩm đá đang đốt và giờ cháy hết, `TR` là bốn trận, `gia` là số đá mỗi giờ theo cảnh giới, `dt_them` đặt thêm giờ (khác phẩm thì trả lại phần chưa cháy). Ăn vào tu luyện (`exp_rate`, `dt_vang` cho lúc vắng mặt), vượt kiếp (`kp_ct`), sức cả đàn (`push_mods`, nên chiến lực cũng tăng), thủy quái (`Mon.x`). Mở ở cảnh giới 3.
+- Mô phỏng có trận: vừa 21 ngày, chăm 16, ít 39; không trận (`MP_KDT=1`) là 23, 17, 41. `rt/nhip.sh <thư mục> <hạt...>` chạy ba kiểu người chơi rồi in bảng ngày. Vị trí và trận chưa tính vào cỡ boss; 1.28.0 thêm tiên tổ xong thì chỉnh boss một thể.
+- Trang thử: `dt`, `dtb` (NGU_G 0..3 trận đang chạy, 4 là tắt), `bank`.

@@ -12,13 +12,13 @@ pub struct Dan { pub a: Vec2, pub t: f32, pub d: f32, pub el: usize, pub sat: f3
 /// cử động của một con cá: 0 vừa ra chiêu, 1 bị hất văng
 pub struct Dong { pub id: String, pub k: u8, pub t: f32 }
 /// ph: 0 chui ra, 1 đánh nhau, 2 tan biến, 3 bỏ chạy. d: 1 đứng bên phải bể, -1 bên trái
-pub struct Mon { pub tk: String, pub sp: &'static str, pub n: String, pub d: f32, pub ph: u8, pub t: f32, pub hp: f32, pub hv: f32, pub hit: f32, pub lao: f32, pub hl: f32, pub xong: f32, pub doi: Vec<String>, pub luot: usize, pub cd: f32, pub pd: f32, pub dan: Vec<Dan>, pub dong: Vec<Dong>, pub lay: f64, pub loi: String, pub rung: f32, pub cham: u32, pub no: Vec<(Vec2, f32, usize, f32)> }
+pub struct Mon { pub tk: String, pub sp: &'static str, pub n: String, pub d: f32, pub ph: u8, pub t: f32, pub hp: f32, pub hv: f32, pub hit: f32, pub lao: f32, pub hl: f32, pub xong: f32, pub doi: Vec<String>, pub luot: usize, pub cd: f32, pub pd: f32, pub dan: Vec<Dan>, pub dong: Vec<Dong>, pub lay: f64, pub loi: String, pub rung: f32, pub cham: u32, pub no: Vec<(Vec2, f32, usize, f32)>, /* đại trận trợ lực: đòn của đàn đau gấp mấy */ pub x: f32 }
 fn kep(q: f32) -> f32 { q.clamp(0.0, 1.0) }
 fn ra(q: f32) -> f32 { 1.0 - (1.0 - kep(q)).powi(3) }
 fn nay(q: f32) -> f32 { let u = kep(q) - 1.0; 1.0 + 2.70158 * u * u * u + 1.70158 * u * u }
 fn rf(a: f32, b: f32) -> f32 { a + (b - a) * r() as f32 }
 impl Mon {
-    pub fn moi(tk: &str, i: usize, d: f32, doi: Vec<String>) -> Mon { Mon { tk: tk.into(), sp: crate::chuong::CH[i].sp, n: format!("Hắc ảnh {}", MP[i].boss), d, ph: 0, t: 0.0, hp: 1.0, hv: 1.0, hit: 0.0, lao: 0.0, hl: 0.0, xong: -1.0, doi, luot: 0, cd: 0.4, pd: 3.0, dan: vec![], dong: vec![], lay: 0.0, loi: String::new(), rung: 0.0, cham: 0, no: vec![] } }
+    pub fn moi(tk: &str, i: usize, d: f32, doi: Vec<String>) -> Mon { Mon { tk: tk.into(), sp: crate::chuong::CH[i].sp, n: format!("Hắc ảnh {}", MP[i].boss), d, ph: 0, t: 0.0, hp: 1.0, hv: 1.0, hit: 0.0, lao: 0.0, hl: 0.0, xong: -1.0, doi, luot: 0, cd: 0.4, pd: 3.0, dan: vec![], dong: vec![], lay: 0.0, loi: String::new(), rung: 0.0, cham: 0, no: vec![], x: 1.0 } }
     /// giữa thân thủy quái
     pub fn giua(&self, o: Rect) -> Vec2 { vec2(o.x + o.w * (0.5 + 0.25 * self.d), o.y + o.h * 0.44) }
     /// chỗ đứng của con thứ j trong đội hình, theo phần của bể
@@ -29,7 +29,7 @@ impl Mon {
         let g = self.giua(o); let h = (g - p).normalize_or_zero(); let mut v = Vec2::ZERO; for d in &self.dong { if d.id == id { v += match d.k { 0 => h * 22.0 * (kep(d.t / 0.35) * PI).sin(), _ => -h * 74.0 * (kep(d.t / 0.75) * PI).sin().powf(0.7) + vec2(0.0, (d.t * 34.0).sin() * 5.0 * (1.0 - kep(d.t / 0.75))) }; } }
         if self.xong >= 0.0 { if let Some(j) = self.doi.iter().position(|x| x == id) { let q = kep((self.xong - 0.18 - j as f32 * 0.045) / 0.72); let e = if q < 0.45 { (q / 0.45).powi(2) } else { 1.0 - ra((q - 0.45) / 0.55) }; v += (g - p) * 0.90 * e; } } v
     }
-    fn bot(&mut self, x: f32) { if self.ph == 1 { self.hp = (self.hp - x).max(0.0); self.hit = 0.22; } }
+    fn bot(&mut self, x: f32) { if self.ph == 1 { self.hp = (self.hp - x * self.x).max(0.0); self.hit = 0.22; } }
     /// người chơi chạm một cái
     pub fn vo(&mut self) -> bool { if self.ph != 1 { return false; } self.cham += 1; self.bot(DAM.1); if self.xong < 0.0 { self.hl = (self.hl + 0.07).min(1.0); } true }
     /// chạy dt giây. `dam(j)`: con thứ j ra chiêu, cho biết hành và số sát thương để hiện; `None` là con đó không đánh được. Trả về việc vừa xảy ra
@@ -59,8 +59,8 @@ impl State {
 }
 impl App {
     pub fn mon_vao(&mut self, tk: &str) {
-        let mut l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| { let f = &self.st.fish[i]; !away(f) && State::home(f) == tk && f.bq == 0 }).collect(); l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()); l.truncate(12); if l.is_empty() { return; }
-        let tb: f32 = l.iter().map(|&i| self.st.fish[i].x).sum::<f32>() / l.len() as f32; let d = if tb < 0.5 { 1.0 } else { -1.0 }; let i = self.st.mon_chon(); let m = Mon::moi(tk, i, d, l.iter().map(|&i| self.st.fish[i].id.clone()).collect()); crate::nhatky::tin(format!("Thủy quái: {} vào bể, đội {} con", m.n, m.doi.len())); self.mon = Some(m); self.play = None;
+        let mut l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| { let f = &self.st.fish[i]; !away(f) && (self.don() || State::home(f) == tk) && f.bq == 0 }).collect(); l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()); l.truncate(12); if l.is_empty() { return; }
+        let tb: f32 = l.iter().map(|&i| self.st.fish[i].x).sum::<f32>() / l.len() as f32; let d = if tb < 0.5 { 1.0 } else { -1.0 }; let i = self.st.mon_chon(); let mut m = Mon::moi(tk, i, d, l.iter().map(|&i| self.st.fish[i].id.clone()).collect()); m.x = 1.0 + self.st.dt_quai() as f32; crate::nhatky::tin(format!("Thủy quái: {} vào bể, đội {} con", m.n, m.doi.len())); self.mon = Some(m); self.play = None;
     }
     pub fn mon_buoc(&mut self, dt: f32) {
         let Some(mut m) = self.mon.take() else { return }; let o = self.tank(); let ds: Vec<(String, Vec2, usize, String)> = self.st.fish.iter().filter(|f| m.doi.contains(&f.id) && f.ill.is_empty() && !away(f)).map(|f| { let b = f.bst(); (f.id.clone(), self.fish_pos(f), LE_KEYS.iter().position(|k| *k == f.le).unwrap_or(0), fmt_num((b[1].max(b[2]) * (0.9 + r() * 0.3)).round())) }).collect();

@@ -20,7 +20,7 @@ pub struct Unit {
     /// trạng thái của tuyệt kỹ mới (độc, băng, phản đòn...)
     pub tt: Tt,
     /// linh văn sáu ô pháp bảo, lúc phản chấn gần nhất, đã dùng hộ mệnh chưa; uy của phẩm, đã đứng dậy chưa (linhvan.rs)
-    pub lv: [f64; 6], pub lvt: f64, pub hm: bool, pub uy: usize, pub hd: bool,
+    pub lv: [f64; 6], pub lvt: f64, pub hm: bool, pub uy: usize, pub hd: bool, /* vị trí trong đội: 1 chủ tướng, 2 tiên phong, 3 hộ pháp (xeptran.rs) */ pub vt: u8,
 }
 pub struct Fx { pub x: f32, pub y: f32, pub s: String, pub c: Color, pub t: f32, pub z: f32 }
 pub struct Battle {
@@ -57,9 +57,9 @@ pub struct Battle {
 }
 
 pub fn unit(f: Fish, b: [f64; 4], foe: bool, boss: bool) -> Unit {
-    let sks = sk_set(&f); let (lv, uy) = if foe { ([0.0; 6], 0) } else { (crate::linhvan::lv_cua(&f), f.rk()) };
+    let sks = sk_set(&f); let (lv, uy, vt) = if foe { ([0.0; 6], 0, 0) } else { (crate::linhvan::lv_cua(&f), f.rk(), f.vt) };
     Unit { f, hp: b[0], max: b[0], atk: b[1], lin: b[2], spd: b[3], cd: 0.6 + r() * 1.2, rg: if foe { 0.0 } else { 30.0 }, foe, boss,
-        sh: 0.0, an: 0.0, hit: 0.0, slow: 0.0, stun: 0.0, bn: 0.0, bd: 0.0, bt2: 0.0, bf: 0.0, bm: 1.0, tri: 1.0, sks, si: 0, x: 0.0, y: 0.0, dd: false, hv: b[0], die: 0.0, sp: "", ao: 0.0, nuot: 0.0, gkh: 0.0, cuong: false, tt: Tt::default(), lv, lvt: -9.0, hm: false, uy, hd: false }
+        sh: 0.0, an: 0.0, hit: 0.0, slow: 0.0, stun: 0.0, bn: 0.0, bd: 0.0, bt2: 0.0, bf: 0.0, bm: 1.0, tri: 1.0, sks, si: 0, x: 0.0, y: 0.0, dd: false, hv: b[0], die: 0.0, sp: "", ao: 0.0, nuot: 0.0, gkh: 0.0, cuong: false, tt: Tt::default(), lv, lvt: -9.0, hm: false, uy, hd: false, vt }
 }
 fn genes(k: &str, n: usize) -> Gene {
     let s = sp(k); let v = || 0.88 + r() * 0.24;
@@ -107,10 +107,13 @@ impl Battle {
         let mut els: Vec<String> = mine.iter().flat_map(|&i| { let f = &b.u[i].f; let mut v = vec![f.le.clone()]; if !f.le2.is_empty() { v.push(f.le2.clone()); } v }).collect();
         els.sort(); els.dedup();
         if mine.len() >= 3 && els.len() >= 3 { for &i in &mine { b.u[i].tri = 1.12; } b.ban = Some(("Tam Hành Trận".into(), hex("#ffe08a"), 1.8, "Đội đủ 3 hệ, công +12%".into())); }
+        let x = crate::xeptran::VT_X; for u in b.u.iter_mut().filter(|u| !u.foe) { match u.vt { 1 => u.atk *= 1.0 + x.0, 2 => { u.max *= 1.0 + x.1; u.hp = u.max; u.hv = u.max; } 3 => { u.lin *= 1.0 + x.2; u.lv[2] += x.3; } _ => {} } }
         b.uy_vao(); b
     }
     pub fn vis(&mut self, k: Vk, el: &str, a: usize, b: usize, d: f32) { if !self.nhin { return; } let p = |u: &Unit| vec2(u.x, u.y); let pow = if self.u[b].boss { 1.35 } else { 1.0 }; let v = Vfx { k, el: el_i(el), a: p(&self.u[a]), b: p(&self.u[b]), t: -self.dl, d, big: self.big, sd: (r() * 40.0) as f32, pow, nhe: self.nhe }; self.v.push(v); if self.v.len() > 60 { self.v.remove(0); } }
     fn alive(&self, foe: bool) -> Vec<usize> { self.phe(foe) }
+    /// đòn thường của a nhắm vào ai: kẻ đang khiêu khích, rồi tiên phong (địch đánh mình), còn lại hú họa
+    pub fn muc_danh(&self, a: usize, es: &[usize]) -> usize { if let Some(i) = self.muc_khieu(self.u[a].foe) { return i; } if self.u[a].foe && es.len() > 1 { if let Some(&i) = es.iter().find(|&&i| self.u[i].vt == 2) { if r() < crate::xeptran::VT_X.4 { return i; } } } any(es) }
     pub fn dmg(&mut self, a: usize, b: usize, mut v: f64, el: Option<&str>) -> f64 {
         let e0 = el.map(|s| s.to_string()).unwrap_or_else(|| self.u[a].f.le.clone());
         let ble = self.u[b].f.le.clone();
@@ -189,7 +192,7 @@ impl Battle {
                 let es = self.alive(!self.u[a].foe);
                 if !es.is_empty() {
                     if self.u[a].rg >= 100.0 && self.u[a].foe && !cam { self.chieu(a, true); }
-                    else { let (mut n, q) = self.luat_can(a); let ta = !self.u[a].foe; if ta && p.kep > 0.0 && r() < p.kep { n += 1; } self.chay_mau(a); if self.u[a].hp <= 0.0 { continue; } for j in 0..n { let es = self.alive(!self.u[a].foe); if es.is_empty() { break; } let t0 = self.muc_khieu(self.u[a].foe).unwrap_or_else(|| any(&es)); let v = self.u[a].atk * q; let anh = self.u[a].tt.anh; if anh.0 > 0.0 && j == 0 { for m in 0..anh.1 { self.dl = 0.30 + 0.09 * m as f32; self.dmg(a, t0, self.u[a].atk * anh.2, None); } } self.dl = 0.2 + 0.12 * j as f32; self.dmg(a, t0, v, None); if j == 0 { self.kiem_khi(a, t0); } if ta && self.u[t0].hp > 0.0 { if p.dot > 0.0 && r() < p.dot { let d = self.u[a].atk * 0.24; let u = &mut self.u[t0]; u.bn = 3.0; u.bd = u.bd.max(d); } if p.cham > 0.0 && r() < p.cham { self.u[t0].slow = self.u[t0].slow.max(3.0); } } } self.dl = 0.0; self.them_no(a, 24.0 * mt.no * if ta { 1.0 + p.nog } else { 1.0 }); self.u[a].an = 0.35; }
+                    else { let (mut n, q) = self.luat_can(a); let ta = !self.u[a].foe; if ta && p.kep > 0.0 && r() < p.kep { n += 1; } self.chay_mau(a); if self.u[a].hp <= 0.0 { continue; } for j in 0..n { let es = self.alive(!self.u[a].foe); if es.is_empty() { break; } let t0 = self.muc_danh(a, &es); let v = self.u[a].atk * q; let anh = self.u[a].tt.anh; if anh.0 > 0.0 && j == 0 { for m in 0..anh.1 { self.dl = 0.30 + 0.09 * m as f32; self.dmg(a, t0, self.u[a].atk * anh.2, None); } } self.dl = 0.2 + 0.12 * j as f32; self.dmg(a, t0, v, None); if j == 0 { self.kiem_khi(a, t0); } if ta && self.u[t0].hp > 0.0 { if p.dot > 0.0 && r() < p.dot { let d = self.u[a].atk * 0.24; let u = &mut self.u[t0]; u.bn = 3.0; u.bd = u.bd.max(d); } if p.cham > 0.0 && r() < p.cham { self.u[t0].slow = self.u[t0].slow.max(3.0); } } } self.dl = 0.0; self.them_no(a, 24.0 * mt.no * if ta { 1.0 + p.nog } else { 1.0 }); self.u[a].an = 0.35; }
                 }
                 self.u[a].cd = (2.4 / (0.6 + self.u[a].spd / 70.0)).max(0.5);
             }

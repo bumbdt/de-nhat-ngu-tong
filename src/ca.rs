@@ -21,6 +21,12 @@ pub fn dau(k: &str, lk: &Look, x: f32, y: f32, size: f32, face: f32, t: f32, til
     Some(Dau { mat: cho(u, (b.mat[1] - b.truc) * py), dinh: cho(v, l(v)), mui: (cho(v + 0.07, l(v + 0.07)) - cho(v - 0.10, l(v - 0.10))).normalize_or_zero(), day: (tram(&b.tr, v) + tram(&b.du, v)) * py })
 }
 
+/// từ giữa thân ra tới ngọn đuôi, ra tới mũi: để biết con cá chiếm bao nhiêu bề ngang
+pub fn dai(k: &str, lk: &Look, size: f32) -> (f32, f32) {
+    let Some(b) = o(k).or_else(|| o("bay")) else { return (size * 1.6, size * 1.2) }; let len = size * 2.3 * b.co * (shape(k)["len"].as_f64().unwrap_or(1.0) as f32).powf(0.6); let px = len / (b.duoi - b.mui); let tk = 1.0 + (lk.t.clamp(0.6, 1.9) - 1.0) * 0.45;
+    (0.5 * len + (b.bo[2] - b.duoi).max(0.0) * px * tk, 0.5 * len + (b.mui - b.bo[0]).max(0.0) * px)
+}
+
 impl Gfx {
     /// vẽ cá bằng tranh; false nếu máy không chạy được shader. (x, y) giữa thân, size nửa thân, face 1 quay phải, -1 quay trái, ở giữa là đang quay đầu
     pub fn ca_ve(&self, k: &str, lk: &Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32, dim: f32) -> bool {
