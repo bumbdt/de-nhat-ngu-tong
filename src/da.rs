@@ -244,7 +244,7 @@ pub fn the_hai_dong(ui: &mut eg::Ui, ten: &[(&str, &str)], cur: usize, bao: u32)
     for (i, (t, b)) in ten.iter().enumerate() {
         let q = eg::Rect::from_min_size(eg::pos2(r.min.x + 3.0 + tw * i as f32, r.min.y + 3.0), eg::vec2(tw - if i + 1 < ten.len() { 2.0 } else { 0.0 }, 44.0)); let resp = ui.interact(q, ui.id().with(("the2", i)), eg::Sense::click()); reg(&resp, t, true); let on = i == cur;
         if on { let (a, b) = K::Vang.mau(); khoi(cat, q, NUT, a, b); } else if resp.is_pointer_button_down_on() { khoi(cat, q, THE, rgb(0x24474d), rgb(0x1a343a)); }
-        hinh(cat, b, q.center().x, q.min.y + 15.0, 25.0, if on { 1.0 } else { 0.85 }, 0.0); vua(ui, q.center().x, q.max.y - 9.5, t, 11.0, if on { e32(rgb(0x35200a)) } else { C_INK }, q.width() - 3.0, 0.5); if bao >> i & 1 == 1 && !on { de(cat, "u_canh", q.max.x - 11.0, q.min.y + 9.0, 15.0); } if resp.clicked() { crate::sfx("tap"); kq = Some(i); }
+        hinh(cat, b, q.center().x, q.min.y + 15.0, 25.0, if on { 1.0 } else { 0.85 }, 0.0); vua(ui, q.center().x, q.max.y - 9.5, t, 11.0, if on { e32(rgb(0x35200a)) } else { C_INK }, tw + 1.0, 0.5); if bao >> i & 1 == 1 && !on { de(cat, "u_canh", q.max.x - 11.0, q.min.y + 9.0, 15.0); } if resp.clicked() { crate::sfx("tap"); kq = Some(i); }
     }
     kq
 }
