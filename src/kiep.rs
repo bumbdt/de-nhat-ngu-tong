@@ -35,6 +35,8 @@ pub struct Kp {
     pub chu: (String, f32, Color), pub mon: f32, pub lech: Vec2, pub tran: bool,
     /// vật hộ kiếp đang dùng: loại, phẩm; Xuất Thế Kiếp: bậc, có phải giống mới không
     pub vk: Option<(usize, usize)>, pub xt: (u8, bool),
+    /// người chơi bấm Bỏ qua giữa cảnh
+    pub bo: bool,
 }
 const HUSH: f32 = 0.75;
 /// Dap cần mấy lần chạm; Vong và Kim lệch bao nhiêu thì còn được điểm
@@ -65,6 +67,8 @@ pub fn cac_dot(lk: usize, m: u8, nhanh: bool) -> Vec<Dot> {
 }
 /// hành khắc được hành e
 pub fn tri(e: usize) -> usize { (0..5).find(|&x| khac_ko(LE_KEYS[x], LE_KEYS[e])).unwrap_or(0) }
+/// hành e khắc được hành nào
+fn khac_ai(e: usize) -> usize { (0..5).find(|&x| khac_ko(LE_KEYS[e], LE_KEYS[x])).unwrap_or(0) }
 
 impl Kp {
     pub fn dot(&self) -> Option<&Dot> { self.w.get(self.i) }
@@ -167,9 +171,16 @@ impl App {
         let lk = if m == 0 { loai(&self.st.fish[i]) } else { 7 }; let kn = match m { 0 => format!("kl{}", lk), m => format!("kp{}", m) }; let da_xem = self.st.st.get(&kn).copied().unwrap_or(0.0); self.st.st_add(&kn, 1.0); let nhanh = if m == 0 { da_xem >= 3.0 && lk < THUONG_ } else { da_xem >= 1.0 };
         let f = self.st.fish[i].clone(); let from = self.fish_pos(&f); self.panel = Panel::None; self.back.clear(); sfx("gather"); if m == 0 { crate::nhatky::tin(format!("Độ kiếp: {} gặp {}", f.n, LK[lk].n)); }
         let p0 = match m { 0 => self.st.kp_p(i), 1 => self.st.hh_p(i), _ => 100.0 }; let tran = f.kt > 0;
-        Kp { id: f.id.clone(), m, f, hh: String::new(), lk, w: cac_dot(lk, m, nhanh), i: 0, ph: 0, t: 0.0, ok: false, from, fl: 0.0, a: 0.0, shake: 0.0, bolts: vec![], v: vec![], big: String::new(), sub: String::new(), sub2: String::new(), msg: String::new(), hit: false, nhanh, p0, rol: r() * 100.0, tu: if m == 2 { 1.7 } else if nhanh { 1.9 } else if da_xem < 1.0 { 3.4 } else { 2.4 }, s: vec![], mt: vec![], da: false, dem: 0.0, gio: 1.0, can: (0.0, 0.0), chon: [0, 1, 2], bong: [0, 1, 2], doi: vec![], hoi: 99, goc: 0.0, lc: -9.0, chu: (String::new(), 0.0, WHITE), mon: 0.0, lech: Vec2::ZERO, tran, vk: None, xt: (0, false) }
+        Kp { id: f.id.clone(), m, f, hh: String::new(), lk, w: cac_dot(lk, m, nhanh), i: 0, ph: 0, t: 0.0, ok: false, from, fl: 0.0, a: 0.0, shake: 0.0, bolts: vec![], v: vec![], big: String::new(), sub: String::new(), sub2: String::new(), msg: String::new(), hit: false, nhanh, p0, rol: r() * 100.0, tu: if m == 2 { 1.7 } else if nhanh { 1.9 } else if da_xem < 1.0 { 3.4 } else { 2.4 }, s: vec![], mt: vec![], da: false, dem: 0.0, gio: 1.0, can: (0.0, 0.0), chon: [0, 1, 2], bong: [0, 1, 2], doi: vec![], hoi: 99, goc: 0.0, lc: -9.0, chu: (String::new(), 0.0, WHITE), mon: 0.0, lech: Vec2::ZERO, tran, vk: None, xt: (0, false), bo: false }
     }
     pub fn kiep(&mut self, i: usize) { let mut k = self.kp_new(i, 0); if !State::vk_mien(&self.st.fish[i]) { k.vk = Some((k.lk, self.st.vk_san(i).unwrap_or(self.st.fish[i].tier()))); } self.st.vk_dung(i); self.kp = Some(k); }
+    /// cảnh đáng diễn cả khi người chơi đã bớt cảnh: con trong đội ra trận, loại kiếp chưa từng xem, kiếp giữ cổng
+    pub fn kiep_nen_xem(&self, i: usize) -> bool { let f = &self.st.fish[i]; let j = loai(f); self.st.team.contains(&f.id) || j >= THUONG_ || self.st.st.get(&format!("kl{}", j)).copied().unwrap_or(0.0) < 1.0 }
+    /// độ kiếp không diễn cảnh, chỉ báo kết quả
+    pub fn kiep_lang(&mut self, i: usize) {
+        let f = self.st.fish[i].clone(); let l = LK[loai(&f)].n; let p = self.st.kp_p(i); let x = r() * 100.0; self.st.vk_dung(i); if self.st.break_up(i, x < p).is_empty() { return; } self.st.save(); let sau = cg_name(self.st.fish[i].cg); sfx(if x < p { "magic" } else { "lose" });
+        crate::nhatky::tin(format!("Độ kiếp không diễn cảnh: {} gặp {}, tỉ lệ {:.0}%, gieo {:.0}", f.n, l, p, x)); self.say(if x < p { format!("{} vượt {}, lên {}.", f.n, l, sau) } else { format!("{} không qua được {}, hao 30% kinh nghiệm.", f.n, l) });
+    }
     /// hóa hình: kết quả gốc đã định và đã lưu ngay, cảnh diễn lại (con cá vẽ theo hình cũ cho tới lúc lộ diện). Góp sức đủ thì lật được kết quả thua sát nút
     pub fn kiep_hh(&mut self, i: usize, hh: &str) {
         let old = self.st.fish[i].clone(); let mut k = self.kp_new(i, 1); let Some(m) = self.st.hh_try_r(i, hh, k.rol) else { return }; self.st.save();
@@ -180,7 +191,7 @@ impl App {
         let mut k = self.kp_new(i, 2); let Some(m) = self.st.ascend(i) else { return false }; self.st.save(); k.ok = true; k.msg = m; self.kp = Some(k); true
     }
     pub fn kp_skip_r(&self) -> Rect { let t = self.tank(); Rect::new(t.x + t.w - 88.0, t.y + t.h - 48.0, 78.0, 36.0) }
-    pub fn kp_skip(&mut self) { if let Some(k) = self.kp.as_mut() { if k.ph < 3 { k.ph = 2; k.t = HUSH; } else { k.t = 99.0; } } }
+    pub fn kp_skip(&mut self) { if let Some(k) = self.kp.as_mut() { if k.ph < 3 { k.bo = true; k.ph = 2; k.t = HUSH; } else { k.t = 99.0; } } }
     /// nút bày trận lúc mây đang tụ
     fn kp_tran_r(&self, o: &San) -> Rect { Rect::new(o.c.x - 112.0, (o.c.y + 112.0).min(o.o.y + o.o.h - 210.0), 224.0, 46.0) }
     fn kp_c(&self) -> Vec2 { let t = self.tank(); vec2(t.x + t.w * 0.5, t.y + t.h * 0.50) }
@@ -195,7 +206,7 @@ impl App {
         if std::env::var("NGU_GIOI").is_ok() { let (a, b) = k.gioi(&o); if a.is_some() { nhan = a; } giu |= b; }
         match k.ph {
             0 => {
-                if k.m == 0 && !k.tran { if let (Some(p), Some(i)) = (nhan, self.st.find(&k.id)) { if self.kp_tran_r(&o).contains(p) && self.st.kt_bay(i) { k.tran = true; k.p0 = self.st.kp_p(i); k.tu = k.tu.max(k.t + 0.9); k.chu = ("Trận thành".into(), 1.0, hex("#ffe08a")); k.fl = 0.5; self.kp_vong(&mut k, &o, 0, 2.6); sfx("magic"); self.st.save(); } } }
+                if k.m < 2 && !k.tran { if let (Some(p), Some(i)) = (nhan, self.st.find(&k.id)) { if self.kp_tran_r(&o).contains(p) && self.st.kt_bay(i) { k.tran = true; if k.m == 1 { self.st.fish[i].kt = 0; k.p0 = (k.p0 + 10.0).min(95.0); } else { k.p0 = self.st.kp_p(i); } k.tu = k.tu.max(k.t + 0.9); k.chu = ("Trận thành".into(), 1.0, hex("#ffe08a")); k.fl = 0.5; self.kp_vong(&mut k, &o, 0, 2.6); sfx("magic"); self.st.save(); } } }
                 if k.t >= k.tu { k.t = 0.0; if k.w.is_empty() { k.ph = 2; } else { k.ph = 1; k.vao(&o); } }
             }
             1 => {
@@ -210,18 +221,19 @@ impl App {
                     k.sub2 = if moi != 0 && loaikiep::an_du(f.ka) && !loaikiep::an_du(cu) { format!("Đủ mười hai ấn: {}, mọi chỉ số +{}%", loaikiep::AN_DU.0, loaikiep::AN_DU.1) } else if moi != 0 { format!("Được {}: {}", LK[k.lk].an.0, an_ta(k.lk)) } else { ho.clone() }; k.f = f.clone();
                     if hm { self.st.ti += 1.0; self.st.ngoc += 2.0; self.st.st_add("kpm", 1.0); k.sub2 = format!("{}Vượt kiếp hoàn mỹ, thưởng 2 ngọc, 1 Thiên Ti", if moi != 0 { format!("{} · ", k.sub2) } else { String::new() }); } self.st.save();
                 } else if k.m == 1 {
-                    if good && !k.ok { if let Some(i) = ix { self.st.hh_cuu(i, &k.hh); self.st.save(); } } if good { if let Some(i) = ix { k.f = self.st.fish[i].clone(); } } k.big = if good { "HÓA HÌNH THÀNH CÔNG".into() } else { "HÓA HÌNH THẤT BẠI".into() }; k.sub = if good { format!("Trở thành {}", hh_name(&k.hh)) } else { "Hoàn lại 20 ngọc".into() }; k.sub2 = ho.clone();
+                    if good && !k.ok { if let Some(i) = ix { self.st.hh_cuu(i, &k.hh); self.st.save(); } } if good { if let Some(i) = ix { k.f = self.st.fish[i].clone(); } } k.big = if good { "HÓA HÌNH THÀNH CÔNG".into() } else { "HÓA HÌNH THẤT BẠI".into() }; k.sub = if good { format!("Trở thành {}", hh_name(&k.hh)) } else { format!("Hoàn lại 20 ngọc, lần sau tỉ lệ +{}%", HH_QUEN) }; k.sub2 = ho.clone();
                 } else if k.m == 3 {
                     if let Some(i) = ix { if good != k.ok { self.st.xt_ghi(i, k.xt.0, good); } if good { self.st.ti += k.xt.0 as f64; } self.st.save(); k.f = self.st.fish[i].clone(); } let hm = k.f.hm.as_ref().and_then(|h| hx(&h.k).map(|d| (vs(&d[0]), h.l))); k.big = if good { "XUẤT THẾ THÀNH CÔNG".into() } else { "BỊ TRỜI PHONG ẤN".into() };
                     k.sub = match (good, hm) { (true, Some((n, l))) => format!("Huyết mạch {} được tôi luyện, lên cấp {}", n, l), (true, None) => "Dị biến được trời thừa nhận".into(), (false, Some((n, _))) => format!("Trứng vẫn an toàn, huyết mạch {} ngủ yên tới {}", n, cg_name(k.f.xan)), (false, None) => format!("Trứng vẫn an toàn, mọi chỉ số -10% tới {}", cg_name(k.f.xan)) }; k.sub2 = if good { format!("Thiên Đố Ấn: mọi chỉ số +{}%", if k.xt.0 >= 3 { 10 } else { 6 }) } else { ho.clone() };
                 } else { k.big = "PHI THĂNG".into(); k.sub = "Phá không mà đi, danh lưu Phi Thăng Bảng".into(); }
-                k.ok = good; crate::nhatky::tin(format!("Kiếp loại {} ({}) kết quả: {}, góp sức {:.0}%", k.m, LK[k.lk].k, k.big, gop)); k.chu.1 = 0.0;
+                k.ok = good; crate::nhatky::tin(format!("Kiếp loại {} ({}) kết quả: {}, tỉ lệ {:.0}%, góp sức {:.0}%, gieo {:.0}{}", k.m, LK[k.lk].k, k.big, k.p0, gop.max(0.0) + 0.0, k.rol, if k.bo { ", bỏ qua cảnh" } else { "" })); k.chu.1 = 0.0;
                 k.fl = if good { 1.1 } else { 0.5 }; k.shake = if good { 0.7 } else { 0.4 }; sfx(if good { "bloom" } else { "lose" }); if good { sfx("rare"); } self.kp_vong(&mut k, &o, if good { 0 } else { 4 }, 3.0);
             },
             _ => if k.t >= dur3(&k) {
+                self.bo_lien = if k.bo && k.m == 0 { self.bo_lien.saturating_add(1) } else { 0 }; let nhac = self.bo_lien == 3 && self.st.kpc == 0;
                 self.kp_wait = 2.5; if let Some(i) = self.st.find(&k.id) { let f = &mut self.st.fish[i]; f.x = (c.x - tank.x) / tank.w; f.y = (c.y - tank.y) / tank.h; self.mot.remove(&k.id); }
                 if k.m == 3 { self.no_start(k.id.clone(), k.xt.1); return None; }
-                if k.m == 2 { if self.panel == Panel::None { self.open(Panel::Ptb); } return Some(k.msg); } return None;
+                if k.m == 2 { if self.panel == Panel::None { self.open(Panel::Ptb); } return Some(k.msg); } return nhac.then(|| "Không muốn xem cảnh độ kiếp mỗi lần thì tắt ở Đệ tử, Tu luyện, mục Xem đủ cảnh độ kiếp.".to_string());
             }
         }
         self.kp = Some(k); None
@@ -319,7 +331,7 @@ impl App {
                 g.fx_quang(b.x, b.y, h * 0.7, alpha(m, 0.65 * (1.0 - tan))); g.chieu(ten, Dat { tan, v: m, uon: if d.el == 2 { (h * 0.10, tm * 10.0) } else { (0.0, 0.0) }, g: match d.el { 2 => PI * 0.42 * v, 3 => tm * 2.0, 4 => 0.3, _ => 0.0 }, ..da(b, h, alpha(WHITE, kep(t * 5.0))) });
                 if !k.hit { let tn = format!("{} kiếp", vs(&t_("LE")[LE_KEYS[d.el]][0])); g.chu_noi(&tn, c.x, tk.y + 168.0, 25.0, alpha(mix(m, WHITE, 0.35), e)); }
                 // ba hành để chọn
-                for j in 0..3 { let q = o.o_he(j); let x = k.chon[j]; let mc = elc(x); let chon = k.da && k.gio as usize == j; if k.da && !chon { continue; } let z = if chon { 1.0 + 0.25 * kep((t - k.lc) * 6.0) } else { nay((t - 0.08 * j as f32) * 4.0) }; if z <= 0.0 { continue; } g.fx_quang(q.x, q.y, 58.0 * z, alpha(mc, 0.55 * e)); g.circ(q.x, q.y, 35.0 * z, alpha(rgb_(0x0c1a20), 0.88 * e)); g.vong(q.x, q.y, 35.0 * z, 3.0, alpha(if chon { if x == tri(d.el) { luc } else { hex("#ff8a7a") } } else { mc }, e)); g.bt(&format!("le_{}", LE_KEYS[x]), q.x, q.y - 7.0, 38.0 * z, e, 0.0); g.chu_noi(vs(&t_("LE")[LE_KEYS[x]][0]), q.x, q.y + 24.0, 14.0, alpha(WHITE, e)); }
+                for j in 0..3 { let q = o.o_he(j); let x = k.chon[j]; let mc = elc(x); let chon = k.da && k.gio as usize == j; if k.da && !chon { continue; } let z = if chon { 1.0 + 0.25 * kep((t - k.lc) * 6.0) } else { nay((t - 0.08 * j as f32) * 4.0) }; if z <= 0.0 { continue; } g.fx_quang(q.x, q.y, 58.0 * z, alpha(mc, 0.55 * e)); g.circ(q.x, q.y, 35.0 * z, alpha(rgb_(0x0c1a20), 0.88 * e)); g.vong(q.x, q.y, 35.0 * z, 3.0, alpha(if chon { if x == tri(d.el) { luc } else { hex("#ff8a7a") } } else { mc }, e)); g.bt(&format!("le_{}", LE_KEYS[x]), q.x, q.y - 7.0, 38.0 * z, e, 0.0); g.chu_noi(vs(&t_("LE")[LE_KEYS[x]][0]), q.x, q.y + 24.0, 14.0, alpha(WHITE, e)); let y = khac_ai(x); if !k.hit { g.chu_noi(&format!("khắc {}", vs(&t_("LE")[LE_KEYS[y]][0])), q.x, q.y + 51.0, 13.5, alpha(mix(elc(y), WHITE, 0.45), e)); } }
                 if (0.0..0.5).contains(&sau) { let u = sau / 0.5; if dung { let x = elc(tri(d.el)); g.fx_shield(p.x, p.y, l * (2.0 + 1.2 * u), x, 1.4 * (1.0 - u)); g.fx_ring(p.x, p.y, 240.0, 240.0, x, u); } match d.el { 0 => for r in [-0.6f32, 0.7] { g.fx_slash(p.x, p.y, l * 3.0, r, m, core, u); }, 3 => for j in 0..5 { g.fx_flame(p + vec2((j as f32 - 2.0) * 26.0, l * 1.3), vec2(0.0, -1.0), 150.0 * (1.0 - u), 30.0, m, core, d.sd + j as f32); }, 2 => g.fx_wave(p.x, p.y + l, 240.0, 74.0, m, core, u), _ => for j in 0..10 { let a = j as f32 * 0.628; let r = 150.0 * eo(u); let w = 9.0 * (1.0 - u); g.fx_rock(p.x + a.cos() * r, p.y + a.sin() * r + 60.0 * u * u, w, w, if d.el == 1 { hex("#4a7a3a") } else { hex("#8a6a48") }, m, j as f32); } } }
             }
         }
@@ -404,7 +416,7 @@ impl App {
             if k.ph == 0 && k.m != 2 {
                 let v = kep((k.t - 0.35) * 3.0); let cau_x = if k.m == 3 { match k.f.hm.as_ref().filter(|h| hx_tier(&h.k) >= 3).and_then(|h| hx(&h.k)) { Some(d) => format!("Trong trứng là huyết mạch {}. Quá bá đạo, trời không cho nó ra đời yên ổn.", vs(&d[0])), None => "Con cá trong trứng không giống bất cứ thứ gì trời từng đặt tên, nên trời muốn xóa nó đi.".into() } } else { String::new() }; let cau = match k.m { 0 => LK[k.lk].y, 3 => &cau_x, _ => "Năm hành lần lượt gột rửa thân cá, qua đủ thì thành người." }; let dg = g.wrap_deu(cau, 15.0, tank.w - 56.0); let y0 = ty - 36.0 - dg.len() as f32 * 20.0; for (i, x) in dg.iter().enumerate() { g.chu_noi(x, cx, y0 + i as f32 * 20.0, 15.0, alpha(hex("#e8f0ea"), v)); }
                 if let Some(d) = k.w.first() { let s = cach_ve(d.tro, d.ve); let w = g.ttw(s, 17.0) + 30.0; g.hop(cx - w / 2.0, tank.y + 122.0, w, 30.0, da::THE, alpha(rgb_(0x20343a), 0.88 * v), alpha(rgb_(0x101d22), 0.88 * v)); g.chu_noi(s, cx, tank.y + 143.0, 17.0, alpha(hex("#ffe9b0"), v)); }
-                if k.m == 0 && !k.tran { if let Some(i) = self.st.find(&k.id) { if self.st.kt_du(i) { let r = self.kp_tran_r(o); let (gia, lt) = self.st.kt_gia(i); let u = kep((k.t - 0.3) * 4.0); if u > 0.0 { g.nut_ve(r.x, r.y + 10.0 * (1.0 - u), r.w, r.h, "", da::K::Vang, self.inp.down && r.contains(self.inp.pos)); g.text_c("Bày trận, tỉ lệ +10%", r.x + r.w / 2.0, r.y + 20.0 + 10.0 * (1.0 - u), 15.5, rgb_(0x35200a)); let gs = fmt_num(gia); let w = g.tw(&gs, 13.5); g.bt(xu_bt(lt), r.x + r.w / 2.0 - w / 2.0 - 5.0, r.y + 33.0 + 10.0 * (1.0 - u), 18.0, 1.0, 0.0); g.text(&gs, r.x + r.w / 2.0 - w / 2.0 + 7.0, r.y + 38.0 + 10.0 * (1.0 - u), 13.5, rgb_(0x35200a)); } } } }
+                if k.m < 2 && !k.tran { if let Some(i) = self.st.find(&k.id) { if self.st.kt_du(i) { let r = self.kp_tran_r(o); let (gia, lt) = self.st.kt_gia(i); let u = kep((k.t - 0.3) * 4.0); if u > 0.0 { g.nut_ve(r.x, r.y + 10.0 * (1.0 - u), r.w, r.h, "", da::K::Vang, self.inp.down && r.contains(self.inp.pos)); g.text_c("Bày trận, tỉ lệ +10%", r.x + r.w / 2.0, r.y + 20.0 + 10.0 * (1.0 - u), 15.5, rgb_(0x35200a)); let gs = fmt_num(gia); let w = g.tw(&gs, 13.5); g.bt(xu_bt(lt), r.x + r.w / 2.0 - w / 2.0 - 5.0, r.y + 33.0 + 10.0 * (1.0 - u), 18.0, 1.0, 0.0); g.text(&gs, r.x + r.w / 2.0 - w / 2.0 + 7.0, r.y + 38.0 + 10.0 * (1.0 - u), 13.5, rgb_(0x35200a)); } } } }
             }
             if let Some(d) = d { let hd = !k.da || matches!(d.tro, Tro::Dap | Tro::Giu | Tro::Cham | Tro::Loc | Tro::Can); if !k.hit && hd && !(d.tro == Tro::Tim && k.t < 0.62) { let s = cach_ve(d.tro, d.ve); let v = kep(k.t * 5.0); g.chu_noi(s, cx, if d.tro == Tro::Khac { ty - 32.0 } else if d.tro == Tro::Hoi { tank.y + 80.0 } else { ty - 36.0 }, 18.0, alpha(hex("#ffe9b0"), v * (0.82 + 0.18 * (t * 5.0).sin()))); } if d.tro == Tro::Tim && k.t < 0.62 { g.chu_noi("Con có hào quang là cá thật", cx, ty - 36.0, 18.0, hex("#ffe9b0")); } }
             if k.chu.1 > 0.0 && !k.chu.0.is_empty() { let u = 1.0 - k.chu.1; let v = nay(u * 5.0); self.otxt(&k.chu.0, cx, o.c.y - l * 2.35 - 26.0 * u, 34.0 * v.max(0.2), tank.w - 40.0, alpha(k.chu.2, (k.chu.1 * 3.0).min(1.0))); }
@@ -429,7 +441,14 @@ impl App {
 #[cfg(test)]
 mod thu {
     use super::*;
-    fn kp(lk: usize, m: u8, nhanh: bool) -> Kp { Kp { id: "a".into(), m, f: Fish::new("koi"), hh: String::new(), lk, w: cac_dot(lk, m, nhanh), i: 0, ph: 1, t: 0.0, ok: false, from: Vec2::ZERO, fl: 0.0, a: 0.0, shake: 0.0, bolts: vec![], v: vec![], big: String::new(), sub: String::new(), sub2: String::new(), msg: String::new(), hit: false, nhanh, p0: 80.0, rol: 50.0, tu: 1.0, s: vec![], mt: vec![], da: false, dem: 0.0, gio: 1.0, can: (0.0, 0.0), chon: [0, 1, 2], bong: [0, 1, 2], doi: vec![], hoi: 99, goc: 0.0, lc: -9.0, chu: (String::new(), 0.0, WHITE), mon: 0.0, lech: Vec2::ZERO, tran: false, vk: None, xt: (0, false) } }
+    /// hóa hình: bày trận cộng mười, hụt lần nào thì lần sau thêm tám, thành rồi thì thôi
+    #[test]
+    fn hoa_hinh_quen_kiep() {
+        let mut s = State::default(); s.fish.clear(); let mut f = Fish::new("koi"); f.id = "a".into(); f.cg = 6; f.lv = 65; s.fish.push(f); s.xu = 1e6; s.ngoc = 500.0; let p0 = s.hh_p(0); s.fish[0].kt = 1; assert_eq!(s.hh_p(0), p0 + 10.0);
+        for n in 1..=5u8 { assert!(s.hh_try_r(0, "tuong", 99.9).is_some()); assert_eq!((s.fish[0].kt, s.fish[0].hhx), (0, n.min(4))); } assert_eq!(s.hh_p(0), (p0 + 4.0 * HH_QUEN).min(95.0));
+        s.hh_try_r(0, "tuong", 0.0); assert!(!s.fish[0].hh.is_empty() && s.fish[0].hhx == 0); for e in 0..5 { assert_eq!(khac_ai(tri(e)), e); }
+    }
+    fn kp(lk: usize, m: u8, nhanh: bool) -> Kp { Kp { id: "a".into(), m, f: Fish::new("koi"), hh: String::new(), lk, w: cac_dot(lk, m, nhanh), i: 0, ph: 1, t: 0.0, ok: false, from: Vec2::ZERO, fl: 0.0, a: 0.0, shake: 0.0, bolts: vec![], v: vec![], big: String::new(), sub: String::new(), sub2: String::new(), msg: String::new(), hit: false, nhanh, p0: 80.0, rol: 50.0, tu: 1.0, s: vec![], mt: vec![], da: false, dem: 0.0, gio: 1.0, can: (0.0, 0.0), chon: [0, 1, 2], bong: [0, 1, 2], doi: vec![], hoi: 99, goc: 0.0, lc: -9.0, chu: (String::new(), 0.0, WHITE), mon: 0.0, lech: Vec2::ZERO, tran: false, vk: None, xt: (0, false), bo: false } }
     /// chạy hết các đợt với một người chơi; trả về điểm góp sức và số giây
     fn choi(k: &mut Kp, tay: &mut dyn FnMut(&Kp, &San) -> (Option<Vec2>, bool)) -> (f32, f32) {
         let o = San { c: vec2(210.0, 330.0), l: 42.0, o: Rect::new(0.0, 52.0, 420.0, 640.0) }; let mut giay = 0.0; k.vao(&o);

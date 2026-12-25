@@ -92,6 +92,8 @@ impl State {
     pub fn vk_lay(&self, k: &str, t: usize, n: i64) -> Option<Vec<(usize, i64)>> { let mut con = n; let mut l = vec![]; for u in t..7 { let m = self.has(k, u).max(0).min(con); if m > 0 { l.push((u, m)); con -= m; } if con == 0 { return Some(l); } } None }
     /// đang có mấy món loại k dùng được cho phẩm t: phẩm cao hơn bù cho phẩm thấp
     pub fn vk_co_(&self, k: &str, t: usize) -> i64 { (t..7).map(|u| self.has(k, u).max(0)).sum() }
+    /// tổng số nguyên liệu mỗi loại, cộng mọi phẩm: thảo, khoáng, yêu đan, yêu hồn
+    pub fn nl_tong(&self) -> [i64; 4] { ["thao", "khoang", "yd", "hon"].map(|k| (0..7).map(|t| self.has(k, t).max(0)).sum()) }
     pub fn vk_du(&self, i: usize) -> bool { State::vk_mien(&self.fish[i]) || self.vk_san(i).is_some() || self.vk_can(i).iter().all(|(k, t, n)| self.vk_co_(k, *t) >= *n) }
     fn vk_tru(&mut self, i: usize) -> bool { let mut l = vec![]; for (k, t, n) in self.vk_can(i) { match self.vk_lay(k, t, n) { Some(v) => l.extend(v.into_iter().map(|(u, m)| (k, u, m))), None => return false } } for (k, u, m) in l { self.put(k, u, -m); } true }
     /// dùng một vật hộ kiếp: có sẵn thì lấy, chưa có thì luyện ngay từ nguyên liệu

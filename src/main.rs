@@ -118,6 +118,8 @@ struct Input { pos: Vec2, down: bool, pressed: bool, start: Vec2, moved: f32, cl
 thread_local! {
     static BTNS: std::cell::RefCell<Vec<(Rect, String)>> = std::cell::RefCell::new(vec![]);
     static FIRED: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(vec![]);
+    /// nút đang bị cuộn khuất, kịch bản bấm phải vuốt tới mới bấm được
+    static KHUAT: std::cell::RefCell<Vec<(Rect, String)>> = std::cell::RefCell::new(vec![]);
 }
 fn note_btn(x: f32, y: f32, w: f32, h: f32, label: &str, fired: bool) {
     BTNS.with(|b| b.borrow_mut().push((Rect::new(x, y, w, h), label.to_string())));
@@ -186,14 +188,14 @@ struct App {
     pick: Vec<String>,  // cá chọn để kết đạo lữ
     itab: u8,
     /// thẻ Tuyệt kỹ: ngăn đang xem, có mở sổ tay không
-    ky_ng: u8, ky_st: bool, so_k: bool, /* ô đang chọn ở màn trang bị, thiên y đang mặc thử */ tb_o: usize, tb_xem: Option<usize>, vk_nh: std::collections::BTreeSet<String>,
+    ky_ng: u8, ky_st: bool, so_k: bool, /* ô đang chọn ở màn trang bị, thiên y đang mặc thử */ /* khoảng y của vùng cuộn đang hiện */ vung: (f32, f32), tb_o: usize, tb_da: bool, tb_xem: Option<usize>, vk_nh: std::collections::BTreeSet<String>,
     ft: usize,          // tab giai đoạn mồi
     bmsg: String,
     upd: Upd,
     upd_t: f32,
     upd_manual: bool,
     nk_p: String, nk_lq: bool, nk_t: f32, kp: Option<Kp>, no: Option<no::No>,
-    kp_wait: f32,
+    kp_wait: f32, /* bỏ qua cảnh độ kiếp mấy lần liền */ bo_lien: u8,
     hd_r: Option<(String, String)>, // kết quả rút Hỗn Độn Trì đang chờ nhận
     bt: Option<Battle>,
     stg: usize,       // giai đoạn đang xem ở các trang hoạt động
@@ -417,7 +419,7 @@ impl App {
             if ok.is_empty() && self.toast.1 <= 0.0 { let nhac = self.st.team.iter().filter_map(|id| self.st.find(id)).find(|&i| { let f = &self.st.fish[i]; f.full9() && f.cg < CG_MAX && !self.st.vk_du(i) && !self.vk_nh.contains(&format!("{}:{}", f.id, f.cg)) }); if let Some(i) = nhac { let f = &self.st.fish[i]; let m = format!("{} đã đầy cấp nhưng chưa có {}, thiên kiếp chưa giáng. {}.", f.n, loaikiep::VK[loaikiep::loai(f)].0, self.st.vk_thieu(i)); self.vk_nh.insert(format!("{}:{}", f.id, f.cg)); self.say(m); } }
             // ưu tiên cá trong hồ đang xem
             // rồi tới con trong đội ra trận, con cảnh giới cao: vật hộ kiếp có hạn
-            if let Some(&i) = ok.iter().max_by_key(|&&i| { let f = &self.st.fish[i]; (self.here(f), self.st.team.contains(&f.id), f.cg) }) { self.kiep(i); self.kp_wait = 6.0; }
+            if let Some(&i) = ok.iter().max_by_key(|&&i| { let f = &self.st.fish[i]; (self.here(f), self.st.team.contains(&f.id), f.cg) }) { if self.st.kpc == 0 || self.kiep_nen_xem(i) { self.kiep(i); self.kp_wait = 6.0; } else { self.kiep_lang(i); self.kp_wait = 4.0; } }
         }
         if let Some(m) = self.kp_step(dt) { msgs.push(m); }
         if let Some(m) = msgs.pop() { self.say(m); }
@@ -1034,8 +1036,8 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng, chop: false }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, food: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        ky_ng: 0, ky_st: false, so_k: false, tb_o: 0, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
-        upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
+        ky_ng: 0, ky_st: false, so_k: false, vung: (0.0, 0.0), tb_o: 0, tb_da: false, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, bo_lien: 0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
     if nhatky::da_vang() { app.say("Lần trước game bị văng. Vào Hoạt động, mục Khác, Nhật ký lỗi để chép gửi."); app.toast.1 = 7.0; }
@@ -1089,12 +1091,12 @@ async fn main() {
         // chuyện chương một tự mở: người mới ngay sau màn mở đầu, người cũ sau khi đóng trang có gì mới
         else if app.st.ch == 0 && app.st.chx == 0 && (app.st.dau > 0 || app.st.tut.map_or(false, |t| t > 0)) && app.panel == Panel::None && app.ask.is_none() && app.kp.is_none() && app.no.is_none() && std::env::var("NGU_SHOT").is_err() && std::env::var("NGU_BOT").is_err() { app.ke_truyen(0, 0, false); }
         if app.st.nhac == 0 && sound::is_on() { let md = if app.panel == Panel::Fight && app.bt.as_ref().map_or(false, |b| b.end == 0) || app.panel == Panel::War { 1 } else if app.kp.as_ref().map_or(false, |k| k.ph < 3 && k.m != 2) { 2 } else { 0 }; nhac::play(get_frame_time(), md); }
-        let prev_btns = BTNS.with(|b| std::mem::take(&mut *b.borrow_mut()));
+        let prev_btns = BTNS.with(|b| std::mem::take(&mut *b.borrow_mut())); let khuat = KHUAT.with(|b| std::mem::take(&mut *b.borrow_mut()));
         FIRED.with(|f| f.borrow_mut().clear());
         if bot_n > 0 && !tour.is_empty() && frames % 300 == 10 { // đi lần lượt các trang kê trong NGU_BOT_TRANG
             let p = tour[(frames / 300) as usize % tour.len()].clone(); app.back.clear(); app.bt = None; app.lo = None; app.bub = None; app.race = None; app.war = None; app.cau = None; println!("-- trang {}", p); app.panel = thu::trang(&mut app, &p); app.st.tut = Some(99);
         }
-        if let Some(k) = kb.as_mut() { k.buoc(&mut app, &prev_btns); } else if bot_n > 0 { bot.act(&mut app, &prev_btns, frames); }
+        if let Some(k) = kb.as_mut() { k.buoc(&mut app, &prev_btns, &khuat); } else if bot_n > 0 { bot.act(&mut app, &prev_btns, frames); }
         let asking = app.ask.is_some();
         if asking { app.inp.click = None; app.inp.down = false; app.inp.drag_dy = 0.0; }
         app.tut_chan();

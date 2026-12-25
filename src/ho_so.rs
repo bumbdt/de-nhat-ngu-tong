@@ -26,7 +26,7 @@ impl App {
     }
     pub fn e_info(&mut self, ui: &mut eg::Ui, id: &str) {
         let Some(i) = self.st.find(id) else { self.panel = Panel::None; return };
-        if self.itab == 3 { self.tb_san(ui, i); } else { self.tb_xem = None; self.hs_dau(ui, i); }
+        if self.itab != 3 { self.tb_xem = None; self.hs_dau(ui, i); } // thẻ Trang bị có phần đầu riêng, ghim ở ngoài vùng cuộn
         match self.itab { 1 => self.hs_chi_so(ui, i), 2 => self.hs_tu(ui, i), 3 => self.hs_do(ui, i), 4 => self.hs_mach(ui, i), 5 => self.hs_ky(ui, i), _ => self.hs_cham(ui, i) }
     }
     /// sân khấu: cá (hoặc nhân dạng) giữa vầng sáng màu phẩm, cảnh giới và kinh nghiệm
@@ -110,6 +110,7 @@ impl App {
         } else { the_chu(ui, "f_phithang", "Chân Tiên", C_GOLD, "Bất tử bất diệt."); }
         if cong_tac(ui, "sn3", "Bế quan", "Kinh nghiệm x3, cá không bơi ra ngoài", f.bq > 0) { let ff = &mut self.st.fish[i]; ff.bq = if ff.bq > 0 { 0 } else { 1 }; ff.zz = 0.0; let m = if ff.bq > 0 { format!("{} bắt đầu bế quan tu luyện.", ff.n) } else { format!("{} xuất quan.", ff.n) }; self.say(m); self.st.save(); }
         if cong_tac(ui, "u_tu", "Tự độ kiếp", "Mọi đệ tử tự vượt kiếp khi đủ điều kiện", self.st.tk_off == 0) { self.st.tk_off = 1 - self.st.tk_off.min(1); self.st.save(); }
+        if self.st.tk_off == 0 && cong_tac(ui, "u_set", "Xem đủ cảnh độ kiếp", "Tắt thì chỉ diễn cảnh cho đội ra trận, loại kiếp chưa gặp và kiếp giữ cổng", self.st.kpc == 0) { self.st.kpc = 1 - self.st.kpc.min(1); self.st.save(); }
         if f.cg > 0 && f.cg < CG_MAX { self.kiep_sap(ui, i); }
         // đan tự luyện
         let q = f.tier(); let mut co = false;
@@ -118,7 +119,10 @@ impl App {
         if f.rk() < 6 { self.e_nb(ui, i); if self.panel == Panel::Fight { return; } }
         if !f.hh.is_empty() { h2(ui, "Nhân dạng"); if dong_the(ui, "f_thuyquan", WHITE, if nguoi::nu(&f) { "Đổi dáng nam" } else { "Đổi dáng nữ" }, true, |ui| { ui.label(RichText::new(hh_name(&f.hh)).size(14.5).color(C_GOLD)); note(ui, &format!("Làm chủ tướng thủy quân: {}.", HH.iter().find(|h| h.0 == f.hh).map_or("", |h| h.2).to_lowercase())); }) { self.st.fish[i].gt = if nguoi::nu(&f) { 1 } else { 2 }; self.st.save(); } }
         else if f.cg >= 5 {
-            h2(ui, "Hóa hình nhân dạng"); note(ui, &format!("Chọn một vai trò, thiên kiếp sẽ giáng xuống. Tỉ lệ thành {}%. Chọn rồi không đổi được.", self.st.hh_p(i).round())); da::dong(ui, &[("", "Tốn".into()), ("xu0", fmt_num(HH_COST.0)), ("ngoc", format!("{}", HH_COST.1))], 13.0, C_GOLD);
+            h2(ui, "Hóa hình nhân dạng"); note(ui, "Chọn một vai trò, hóa hình kiếp sẽ giáng xuống ngay. Chọn rồi không đổi được. Hụt thì hoàn lại 20 ngọc và lần sau dễ hơn.");
+            bang_ti(ui, &self.st.hh_ct(i), "Thành người, góp sức được thêm tới 10%", self.st.hh_p(i));
+            if f.kt == 0 { let (v, lt) = self.st.kt_gia(i); if row_i(ui, "u_tu", "Bày trận trước khi hóa hình", "Tỉ lệ +10%, dùng cho lần kiếp kế tiếp", &format!("{} {}", fmt_num(v), CU[lt]), self.st.kt_du(i)) && self.st.kt_bay(i) { sfx("magic"); self.say(format!("Đã bày trận cho {}, tỉ lệ +10%.", f.n)); self.st.save(); } }
+            da::dong(ui, &[("", "Tốn".into()), ("xu0", fmt_num(HH_COST.0)), ("ngoc", format!("{}", HH_COST.1))], 13.0, C_GOLD);
             let ok = self.st.xu >= HH_COST.0 && self.st.ngoc >= HH_COST.1 && f.ill.is_empty() && self.kp.is_none(); let mut chon_ = None; if cong_tac(ui, "f_thuyquan", if nguoi::nu(&f) { "Dáng nữ" } else { "Dáng nam" }, "Chạm để đổi dáng", nguoi::nu(&f)) { self.st.fish[i].gt = if nguoi::nu(&f) { 1 } else { 2 }; self.st.save(); }
             for (j, (k, n, d)) in HH.iter().enumerate() { let l = da::the_hinh(ui, 78.0, 118.0, da::THE, None, &[("Hóa hình", ok, K::Vang)], false, |ui| { ui.label(RichText::new(*n).size(15.0).color(C_GOLD)); note(ui, d); }); let cat = ui.clip_rect(); let a = l.anh; da::khoi(cat, a, da::O_DO, rgb(0xd8a94e), rgb(0x5f8a92)); let kep = cat.intersect(a.shrink(2.5)); if kep.is_positive() { let mut m = f.clone(); m.hh = k.to_string(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| g.nguoi(&m.k, &look(&m), &nguoi::dang(&m), a.center().x + 1.0, a.center().y + 2.0, 35.0, 1.0, t + j as f32 * 1.3, 0.0, 1.0, 0.0)))); } if l.nut.is_some() { chon_ = Some(*k); } }
             if let Some(k) = chon_ { self.kiep_hh(i, k); return; }
@@ -225,9 +229,7 @@ impl App {
         h2(ui, "Vật hộ kiếp");
         if State::vk_mien(&f) { note(ui, "Lần đầu độ kiếp trời còn nương tay. Từ cảnh giới sau, thiếu vật hộ kiếp thì thiên kiếp không giáng, cá đứng lại ở cấp đó."); }
         else { if !(f.full9() && self.st.vk_san(i).is_none()) { self.the_vk(ui, i, false); } note(ui, "Độ kiếp là dùng hết một món, thua cũng mất. Thiếu nguyên liệu phẩm này thì phẩm cao hơn bù vào được. Thảo dược trồng ở Dược viên, khoáng thạch đào ở Khoáng mạch, yêu đan rơi ở Vượt ải và Lịch luyện, yêu hồn rơi từ trùm. Đánh trùm lịch luyện, thủy quái, bí cảnh có khi nhặt được món luyện sẵn."); }
-        let ct = self.st.kp_ct(i); let w = ui.available_width(); let cao = 24.0; let hg = (ct.len() + 1) as f32; let (r, _) = ui.allocate_exact_size(eg::vec2(w, hg * cao + 14.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, da::THE, rgb(0x1a343b), rgb(0x112328));
-        for (k, (ten, v)) in ct.iter().enumerate() { let y = r.min.y + 7.0 + (k as f32 + 0.5) * cao; da::vua(ui, r.min.x + 14.0, y, &if k == 0 { format!("Gốc ở {}", ten) } else { ten.clone() }, 13.5, C_INK, w - 100.0, 0.0); da::vua(ui, r.max.x - 14.0, y, &if k == 0 { format!("{}%", v) } else { format!("{}{}%", if *v > 0.0 { "+" } else { "" }, v) }, 14.0, if k == 0 { C_INK } else if *v > 0.0 { C_GREEN } else { C_RED }, 80.0, 1.0); }
-        let y = r.min.y + 7.0 + (ct.len() as f32 + 0.5) * cao; da::vua(ui, r.min.x + 14.0, y, "Vượt qua, góp sức được thêm tới 10%", 13.5, C_GOLD, w - 90.0, 0.0); da::vua(ui, r.max.x - 14.0, y, &format!("{}%", self.st.kp_p(i)), 16.0, C_GOLD, 80.0, 1.0);
+        bang_ti(ui, &self.st.kp_ct(i), "Vượt qua, góp sức được thêm tới 10%", self.st.kp_p(i));
         // kiếp ấn
         let n = (f.ka & 0xfff).count_ones(); h2(ui, "Kiếp ấn"); let w = ui.available_width(); let cot = 8usize; let b = w / cot as f32; let (r, _) = ui.allocate_exact_size(eg::vec2(w, b * 2.0), eg::Sense::hover()); let cat = ui.clip_rect();
         for j in 0..15 { let (cx, cy) = (r.min.x + (j % cot) as f32 * b + b / 2.0, r.min.y + (j / cot) as f32 * b + b / 2.0); o_kiep(cat, eg::Rect::from_center_size(eg::pos2(cx, cy), eg::vec2(b - 5.0, b - 5.0)), j, f.ka >> j & 1 == 1); }
@@ -235,6 +237,12 @@ impl App {
         note(ui, &format!("{} Mỗi loại kiếp vượt lần đầu để lại một ấn. Đủ mười hai ấn thường gặp thì được {}: mọi chỉ số +{}% ({}/12).", if td.is_empty() { "Chưa có ấn nào.".into() } else { format!("Đang được: {}.", td.join(", ")) }, loaikiep::AN_DU.0, loaikiep::AN_DU.1, n));
         if wide_i(ui, "u_set", if self.so_k { "Đóng sổ thiên kiếp" } else { "Sổ thiên kiếp" }, true, false) { self.so_k = !self.so_k; } if self.so_k { so_kiep(ui, f.ka); }
     }
+}
+/// bảng từng phần của một tỉ lệ, dòng cuối là tổng
+fn bang_ti(ui: &mut eg::Ui, ct: &[(String, f64)], cuoi: &str, tong: f64) {
+    let w = ui.available_width(); let cao = 24.0; let (r, _) = ui.allocate_exact_size(eg::vec2(w, (ct.len() + 1) as f32 * cao + 14.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, da::THE, rgb(0x1a343b), rgb(0x112328));
+    for (k, (ten, v)) in ct.iter().enumerate() { let y = r.min.y + 7.0 + (k as f32 + 0.5) * cao; da::vua(ui, r.min.x + 14.0, y, &if k == 0 && !ten.starts_with("Gốc") { format!("Gốc ở {}", ten) } else { ten.clone() }, 13.5, C_INK, w - 100.0, 0.0); da::vua(ui, r.max.x - 14.0, y, &if k == 0 { format!("{}%", v) } else { format!("{}{}%", if *v > 0.0 { "+" } else { "" }, v) }, 14.0, if k == 0 { C_INK } else if *v > 0.0 { C_GREEN } else { C_RED }, 80.0, 1.0); }
+    let y = r.min.y + 7.0 + (ct.len() as f32 + 0.5) * cao; da::vua(ui, r.min.x + 14.0, y, cuoi, 13.5, C_GOLD, w - 90.0, 0.0); da::vua(ui, r.max.x - 14.0, y, &format!("{}%", tong.round()), 16.0, C_GOLD, 80.0, 1.0);
 }
 /// phản ứng ngũ hành và các trạng thái trong trận
 pub fn so_tay(ui: &mut eg::Ui) {

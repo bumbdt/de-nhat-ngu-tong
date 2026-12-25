@@ -53,7 +53,11 @@ pub fn setup(ctx: &eg::Context) {
 }
 
 /// ghi lại nút egui đang hiện để bot tự chơi bấm được
-pub fn reg(r: &eg::Response, label: &str, on: bool) { if r.clicked() { crate::nhatky::bam(label); } if on && r.rect.min.y < 2000.0 { let c = r.rect; super::note_btn(c.min.x, c.min.y, c.width(), c.height(), label, false); } }
+pub fn reg(r: &eg::Response, label: &str, on: bool) {
+    if r.clicked() { crate::nhatky::bam(label); } if !on || r.rect.min.y > 4000.0 { return; }
+    // phần còn thấy của nút; bị cuộn khuất quá nửa thì ghi riêng
+    let (c, q) = (r.rect, r.interact_rect); if q.is_positive() && q.height() > c.height() * 0.5 { super::note_btn(q.min.x, q.min.y, q.width(), q.height(), label, false); } else { super::KHUAT.with(|b| b.borrow_mut().push((Rect::new(c.min.x, c.min.y, c.width(), c.height()), label.to_string()))); }
+}
 // ---------- ô thông dụng ----------
 pub fn h2(ui: &mut eg::Ui, t: &str) { da::muc(ui, t); }
 pub fn note(ui: &mut eg::Ui, t: &str) { ui.label(RichText::new(t).color(C_DIM).size(12.5)); }
@@ -64,7 +68,7 @@ pub fn wide(ui: &mut eg::Ui, t: &str, on: bool, hi: bool) -> bool { let w = ui.a
 pub fn wide_i(ui: &mut eg::Ui, b: &str, t: &str, on: bool, hi: bool) -> bool { let w = ui.available_width(); da::nut(ui, t, if hi { K::Vang } else { K::Xanh }, eg::vec2(w, 44.0), on, Some(b)) }
 pub fn btn(ui: &mut eg::Ui, t: &str, on: bool, w: f32) -> bool { da::nut(ui, t, K::Xanh, eg::vec2(w, 34.0), on, None) }
 /// hàng nút chọn một trong nhiều; trả về ô vừa bấm
-pub fn chon(ui: &mut eg::Ui, ten: &[&str], cur: usize) -> Option<usize> { let v: Vec<(String, Option<String>)> = ten.iter().map(|t| (t.to_string(), None)).collect(); da::the_dau(ui, &v, cur, &|_| true) }
+pub fn chon(ui: &mut eg::Ui, ten: &[&str], cur: usize) -> Option<usize> { let v: Vec<(String, Option<String>)> = ten.iter().map(|t| (t.to_string(), None)).collect(); da::the_dau(ui, &v, cur, &|_| true, 0) }
 /// một dòng: tiêu đề, mô tả, nút bên phải; trả về true khi bấm nút
 pub fn row(ui: &mut eg::Ui, title: &str, sub: &str, lab: &str, on: bool) -> bool { row_i(ui, "", title, sub, lab, on) }
 /// như `row`, có ô biểu tượng ở đầu dòng
@@ -164,6 +168,13 @@ impl App {
         if let Some((done, cancel, _)) = ask_res { self.ask_finish(done, cancel); }
     }
 
+    /// khóa nhớ chỗ cuộn của trang đang mở. Trang có nhiều thẻ thì mỗi thẻ một chỗ, đổi thẻ không bị kéo theo chỗ cũ
+    pub fn khoa_cuon(&self) -> String {
+        match &self.panel {
+            Panel::Info(_) => format!("{:?}/{}/{}", self.panel, self.itab, if self.itab != 3 { 0 } else if self.tb_da { 9 } else { self.tb_o }), Panel::Food => format!("Food/{}", self.ft),
+            Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => format!("{:?}/{}", self.panel, self.stg), _ => format!("{:?}", self.panel),
+        }
+    }
     fn eg_panel(&mut self, ctx: &eg::Context) {
         let (lw, lh) = (self.g.lw, self.g.lh);
         let rect = eg::Rect::from_min_size(eg::pos2(10.0, 50.0), eg::vec2(lw - 20.0, lh - 64.0));
@@ -182,7 +193,7 @@ impl App {
                     let phai = if matches!(self.panel, Panel::Info(_)) { 128.0 } else { 46.0 }; let cho = ui.available_width() - phai; let mut z = 21.0; let f = |z: f32| eg::FontId::new(z, eg::FontFamily::Name("serif".into())); while z > 14.0 && ui.painter().layout_no_wrap(title.clone(), f(z), C_GOLD).size().x > cho { z -= 0.5; }
                     ui.add(eg::Label::new(RichText::new(&title).color(Color32::from_rgb(250, 222, 150)).font(f(z))).truncate());
                     ui.with_layout(eg::Layout::right_to_left(eg::Align::Center), |ui| { if da::nut_bt(ui, "u_dong", "Đóng", K::Do, eg::vec2(38.0, 34.0)) { close = true; }
-                        if let Panel::Info(id) = &self.panel { let n = self.st.fish.len(); if let (Some(i), true) = (self.st.find(id), n > 1) { ui.spacing_mut().item_spacing.x = 5.0; let mut toi = None; if da::nut_bt(ui, "u_toi", "›", K::Xanh, eg::vec2(34.0, 34.0)) { toi = Some((i + 1) % n); } if da::nut_bt(ui, "u_lui", "‹", K::Xanh, eg::vec2(34.0, 34.0)) { toi = Some((i + n - 1) % n); } if let Some(j) = toi { self.panel = Panel::Info(self.st.fish[j].id.clone()); } } } });
+                        if let Panel::Info(id) = &self.panel { let n = self.st.fish.len(); if let (Some(i), true) = (self.st.find(id), n > 1) { ui.spacing_mut().item_spacing.x = 5.0; let mut toi = None; if da::nut_bt(ui, "u_toi", "›", K::Xanh, eg::vec2(34.0, 34.0)) { toi = Some((i + 1) % n); } if da::nut_bt(ui, "u_lui", "‹", K::Xanh, eg::vec2(34.0, 34.0)) { toi = Some((i + n - 1) % n); } if let Some(j) = toi { let v = self.sv.get(&self.khoa_cuon()).copied().unwrap_or(0.0); self.panel = Panel::Info(self.st.fish[j].id.clone()); self.sv.insert(self.khoa_cuon(), v); } } } });
                 });
                 { let (r, _) = ui.allocate_exact_size(eg::vec2(ui.available_width(), 7.0), eg::Sense::hover()); da::khoi(man, r, da::GACH, rgb(0xe6bb58), WHITE); }
                 // các thẻ
@@ -199,13 +210,14 @@ impl App {
                 if let Panel::Info(id) = &self.panel { let bao = self.hs_bao(id); if let Some(i) = da::the_hai_dong(ui, &crate::ho_so::THE_HS, self.itab as usize, bao) { self.itab = i as u8; } }
                 if let Some((names, cur)) = tabs {
                     let theo = matches!(self.panel, Panel::Food | Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade); let mt = self.st.max_tier();
-                    if let Some(i) = da::the_dau(ui, &names, cur as usize, &|i| !theo || i <= mt) {
+                    if let Some(i) = da::the_dau(ui, &names, cur as usize, &|i| !theo || i <= mt, 0) {
                         match &self.panel { Panel::Market(_) => self.panel = Panel::Market(i as u8), Panel::Tui(_) => self.panel = Panel::Tui(i as u8), Panel::Food => self.ft = i, Panel::Shop(_) => self.panel = Panel::Shop(i as u8), Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => self.stg = i, _ => {} }
                     }
                 }
                 ui.add_space(4.0);
                 // cuộn tự làm: egui trượt quá xa sau mỗi lần vuốt và còn trôi tiếp cả khi bảng đã đóng
-                let key = format!("{:?}", self.panel);
+                if let (Panel::Info(id), 3) = (self.panel.clone(), self.itab) { if let Some(i) = self.st.find(&id) { self.tb_ghim(ui, i); } }
+                let key = self.khoa_cuon();
                 if key != self.slast { self.svel = 0.0; self.sdrag = false; self.slast = key.clone(); }
                 let off0 = self.sv.get(&key).copied().unwrap_or(0.0);
                 let out = eg::ScrollArea::vertical().auto_shrink([false, false]).id_salt(&key).drag_to_scroll(false).vertical_scroll_offset(off0).show(ui, |ui| {
@@ -226,7 +238,7 @@ impl App {
                     }
                     ui.add_space(16.0);
                 });
-                let max = (out.content_size.y - out.inner_rect.height()).max(0.0);
+                let max = (out.content_size.y - out.inner_rect.height()).max(0.0); self.vung = (out.inner_rect.min.y, out.inner_rect.max.y);
                 let (down, pressed, origin, dy, dt, dragging) = ui.input(|i| (i.pointer.primary_down(), i.pointer.any_pressed(), i.pointer.press_origin(), i.pointer.delta().y, i.stable_dt.clamp(0.001, 0.1), i.pointer.is_decidedly_dragging()));
                 let mut off = match self.sv.get(&key) { Some(&v) if v != off0 => v, _ => out.state.offset.y }; // trang vừa tự đặt chỗ cuộn (về đầu trang) thì theo trang
                 if pressed { self.svel = 0.0; self.sdrag = false; }
@@ -441,7 +453,7 @@ impl App {
         if self.st.adm > 0 {
             h2(ui, "Quản trị");
             note(ui, "Chỉ chủ game dùng. Mọi tính năng đã mở, không cần đạt cảnh giới.");
-            for (k, n) in [("tien", "Thêm tài nguyên"), ("trung", "Thêm 3 linh noãn"), ("cap", "Mọi đệ tử lên 10 cấp"), ("ngay", "Làm mới nhiệm vụ hôm nay"), ("tat", "Tắt quyền quản trị")] {
+            for (k, n) in [("tien", "Thêm tài nguyên"), ("skin", "Mở hết 24 skin"), ("trung", "Thêm 3 linh noãn"), ("cap", "Mọi đệ tử lên 10 cấp"), ("ngay", "Làm mới nhiệm vụ hôm nay"), ("tat", "Tắt quyền quản trị")] {
                 if wide(ui, n, true, false) { let m = self.st.adm_do(k); self.st.save(); self.say(m); }
             }
         }
@@ -791,7 +803,7 @@ impl App {
         if self.tien.is_some() { self.e_tien(ui); return; }
         let dp = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count();
         if dp > 0 && wide_i(ui, "f_canhgioi", &format!("Đột phá cả đàn ({} con)", dp), true, true) {
-            let (a, b) = self.st.dot_pha_het(false); self.say(if b == 0 { format!("{} đệ tử vượt thiên kiếp!", a) } else { format!("{} đệ tử vượt thiên kiếp, {} con thất bại, hao 30% kinh nghiệm.", a, b) }); self.st.save();
+            let cu = self.st.nl_tong(); let (a, b) = self.st.dot_pha_het(false); let moi = self.st.nl_tong(); let ton: Vec<String> = [(0, "thảo dược"), (1, "khoáng thạch"), (2, "yêu đan"), (3, "yêu hồn")].iter().filter(|(k, _)| cu[*k] > moi[*k]).map(|(k, n)| format!("{} {}", fmt_num((cu[*k] - moi[*k]) as f64), n)).collect(); let ton = if ton.is_empty() { String::new() } else { format!(" Hết {}.", ton.join(", ")) }; self.say(if b == 0 { format!("{} đệ tử vượt thiên kiếp!{}", a, ton) } else { format!("{} đệ tử vượt thiên kiếp, {} con thất bại, hao 30% kinh nghiệm.{}", a, b, ton) }); self.st.save();
         }
         if self.st.fish.len() > 4 { if let Some(k) = chon(ui, &["Mới nhận", "Chiến lực", "Phẩm"], self.lsx) { self.lsx = k; } let w = ui.available_width(); if da::nut(ui, "Tiễn nhiều con một lượt", K::Toi, eg::vec2(w, 36.0), true, Some("u_qua")) { self.tien = Some(vec![]); return; } }
         let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); match self.lsx { 1 => l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap()), 2 => l.sort_by_key(|&i| (6 - self.st.fish[i].rk(), 999 - self.st.fish[i].lv)), _ => {} }

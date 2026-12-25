@@ -269,3 +269,12 @@ Người chơi xin "thêm skin cho cá, skin tùy đẳng cấp, thêm chỉ s�
 - Trang phục đeo cho vui vẽ ở `Gfx::mac_sau`, `mac_truoc` (trangbi.rs), dùng chung cho bể và màn trang bị. `ca::dau` tính chỗ mắt, đỉnh đầu và độ dốc của trán theo đúng lưới uốn thân, nên mũ và kính vừa mọi loài.
 - Chấm đỏ: `App::hs_bao` cho các thẻ trong hồ sơ (độ kiếp được ngay, con trong đội còn đồ tốt hơn), `State::sy_bao` cho thanh thiên y.
 - Trong trận, thanh máu vẽ sau cả đàn để không bị nhân dạng đứng dưới che mất.
+
+## 1.25.1 — gọn màn trang bị, sửa theo nhật ký chơi 1.25.0
+Người chơi hỏi "bấm vào để xem skin, nhưng skin đã hiện ở dưới rồi thì bấm làm gì nữa?". Nhật ký cho thấy thanh Thiên y bị bấm bảy lần liền, hóa hình hụt ba lần liền sau khi đã bày trận, góp sức kiếp ngũ hành chỉ 3 tới 5%.
+- `trangbi.rs`: `tb_ghim` vẽ phần đứng yên (sân khấu, hai thẻ, thẻ skin đang xem), gọi trong `eg_panel` trước vùng cuộn; `hs_do` chỉ còn phần cuộn. `App.tb_da` là đang ở thẻ Skin, `tb_o` là ô 0..7. Máy thấp hơn 800 đơn vị thì sân khấu nhỏ lại và thẻ skin cuộn cùng danh sách.
+- `App::khoa_cuon`: mỗi thẻ trong hồ sơ, mỗi ô trang bị nhớ chỗ cuộn riêng. Ai cần đặt lại chỗ cuộn thì dùng khóa này.
+- Hóa hình: `hh_ct` từng phần của tỉ lệ, `Fish.hhx` số lần hụt, `HH_QUEN`. Bày trận dùng chung `Fish.kt` với độ kiếp, hóa hình cũng dùng hết.
+- `State.kpc` = 1 thì `kiep_lang` giải quyết không diễn cảnh, trừ `kiep_nen_xem`. Bỏ qua ba lần liền thì nhắc chỗ tắt.
+- Nhật ký: dòng kết quả kiếp có tỉ lệ, số gieo, có bỏ qua cảnh không; phần đầu có đủ sáu ô đồ, skin, Thiên Ti, tiên duyên; ba giây nạp game không tính vào tốc độ.
+- Kịch bản bấm: `reg` ghi riêng nút bị cuộn khuất (`KHUAT`), `Kb` tự vuốt tới. `rt/kb.sh` bấm theo kịch bản rồi ghép ảnh.

@@ -77,6 +77,7 @@ pub struct Fish {
     pub tk: String,                  // hồ đang ở
     pub hm: Option<Hm>,              // huyết mạch
     pub mu: Option<Mu>,              // dị biến
+    pub hhx: u8,                     // số lần hóa hình hụt, mỗi lần làm lần sau dễ hơn
     pub hk: u8,                      // đã uống Hộ Kiếp Đan
     pub hl: u8,                      // đã hóa rồng
     pub bq: u8,                      // đang bế quan

@@ -127,7 +127,8 @@ impl State {
     /// công cụ quản trị: thêm tài nguyên, thêm linh noãn, tăng cấp, làm mới nhiệm vụ ngày
     pub fn adm_do(&mut self, k: &str) -> String {
         match k {
-            "tien" => { self.xu += 1e6; self.ngoc += 1000.0; if self.lt.len() < 4 { self.lt.resize(4, 0.0); } for g in 1..4 { self.lt[g] += 1e4; } "Thêm 1 triệu hạ thạch, 1000 ngọc và 10 nghìn linh thạch mỗi giới.".into() }
+            "tien" => { self.xu += 1e6; self.ngoc += 1000.0; if self.lt.len() < 4 { self.lt.resize(4, 0.0); } for g in 1..4 { self.lt[g] += 1e4; } for k in ["thao", "khoang", "yd", "hon"] { for t in 0..=self.max_tier() { self.put(k, t, 200); } } self.ti += 100.0; "Thêm 1 triệu hạ thạch, 1000 ngọc, 10 nghìn linh thạch mỗi giới, 200 nguyên liệu mỗi loại, 100 Thiên Ti.".into() }
+            "skin" => { for s in crate::skin::SY.iter() { self.sy.entry(s.k.into()).or_insert(0); } "Đã mở đủ 24 skin, vào Đệ tử, Trang bị, Skin để mặc.".into() }
             "trung" => {
                 if self.fish.len() < 2 { return "Cần ít nhất 2 đệ tử để tạo linh noãn.".into(); }
                 for i in 0..3 { let mut e = crate::fish::kid(&self.fish[i % self.fish.len()], &self.fish[(i + 1) % self.fish.len()]); e.t = 0.0; self.eggs.push(e); }

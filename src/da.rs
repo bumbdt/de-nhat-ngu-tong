@@ -229,12 +229,12 @@ pub fn thanh(ui: &mut eg::Ui, w: f32, h: f32, q: f32, c: Color, chu: &str) {
     if !chu.is_empty() { let f = eg::FontId::proportional((h * 0.80).clamp(9.5, 12.5)); let p = ui.painter(); for d in [eg::vec2(0.0, 1.0), eg::vec2(0.9, 0.0), eg::vec2(-0.9, 0.0), eg::vec2(0.0, -0.6)] { p.text(r.center() + d, eg::Align2::CENTER_CENTER, chu, f.clone(), eg::Color32::from_black_alpha(150)); } p.text(r.center(), eg::Align2::CENTER_CENTER, chu, f, eg::Color32::WHITE); }
 }
 /// các thẻ đầu trang; trả về thẻ vừa bấm. Tên quá dài thì thu chữ, không bao giờ tràn mép
-pub fn the_dau(ui: &mut eg::Ui, ten: &[(String, Option<String>)], cur: usize, mo: &dyn Fn(usize) -> bool) -> Option<usize> {
+pub fn the_dau(ui: &mut eg::Ui, ten: &[(String, Option<String>)], cur: usize, mo: &dyn Fn(usize) -> bool, bao: u32) -> Option<usize> {
     let mut kq = None; let n = ten.len() as f32; let w = ui.available_width(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 34.0), eg::Sense::hover()); let cat = ui.clip_rect(); khoi(cat, r, THE, rgb(0x0c1b1f), rgb(0x102428)); let tw = (w - 6.0) / n;
     for (i, (t, b)) in ten.iter().enumerate() {
         let q = eg::Rect::from_min_size(eg::pos2(r.min.x + 3.0 + tw * i as f32, r.min.y + 3.0), eg::vec2(tw - if i + 1 < ten.len() { 2.0 } else { 0.0 }, 28.0)); let on = mo(i); let resp = ui.interact(q, ui.id().with(("the", i)), if on { eg::Sense::click() } else { eg::Sense::hover() }); reg(&resp, t, on);
         if i == cur { let (a, b) = K::Vang.mau(); khoi(cat, q, NUT, a, b); } else if resp.is_pointer_button_down_on() { khoi(cat, q, THE, rgb(0x24474d), rgb(0x1a343a)); }
-        ve_nhan(ui, q, if on { t } else { "" }, if i == cur { e32(rgb(0x35200a)) } else if on { C_INK } else { C_DIM }, 13.0, if on { b.as_deref() } else { Some("u_khoa") }, if on { 1.0 } else { 0.55 }); if resp.clicked() { crate::sfx("tap"); kq = Some(i); }
+        ve_nhan(ui, q, if on { t } else { "" }, if i == cur { e32(rgb(0x35200a)) } else if on { C_INK } else { C_DIM }, 13.0, if on { b.as_deref() } else { Some("u_khoa") }, if on { 1.0 } else { 0.55 }); if bao >> i & 1 == 1 && i != cur { de(cat, "u_canh", q.max.x - 5.0, q.min.y + 5.0, 16.0); } if resp.clicked() { crate::sfx("tap"); kq = Some(i); }
     }
     kq
 }
