@@ -55,9 +55,12 @@ fn danh_x(b: &mut Battle) -> (bool, f64) { let mut t = 0.0; while b.end == 0 && 
 fn doi(s: &State) -> Vec<Fish> { s.team_a().iter().map(|&i| s.fish[i].clone()).collect() }
 fn cp3(s: &State) -> f64 { let mut v: Vec<f64> = s.fish.iter().map(|f| f.cp()).collect(); v.sort_by(|a, b| b.partial_cmp(a).unwrap()); v.iter().take(3).sum() }
 
+thread_local! { /// tổng vật liệu kiếm được trong mô phỏng, theo loại và phẩm
+    pub static THU_NHAP: std::cell::RefCell<std::collections::BTreeMap<(String, usize), i64>> = Default::default(); }
 #[test]
 #[ignore]
 fn mo_phong() {
+    if std::env::var("MP_KVK").is_ok() { crate::loaikiep::VK_TAT.with(|v| v.set(true)); }
     let p = kieu(); macroquad::rand::srand(std::env::var("MP_HAT").ok().and_then(|v| v.parse().ok()).unwrap_or(7)); let t0 = 1.8e12; GIO_GIA.with(|g| g.set(t0)); let mut s = State::default(); s.fixup(); s.tut = Some(99); let mut gio_choi = 0.0f64; let mut moc: Vec<String> = vec![]; let mut cu = (0u32, 0u32); let mut chm: Vec<String> = vec![]; let mut cch = 0u32; let mut cda = 0.0; let dat = |t: f64| GIO_GIA.with(|g| g.set(t));
     for d in 0..p.ngay {
         for (_pi, &h) in p.gio.iter().enumerate() {
@@ -67,11 +70,14 @@ fn mo_phong() {
                 if k % 60 == 0 {
                     s.login(); for i in 0..s.day.q.clone().len() { let q = s.day.q[i]; s.dq_claim(q); } for i in 0..t("ACH").as_array().unwrap().len() { s.ach_claim(i); }
                     s.ch_mo(); if let Some(m) = s.ch_kiem() { if std::env::var("MP_DAU").is_ok() { println!("phút {:>6.1}: chương {}, {}", gio_choi * 60.0 - con / 60.0, s.ch + 1, m); } }
-                    s.mo_take(); let mt = s.max_tier(); s.mo.t = mt; let mut v: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i]) && s.fish[i].tier() >= mt).collect(); v.truncate(s.mo_slot()); s.mo.m = v.iter().map(|&i| s.fish[i].id.clone()).collect(); if s.mo.ts <= 0.0 { s.mo.ts = now; }
-                    for i in 0..s.vuon.len() { if s.vuon[i].t.is_some() && s.vuon[i].e <= now { s.reap(i); s.st_add("hai", 1.0); } if s.vuon[i].t.is_none() { let g = GT[mt]; let x = State::seed_x(mt); if s.pay_l(x, g) { s.plant(i, mt); s.st_add("gieo", 1.0); s.water(i); } } }
-                    let ds: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i])).collect(); s.cho_an_ds(&ds, 90.0); s.dot_pha_het();
+                    s.mo_take(); let mt = s.max_tier(); s.mo.t = (1..mt).rev().find(|&t| s.has("khoang", t) < s.vk_giu("khoang", t)).unwrap_or(mt); let mt = s.mo.t; let mut v: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i]) && s.fish[i].tier() >= mt).collect(); v.truncate(s.mo_slot()); s.mo.m = v.iter().map(|&i| s.fish[i].id.clone()).collect(); if s.mo.ts <= 0.0 { s.mo.ts = now; }
+                    for i in 0..s.vuon.len() { if s.vuon[i].t.is_some() && s.vuon[i].e <= now { s.reap(i); s.st_add("hai", 1.0); } if s.vuon[i].t.is_none() { let mt = (1..mt).rev().find(|&t| s.has("thao", t) < s.vk_giu("thao", t)).unwrap_or(mt); let g = GT[mt]; let x = State::seed_x(mt); if s.pay_l(x, g) { s.plant(i, mt); s.st_add("gieo", 1.0); s.water(i); } } }
+                    let ds: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i])).collect(); s.cho_an_ds(&ds, 90.0);
+                    // con trong đội đầy cấp mà thiếu nguyên liệu hộ kiếp thì mua ở Thương hội, mỗi ngày có hạn
+                    for i in 0..s.fish.len() { if !s.fish[i].full9() || !s.team.contains(&s.fish[i].id) || s.vk_du(i) { continue; } for (k, t, n) in s.vk_can(i) { let thieu = n - s.vk_co_(k, t); if thieu > 0 && s.bal(GT[t]) > State::buy_x(k, t) * thieu as f64 * 2.0 && s.mua(k, t, thieu) { s.st_add("mp_mua", thieu as f64); con -= thieu as f64 / 5.0; } } }
+                    s.dot_pha_het(true);
                     // luyện đan: phá cảnh cho con sắp độ kiếp, tu vi cho con mạnh nhất
-                    for i in [2usize, 1] { if s.rc_ok(i, mt) { s.rc_pay(i, mt); s.rc_give(i, mt, 3); s.st_add("lo", 1.0); s.st_add("dan", 3.0); con -= 14.0; } }
+                    for i in [2usize, 1] { if s.rc_ok(i, mt) && crate::economy::RCP[i].2.iter().all(|(k, n)| s.has(k, mt) - n >= s.vk_giu(k, mt)) { s.rc_pay(i, mt); s.rc_give(i, mt, 3); s.st_add("lo", 1.0); s.st_add("dan", 3.0); con -= 14.0; } }
                     let mut l: Vec<usize> = (0..s.fish.len()).filter(|&i| !away(&s.fish[i])).collect(); l.sort_by(|a, b| s.fish[*b].cp().partial_cmp(&s.fish[*a].cp()).unwrap()); if let Some(&i) = l.first() { while s.has("tu", mt) > 0 && !s.fish[i].full9() { s.use_pill(i, "tu", mt); } if s.fish[i].full9() && s.has("pha", mt) > 0 && s.fish[i].hk == 0 { s.use_pill(i, "pha", mt); } }
                     // đội: ba con mạnh nhất, giữ ở nhà; còn lại đi lịch luyện
                     let mut l: Vec<usize> = (0..s.fish.len()).collect(); l.sort_by(|a, b| s.fish[*b].cp().partial_cmp(&s.fish[*a].cp()).unwrap()); let ba: Vec<String> = l.iter().take(3).map(|&i| s.fish[i].id.clone()).collect(); for id in &ba { let i = s.find(id).unwrap(); if s.fish[i].tk == "map" { s.recall(i, ""); s.fish[i].ah = Some(0); } } s.team = ba.clone(); for &i in l.iter().take(3) { s.equip_best(i); }
@@ -103,9 +109,11 @@ fn mo_phong() {
             s.t = now;
         }
         let rks: Vec<String> = { let mut v: Vec<&Fish> = s.fish.iter().collect(); v.sort_by(|a, b| b.cp().partial_cmp(&a.cp()).unwrap()); v.iter().take(3).map(|f| format!("c{}p{}", f.cg, f.rk())).collect() };
+        if std::env::var("MP_VL").is_ok() { let l: Vec<String> = ["thao", "khoang", "yd", "hon"].iter().map(|k| format!("{} {}", k, (0..7).map(|t| { let x = THU_NHAP.with(|m| m.borrow().get(&(k.to_string(), t)).copied().unwrap_or(0)); format!("{}({})", x, s.has(k, t)) }).collect::<Vec<_>>().join(" "))).collect(); println!("VL ngày {} cg {}: {}", d + 1, s.max_cg(), l.join(" | ")); }
         if d < 7 || d % 5 == 4 { println!("== hết ngày {:>2}: cg {:>2}, ải {:>3}, tháp {:>3}, tông {:>2} (hạng {}), cá {} [{}], CP3 {}, xu {}, trung {}, thượng {}, tiên {}, ngọc {}, tông cấp {}, ch {} ({}/4), lửa {}, nb {}+{}, bí {}/{}/{} sao {}, tg {:.0}%", d + 1, s.max_cg(), s.ai, s.th, s.tb, s.hang(), s.fish.len(), rks.join(" "), fmt_num(cp3(&s)), fmt_num(s.xu), fmt_num(s.bal(1)), fmt_num(s.bal(2)), fmt_num(s.bal(3)), fmt_num(s.ngoc), s.lv, s.ch, s.nv_so(), s.nbh, s.st.get("nb").copied().unwrap_or(0.0), s.st.get("mp_nbt").copied().unwrap_or(0.0), s.st.get("mp_biw").copied().unwrap_or(0.0), s.st.get("mp_bil").copied().unwrap_or(0.0), s.st.get("mp_biq").copied().unwrap_or(0.0), s.dvt.iter().map(|x| *x as u32).sum::<u32>(), s.st.get("mp_tg").copied().unwrap_or(0.0) / (d + 1) as f64); if s.chx == 1 { println!("      còn: {}", (0..4).filter(|&j| s.chq & 1 << j == 0).map(|j| { let (v, n) = s.nv_tien(j); format!("{} {}/{}", chuong::CH[s.chi()].nv[j].t, v, n) }).collect::<Vec<_>>().join("; ")); } }
     }
     for m in moc { println!("{}", m); } for m in chm { println!("{}", m); }
+    if std::env::var("MP_VL").is_ok() { crate::loaikiep::VK_GHI.with(|v| { let v = v.borrow(); for c in 1..45u32 { for d in [true, false] { let l: Vec<&(u32, bool, [i64; 4])> = v.iter().filter(|x| x.0 == c && x.1 == d).collect(); if l.is_empty() { continue; } let g = |k: usize| { let mut a: Vec<i64> = l.iter().map(|x| x.2[k]).collect(); a.sort(); format!("{}/{}/{}", l[0].2[k], a[0], a[a.len() / 2]) }; println!("KV cg {:>2} {} {:>3} lần | thảo {} | khoáng {} | yêu đan {} | yêu hồn {}", c, if d { "đội" } else { "nhà" }, l.len(), g(0), g(1), g(2), g(3)); } } }); }
 }
 /// bảng chiến lực: quân ải, tông bảng theo cảnh giới
 #[test]

@@ -327,6 +327,7 @@ impl State {
         let n = (b.tui.ngoc * g).ceil() + q; if n > 0.0 { self.ngoc += n; o.push(("ngoc".into(), format!("{} ngọc", n))); } let h = (b.tui.nbh as f64 * g).floor() as u32 + qh; if h > 0 { self.nbh += h; o.push(("nbh".into(), format!("{} Niết Bàn Hỏa", h))); }
         for (k, tt, n) in &b.tui.kho { let n = (*n as f64 * g).ceil() as i64; if n > 0 { self.put(k, *tt, n); o.push((format!("{}{}", k, tt), format!("{} {}", n, good_name(k, *tt)))); } } for (j, e) in b.tui.eq.iter().enumerate() { if g < 1.0 && (g <= 0.0 || j % 2 == 1) { continue; } o.push((format!("eq{}{}", e.i, e.r), format!("{} {} +{}", EQN[e.i], rk_name(e.r), e.v))); self.bag.push(e.clone()); }
         let tr = b.di.len() as f64 / TANG as f64; for id in &b.ids { if let Some(i) = self.find(id) { let f = &mut self.fish[i]; let x = f.need() * 0.14 * tr; State::add_exp(f, x); f.tm += 2.0; } }
+        if b.cho == THANG { let j = (r() * crate::loaikiep::THUONG_ as f64) as usize % crate::loaikiep::THUONG_; let n = if b.d >= 2 { 2 } else { 1 }; self.put(&crate::loaikiep::vk_khoa(j), t, n); o.push((crate::loaikiep::vk_khoa(j), format!("{} {}", n, crate::loaikiep::vk_ten(j, t)))); }
         let mut sao = None; if b.cho == THANG { self.st_add("bithang", 1.0); let s = b.d as u8 + 1; if moi { if self.dvt.len() < SO { self.dvt.resize(SO, 0); } self.dvt[b.i] = s; sao = Some((b.i, s)); self.push_mods(); } } (o, sao)
     }
     /// quét nhanh độ khó đã qua: tính quà như đi hết một chuyến, không phải đánh

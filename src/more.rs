@@ -197,6 +197,7 @@ impl State {
         self.st_add("kill", 1.0); let t = self.max_tier(); self.put("yd", t, 2);
         for f in self.fish.iter_mut() { if !away(f) && State::home(f) == tk { let v = need_x(f.lv) * 0.03; State::add_exp(f, v); } }
         let (v, g) = self.st_pay2(40.0 + self.lv as f64 * 6.0); self.add_l(v, g); self.ngoc += 2.0;
-        format!("Đuổi được thủy quái, thưởng {} {}, 2 ngọc và yêu đan", fmt_num(v), crate::economy::CU[g])
+        let vk = if r() < 0.35 { format!(", {}", self.vk_roi(t)) } else { String::new() };
+        format!("Đuổi được thủy quái, thưởng {} {}, 2 ngọc, 2 yêu đan{}", fmt_num(v), crate::economy::CU[g], vk)
     }
 }

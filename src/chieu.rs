@@ -21,7 +21,7 @@ pub fn sk_ok(f: &Fish, k: &str) -> bool {
     let Some(s) = sk(k) else { return false }; if f.sk_i == k { return true; }
     match s.ng {
         Ng::L(c) => (s.el == f.le || !f.le2.is_empty() && s.el == f.le2) && f.cg >= c, Ng::R(c) => f.cg >= c,
-        Ng::B(l, c) => f.hm.as_ref().map_or(false, |h| l.contains(&h.k.as_str()) && h.l >= c),
+        Ng::B(l, c) => f.xan == 0 && f.hm.as_ref().map_or(false, |h| l.contains(&h.k.as_str()) && h.l >= c),
         Ng::H(v, c) => f.hh == v && f.cg >= c, Ng::S(l) => f.cg >= 1 && l.contains(&f.k.as_str()), _ => false,
     }
 }

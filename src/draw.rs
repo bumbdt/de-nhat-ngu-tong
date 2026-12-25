@@ -81,6 +81,8 @@ impl Gfx {
     pub fn ttw(&self, t: &str, size: f32) -> f32 { self.chu.rong(TIEU_DE, t, self.fs(size)) / self.s }
     pub fn text_c(&self, t: &str, cx: f32, y: f32, size: f32, c: Color) { self.text(t, cx - self.tw(t, size) / 2.0, y, size, c); }
     /// Ngắt dòng theo bề rộng; trả về các dòng
+    /// ngắt dòng cho chữ canh giữa: giữ nguyên số dòng nhưng chia đều, không để một chữ lẻ rơi xuống dòng cuối
+    pub fn wrap_deu(&self, t: &str, size: f32, w: f32) -> Vec<String> { let mut l = self.wrap(t, size, w); if l.len() < 2 { return l; } let mut k = 0.94; while k > 0.5 { let m = self.wrap(t, size, w * k); if m.len() > l.len() { break; } l = m; k -= 0.06; } l }
     pub fn wrap(&self, t: &str, size: f32, w: f32) -> Vec<String> {
         let mut lines = vec![];
         let mut cur = String::new();

@@ -62,6 +62,10 @@ impl Gfx {
         for v in [0.0f32, 0.30, 0.46, 0.49, 0.52, 0.55, 0.58, 0.61, 0.65, 0.80, 1.0] { let z = kep((v - 0.46) / 0.19); let y = (v - 0.5) * h + mo * (2.0 * z * z * (3.0 - 2.0 * z) - 1.0); for u in [0.0f32, 1.0] { l.push(vx(vec2(d.p.x + (u - 0.5) * w * d.lat, d.p.y + y) * s, (q[0] + u * q[2]) / 2048.0, (q[1] + v * q[3]) / CAO, d.c, n)); } }
         grid(l, 2);
     }
+    /// tranh tròn nằm dẹt trên một mặt phẳng nghiêng: xoay tranh rồi ép chiều cao còn `det` phần
+    pub fn chieu_det(&self, ten: &str, p: Vec2, z: f32, det: f32, goc: f32, c: Color, vien: Color, tan: f32) {
+        let Some(q) = o(ten) else { return }; if self.fx.is_none() || tan >= 1.0 || c.a <= 0.004 { return; } let s = self.s; let n = vec4(CHIEU, pack(vien), tan, 0.35); let (cs, sn) = (goc.cos(), goc.sin()); let l = [(-0.5f32, -0.5f32), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)].iter().map(|&(a, b)| vx(vec2(p.x + (a * cs - b * sn) * z, p.y + (a * sn + b * cs) * z * det) * s, (q[0] + (a + 0.5) * q[2]) / 2048.0, (q[1] + (b + 0.5) * q[3]) / CAO, c, n)).collect(); grid(l, 2);
+    }
     /// tranh chiêu làm biểu tượng: vừa một ô vuông cạnh z, tâm (x, y)
     pub fn chieu_bt(&self, ten: &str, x: f32, y: f32, z: f32, c: Color) { let Some(q) = o(ten) else { return }; let h = z * (q[3] / q[2].max(q[3])); self.chieu(ten, Dat::moi(vec2(x, y), h, c, WHITE)); }
 }
@@ -197,9 +201,7 @@ impl<'a> Ve<'a> {
     /// sét phóng từ p xuống các mục tiêu, mỗi phần mười giây đổi hình một lần
     fn set(&self, p: Vec2, e: f32, n: usize) { if self.t < self.t0 * 0.8 || self.v.tg.is_empty() { return; } let b = (self.t * 13.0).floor(); for i in 0..n { let x = self.v.tg[(b as usize + i) % self.v.tg.len()]; let m = self.w.p(x.0) + vec2((rn(b, i) - 0.5) * 60.0 * self.k, 30.0 * self.k); self.g.fx_bolt(p, m, 34.0 * self.k, mix(self.c, hex("#8ad0ff"), 0.6), b + i as f32 * 3.0, e * (0.6 + 0.4 * rn(b, i + 3))); self.g.fx_star(m.x, m.y, 48.0 * self.k, alpha(self.core, e)); } }
     /// trận đồ nằm dẹt trên mặt đất: xoay tranh rồi ép chiều cao
-    fn det(&self, p: Vec2, z: f32, det: f32, goc: f32, a: f32, tan: f32) {
-        let Some(q) = o(self.sp) else { return }; let s = self.g.s; let n = vec4(CHIEU, pack(self.vien), tan, 0.35); let (cs, sn) = (goc.cos(), goc.sin()); let c = alpha(self.mau, a); let l = [(-0.5f32, -0.5f32), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)].iter().map(|&(a, b)| vx(vec2(p.x + (a * cs - b * sn) * z, p.y + (a * sn + b * cs) * z * det) * s, (q[0] + (a + 0.5) * q[2]) / 2048.0, (q[1] + (b + 0.5) * q[3]) / CAO, c, n)).collect(); if tan < 1.0 { grid(l, 2); }
-    }
+    fn det(&self, p: Vec2, z: f32, det: f32, goc: f32, a: f32, tan: f32) { self.g.chieu_det(self.sp, p, z, det, goc, alpha(self.mau, a), self.vien, tan); }
 }
 /// tranh thứ hai của chiêu có hai con vật
 fn kem(k: &str) -> Option<&'static str> { match k { "t9" => Some("thuylong"), _ => None } }

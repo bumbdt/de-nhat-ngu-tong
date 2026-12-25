@@ -133,6 +133,7 @@ impl State {
         let v = (RT[t] * 6.0 * self.gain_x()).round(); self.add_l(v, GT[t]);
         for id in team { if let Some(fi) = self.find(id) { let f = &mut self.fish[fi]; let x = f.need() * 0.08; State::add_exp(f, x); f.tm += 1.0; } }
         let mut ex = if lua > 0 { ", 1 Niết Bàn Hỏa".to_string() } else { String::new() };
+        if r() < 0.30 { ex += &format!(", {}", self.vk_roi(t)); }
         if !self.bk.contains_key(&i.to_string()) { self.bk.insert(i.to_string(), 1); self.ngoc += 10.0; ex += ", 10 ngọc lần đầu hạ boss"; }
         self.bcd.insert(i.to_string(), now_ms() + 20.0 * 60000.0); self.st_add("boss", 1.0);
         self.hlog(format!("Hạ {}: {}", MP[i].boss, d));

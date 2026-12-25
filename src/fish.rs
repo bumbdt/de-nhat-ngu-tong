@@ -91,6 +91,8 @@ pub struct Fish {
     pub hb: u32, pub hh: String, pub ng: u8, // căn cốt, hóa hình
     pub nbt: f64,                    // thua tâm ma: tới lúc nào mới niết bàn lại được (ms)
     pub gt: u8,                      // dáng nhân dạng: 0 theo mã cá, 1 nam, 2 nữ
+    pub xt: u8, pub xan: u32, // vượt Xuất Thế Kiếp lúc nở (1 kiếp nhỏ, 2 kiếp lớn), cảnh giới mà phong ấn của trời vỡ (0 là không bị)
+    pub ka: u32, pub kt: u8, pub kb: u8, // kiếp ấn đã có (mỗi loại kiếp một bit), đã bày trận cho kiếp tới, đã bói lại mấy lần
     pub xa: u32, pub back: f64, pub home: String, // thám hiểm                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
     #[serde(flatten)]
@@ -209,6 +211,7 @@ impl Fish {
         if t("LE")[&self.le].is_null() { self.le = any(&LE_KEYS).into(); }
         if self.lv == 0 { self.lv = 1; }
         if self.tk.is_empty() { self.tk = "chinh".into(); }
+        if self.ka == 0 && self.cg > 0 && !self.id.is_empty() { self.ka = crate::loaikiep::an_cu(self); }
         if let Some(g) = &mut self.g { if g.z <= 0.0 { g.z = 1.0; } }
         if self.face == 0.0 { self.init_rt(); }
     }
@@ -244,7 +247,7 @@ impl Fish {
     /// hệ số huyết mạch theo thần thú: long=x, ho=a, vu=h, tuoc=l, lan=d
     pub fn hm_f(&self, q: &str) -> f64 {
         let td = mod_tdu(); let mut m = if q == "x" { 1.0 + 0.03 * td } else if q == "a" || q == "h" || q == "l" { 1.0 + 0.02 * td } else { 1.0 };
-        if let Some(h) = &self.hm { if let Some(d) = hx(&h.k) { if let Some(v) = d[4][q].as_f64() { m *= 1.0 + v * h.l as f64; } } }
+        if let Some(h) = &self.hm { if let Some(d) = hx(&h.k) { if let Some(v) = d[4][q].as_f64() { m *= 1.0 + v * h.l as f64 * self.xt_hm(); } } }
         m * self.mu_e(q)
     }
     pub fn mu_s(&self, i: usize) -> f64 {
@@ -283,7 +286,7 @@ impl Fish {
         let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk() * (1.0 + 0.22 * self.hb as f64);
         let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
-        [hp, atk, lin, spd]
+        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat(); [hp * k[0] * x, atk * k[1] * x, lin * k[2] * x, spd * k[3] * x]
     }
     pub fn cp(&self) -> f64 { let b = self.bst(); (b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0 + b[3]).round() }
 

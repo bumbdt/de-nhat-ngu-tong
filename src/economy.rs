@@ -17,11 +17,14 @@ pub const MN: [&str; 7] = ["Hắc Thiết Động", "Linh Đồng Mạch", "Thá
 pub const HN: [&str; 7] = ["Thanh Linh Thảo", "Huyết Linh Sâm", "Thánh Tâm Liên", "Hoàng Kim Quả", "Đế Huyết Hoa", "Tổ Long Chi", "Bất Tử Tiên Đằng"];
 pub const KN: [&str; 7] = ["Hắc Thiết", "Linh Đồng", "Thánh Ngân", "Hoàng Kim Tinh", "Đế Huyền Ngọc", "Tổ Mạch Tinh", "Tiên Kim"];
 pub const TUN: [&str; 7] = ["Dưỡng Sinh Đan", "Tụ Khí Đan", "Thánh Nguyên Đan", "Hoàng Cực Đan", "Đế Nguyên Đan", "Tổ Khí Đan", "Tiên Nguyên Đan"];
+/// số món mỗi loại mỗi phẩm Thương hội bán ra trong một ngày
+pub const MUA_NGAY: i64 = 30;
 pub const GOODS: [(&str, &str); 5] = [("thao", "Thảo dược"), ("khoang", "Khoáng thạch"), ("yd", "Yêu đan"), ("hon", "Yêu hồn"), ("tu", "Tu vi đan")];
 pub fn good_base(k: &str, t: usize) -> f64 {
     (match k { "thao" => [5.0, 14.0, 45.0, 140.0, 3.0, 3.0, 3.0], "khoang" => [6.0, 18.0, 60.0, 180.0, 4.0, 4.0, 4.0], "yd" => [15.0, 45.0, 150.0, 450.0, 8.0, 8.0, 8.0], "hon" => [40.0, 120.0, 400.0, 1200.0, 25.0, 25.0, 25.0], _ => [50.0, 150.0, 500.0, 1600.0, 25.0, 25.0, 25.0] })[t]
 }
 pub fn good_name(k: &str, t: usize) -> String {
+    if let Some(j) = crate::loaikiep::vk_tim(k) { return crate::loaikiep::vk_ten(j, t); }
     match k { "thao" => HN[t].into(), "khoang" => KN[t].into(), "yd" => format!("Yêu đan {}", rk_name(t).split(' ').next().unwrap_or("")), "tu" => TUN[t].into(), "hon" => crate::hunt::HON[t].into(),
         "pha" => format!("Phá Cảnh Đan {}", TN[t]), "the" => format!("Thối Thể Đan {}", TN[t]), _ => k.into() }
 }
@@ -51,7 +54,7 @@ impl State {
     pub fn pay_l(&mut self, v: f64, g: usize) -> bool { if self.bal(g) >= v { self.add_l(-v, g); true } else { false } }
     pub fn my_g(&self) -> usize { let c = self.max_cg(); if c > 42 { 3 } else if c > 33 { 2 } else if c > 18 { 1 } else { 0 } }
     pub fn has(&self, k: &str, t: usize) -> i64 { self.kho.get(k).and_then(|v| v.get(t)).copied().unwrap_or(0) }
-    pub fn put(&mut self, k: &str, t: usize, n: i64) { let v = self.kho.entry(k.into()).or_insert_with(|| vec![0; 7]); if v.len() < 7 { v.resize(7, 0); } v[t] += n; }
+    pub fn put(&mut self, k: &str, t: usize, n: i64) { #[cfg(test)] if n > 0 { crate::mophong::THU_NHAP.with(|m| *m.borrow_mut().entry((k.to_string(), t)).or_insert(0) += n); } let v = self.kho.entry(k.into()).or_insert_with(|| vec![0; 7]); if v.len() < 7 { v.resize(7, 0); } v[t] += n; }
     pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) * (1.0 + 0.05 * self.dl("tb") as f64) * self.db_gain() * self.danh() * (1.0 + self.dvx("da")) }
     /// thưởng theo giai đoạn: [giá trị, loại tiền]
     pub fn st_pay2(&self, v: f64) -> (f64, usize) { let t = self.max_tier(); if t < 4 { ((v * [1.0, 2.0, 4.0, 8.0][t]).round(), 0) } else { ((v / 60.0).round().max(1.0), GT[t]) } }
@@ -151,6 +154,11 @@ impl State {
     }
     pub fn sel_x(k: &str, t: usize) -> f64 { (good_base(k, t) * State::g_px(k, t, 0)).round().max(1.0) }
     pub fn buy_x(k: &str, t: usize) -> f64 { (good_base(k, t) * State::g_px(k, t, 0) * 1.15).ceil().max(2.0) }
+
+    /// Thương hội mỗi ngày chỉ bán ra bấy nhiêu món mỗi loại, mỗi phẩm: hôm nay còn mua được mấy món
+    pub fn mua_con(&self, k: &str, t: usize) -> i64 { (MUA_NGAY - self.day.ok.get(&format!("m{}{}", k, t)).copied().unwrap_or(0) as i64).max(0) }
+    /// mua n món ở Thương hội, thiếu tiền hoặc hết hàng thì thôi
+    pub fn mua(&mut self, k: &str, t: usize, n: i64) -> bool { let n = n.min(self.mua_con(k, t)); if n <= 0 || t > self.max_tier() || !self.pay_l(State::buy_x(k, t) * n as f64, GT[t]) { return false; } self.put(k, t, n); *self.day.ok.entry(format!("m{}{}", k, t)).or_insert(0) += n as u8; true }
 
     /// rương: trả về mô tả phần thưởng
     pub fn chest(&mut self, t: usize, hi: bool) -> String {

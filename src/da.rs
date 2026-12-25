@@ -43,6 +43,7 @@ impl Gfx {
     }
     /// biểu tượng, (x, y) là tâm, cỡ z; a: độ đậm; xam: 1 thì thành xám (đang khóa)
     pub fn bt(&self, ten: &str, x: f32, y: f32, z: f32, a: f32, xam: f32) {
+        if let Some(k) = tranh_vk(ten) { return self.chieu_bt(k, x, y, z, if xam > 0.0 { Color::new(0.42, 0.50, 0.54, a) } else { Color::new(1.0, 1.0, 1.0, a) }); }
         let Some(i) = o_bt(ten) else { return }; if self.fx.is_none() { return; }
         let (u, v) = ((i % 16) as f32 / 16.0, (i / 16) as f32 / 16.0); let e = 1.0 / 16.0; let s = self.s; let r = z / 2.0; let c = Color::new(1.0, 1.0, 1.0, a); let n = vec4(BT, 0.0, xam, 0.0);
         draw_mesh(&Mesh { vertices: vec![vx(vec2(x - r, y - r) * s, u, v, c, n), vx(vec2(x + r, y - r) * s, u + e, v, c, n), vx(vec2(x + r, y + r) * s, u + e, v + e, c, n), vx(vec2(x - r, y + r) * s, u, v + e, c, n)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
@@ -96,9 +97,11 @@ pub fn giu() -> usize { DUOI.with(|v| { let mut v = v.borrow_mut(); v.push(Khoi 
 pub fn dat(i: usize, cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { DUOI.with(|v| { if let Some(k) = v.borrow_mut().get_mut(i) { *k = Khoi { cat, r, st, c, c2 }; } }); }
 pub fn khoi(cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { if cat.intersects(r) { DUOI.with(|v| v.borrow_mut().push(Khoi { cat, r, st, c, c2 })); } }
 fn o_vuong(x: f32, y: f32, z: f32) -> eg::Rect { eg::Rect::from_center_size(eg::pos2(x, y), eg::vec2(z, z)) }
-pub fn hinh(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32, a: f32, xam: f32) { if !bt.is_empty() && cat.intersects(o_vuong(x, y, z)) { TREN.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a, xam }))); } }
+/// tên biểu tượng vật hộ kiếp (vk3_4: loại 3 phẩm 4) nằm ở bộ tranh chiêu, bỏ phần phẩm đi
+fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else { None } }
+pub fn hinh(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32, a: f32, xam: f32) { if let Some(k) = tranh_vk(bt) { return hinh_ch(cat, k, x, y, z, if xam > 0.0 { Color::new(0.42, 0.50, 0.54, a) } else { Color::new(1.0, 1.0, 1.0, a) }, false); } if !bt.is_empty() && cat.intersects(o_vuong(x, y, z)) { TREN.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a, xam }))); } }
 /// biểu tượng đè lên trên cùng (khóa, dấu xong, chấm than)
-pub fn de(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32) { if cat.intersects(o_vuong(x, y, z)) { CUOI.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a: 1.0, xam: 0.0 }))); } }
+pub fn de(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32) { if let Some(k) = tranh_vk(bt) { return hinh_ch(cat, k, x, y, z, WHITE, true); } if cat.intersects(o_vuong(x, y, z)) { CUOI.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a: 1.0, xam: 0.0 }))); } }
 /// viên chữ nhỏ đè lên trên cùng; canh: 0 trái, 0.5 giữa, 1 phải
 pub fn de_chu(cat: eg::Rect, t: &str, x: f32, cy: f32, z: f32, c: Color, canh: f32, nen: Option<Color>) {
     if t.is_empty() || !cat.intersects(o_vuong(x, cy, z * 3.0)) { return; } let w = t.chars().count() as f32 * z * 0.60 + z * 0.8;

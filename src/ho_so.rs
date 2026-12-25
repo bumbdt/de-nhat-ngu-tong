@@ -99,11 +99,13 @@ impl App {
             let (r, _) = ui.allocate_exact_size(eg::vec2(w, 92.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, if rd { da::VANG } else { da::THE }, rgb(0x2a3350), rgb(0x141a2c)); let y = r.min.y + 30.0;
             for (c, x) in [(f.cg, r.min.x + 42.0), (f.cg + 1, r.max.x - 42.0)] { let m = rk_color(crate::economy::t_of_c(c)); let o = eg::Rect::from_center_size(eg::pos2(x, y), eg::vec2(40.0, 40.0)); let sau = c > f.cg; da::khoi(cat, o, da::VIEN, if sau { mix(m, BLACK, 0.45) } else { mix(m, WHITE, 0.1) }, if sau { mix(m, BLACK, 0.75) } else { mix(m, BLACK, 0.25) }); da::vua(ui, x, y, &c.to_string(), 16.0, if sau { C_INK } else { da::e32(rgb(0x1c1420)) }, 36.0, 0.5); da::vua(ui, x, y + 33.0, cg_name(c), 12.0, if sau { C_DIM } else { C_GOLD }, 84.0, 0.5); }
             da::hinh(cat, "u_set", r.center().x, y - 4.0, 34.0, 1.0, 0.0); da::vua(ui, r.center().x, y + 20.0, &format!("Vượt qua {}%", p), 13.0, if p >= 70.0 { C_GREEN } else { C_GOLD }, 120.0, 0.5); let gia = fmt_num(cost); let gw = ui.painter().layout_no_wrap(gia.clone(), eg::FontId::proportional(12.5), C_INK).size().x; da::hinh(cat, xu_bt(cg_), r.center().x - gw / 2.0 - 2.0, y + 38.0, 19.0, 1.0, 0.0); da::vua(ui, r.center().x + 9.0, y + 38.0, &gia, 12.5, if du { C_INK } else { C_RED }, 120.0, 0.5);
-            note(ui, &if gt { format!("Muốn phi thăng {} phải phá xong ải {} ở Vượt ải.", gi[(self.st.my_g() + 1).min(3)], cg_name(f.cg)) } else if rd { if !du { format!("Đầy kinh nghiệm rồi, cần {} {} để độ kiếp.", fmt_num(cost), CU[cg_]) } else if self.st.tk_off > 0 { "Đã đủ điều kiện độ kiếp.".into() } else { "Thiên kiếp sắp giáng xuống.".into() } } else { format!("Đầy kinh nghiệm ở cấp {} thì thiên kiếp giáng xuống để lên {}. Vượt qua mới tốn linh thạch.", f.cg * 10 + 9, cg_name(f.cg + 1)) });
-            if rd && (self.st.tk_off > 0 || gt || !du) { if wide_i(ui, "u_set", "Độ kiếp ngay", self.st.kp_ok(i) && self.kp.is_none(), true) { self.panel = Panel::None; self.kiep(i); return; } }
+            note(ui, &if gt { format!("Muốn phi thăng {} phải phá xong ải {} ở Vượt ải.", gi[(self.st.my_g() + 1).min(3)], cg_name(f.cg)) } else if rd { if !du { format!("Đầy kinh nghiệm rồi, cần {} {} để độ kiếp.", fmt_num(cost), CU[cg_]) } else if !self.st.vk_du(i) { format!("Đầy kinh nghiệm rồi nhưng chưa có {}, thiên kiếp chưa giáng. {}.", loaikiep::VK[loaikiep::loai(&f)].0, self.st.vk_thieu(i)) } else if self.st.tk_off > 0 { "Đã đủ điều kiện độ kiếp.".into() } else { "Thiên kiếp sắp giáng xuống.".into() } } else { format!("Đầy kinh nghiệm ở cấp {} thì thiên kiếp giáng xuống để lên {}. Vượt qua mới tốn linh thạch.", f.cg * 10 + 9, cg_name(f.cg + 1)) });
+            let vk_tren = rd && !State::vk_mien(&f) && self.st.vk_san(i).is_none(); if vk_tren { self.the_vk(ui, i, false); }
+            if rd && (self.st.tk_off > 0 || gt || !du || !self.st.vk_du(i)) { if wide_i(ui, "u_set", "Độ kiếp ngay", self.st.kp_ok(i) && self.kp.is_none(), true) { self.panel = Panel::None; self.kiep(i); return; } }
         } else { the_chu(ui, "f_phithang", "Chân Tiên", C_GOLD, "Bất tử bất diệt."); }
         if cong_tac(ui, "sn3", "Bế quan", "Kinh nghiệm x3, cá không bơi ra ngoài", f.bq > 0) { let ff = &mut self.st.fish[i]; ff.bq = if ff.bq > 0 { 0 } else { 1 }; ff.zz = 0.0; let m = if ff.bq > 0 { format!("{} bắt đầu bế quan tu luyện.", ff.n) } else { format!("{} xuất quan.", ff.n) }; self.say(m); self.st.save(); }
         if cong_tac(ui, "u_tu", "Tự độ kiếp", "Mọi đệ tử tự vượt kiếp khi đủ điều kiện", self.st.tk_off == 0) { self.st.tk_off = 1 - self.st.tk_off.min(1); self.st.save(); }
+        if f.cg > 0 && f.cg < CG_MAX { self.kiep_sap(ui, i); }
         // đan tự luyện
         let q = f.tier(); let mut co = false;
         if f.cg < CG_MAX { for tt in 0..=q { for d in ["tu", "pha", "the"] { let n = self.st.has(d, tt); if n <= 0 { continue; } if !co { h2(ui, "Đan dược trong túi"); co = true; } let ok = match d { "tu" => !f.full9() && f.lv < 459, "pha" => tt == q && f.hk == 0, _ => true }; if row_c(ui, &format!("{}{}", d, tt), rk_color(tt), &format!("{} (còn {})", good_name(d, tt), n), &rcp_desc(match d { "tu" => 1, "pha" => 2, _ => 3 }, tt), "Dùng", ok) { let m = self.st.use_pill(i, d, tt); self.say(m); self.st.save(); } } } }
@@ -161,7 +163,7 @@ impl App {
         h2(ui, "Huyết mạch thần thú"); let hm = f.hm.as_ref().filter(|h| hx(&h.k).is_some());
         if let Some(h) = hm {
             let d = hx(&h.k).unwrap(); let tt = hx_tier(&h.k); let c = hm_cost(h.l); let mau = hex(vs(&t("HXT")[tt][1])); let co = h.l < 20;
-            if dong_the(ui, "rs_dt", WHITE, &if co { format!("Nâng cấp\n{} ngọc", c) } else { "Tối đa".into() }, co && self.st.ngoc >= c, |ui| { ui.label(RichText::new(format!("{} cấp {}", vs(&d[0]), h.l)).size(15.0).color(c32(mau))); da::hang(ui, 18.0, true, |ui| { ui.spacing_mut().item_spacing = eg::vec2(5.0, 3.0); da::vien(ui, vs(&t("HXT")[tt][0]), mau); da::vien(ui, vs(&t("HXL")[vi(&d[2]) as usize]), rgb(0xd8c8a0)); }); note(ui, &format!("{}.", hx_desc(&h.k, h.l))); }) { self.st.ngoc -= c; if let Some(h) = self.st.fish[i].hm.as_mut() { h.l += 1; } self.st.save(); }
+            if dong_the(ui, "rs_dt", WHITE, &if co { format!("Nâng cấp\n{} ngọc", c) } else { "Tối đa".into() }, co && self.st.ngoc >= c, |ui| { ui.label(RichText::new(format!("{} cấp {}", vs(&d[0]), h.l)).size(15.0).color(c32(mau))); da::hang(ui, 18.0, true, |ui| { ui.spacing_mut().item_spacing = eg::vec2(5.0, 3.0); da::vien(ui, vs(&t("HXT")[tt][0]), mau); da::vien(ui, vs(&t("HXL")[vi(&d[2]) as usize]), rgb(0xd8c8a0)); }); note(ui, &format!("{}.", hx_desc(&h.k, h.l))); if !f.xt_ta().is_empty() { ui.label(RichText::new(format!("{}.", f.xt_ta())).size(12.8).color(if f.xan > 0 { C_RED } else { C_GOLD })); } }) { self.st.ngoc -= c; if let Some(h) = self.st.fish[i].hm.as_mut() { h.l += 1; } self.st.save(); }
         } else { the_chu(ui, "rs_dt", "Chưa có huyết mạch", C_DIM, "Rút từ Hỗn Độn Trì bên dưới, gặp dị biến khi nở, hoặc thừa hưởng từ cá cha mẹ."); }
         // hồ hỗn độn: khung kết quả cao cố định nên các nút không bao giờ nhảy chỗ
         h2(ui, "Hỗn Độn Trì"); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 176.0), eg::Sense::hover()); let cat = ui.clip_rect(); let cho = self.hd_r.clone().filter(|(id, _)| *id == f.id); let mau = cho.as_ref().map_or(rgb(0x7a5ae0), |(_, k)| hex(vs(&t("HXT")[hx_tier(k)][1])));
@@ -215,6 +217,42 @@ impl App {
         if self.ky_st { so_tay(ui); }
     }
 }
+/// một ô kiếp: nền màu của kiếp, tranh ở giữa; mờ khi chưa có ấn
+fn o_kiep(cat: eg::Rect, r: eg::Rect, j: usize, co: bool) { let l = &loaikiep::LK[j]; let m = Color::from_hex(l.c); da::khoi(cat, r, da::O_DO, if co { mix(m, BLACK, 0.35) } else { rgb(0x22343a) }, if co { mix(m, BLACK, 0.72) } else { rgb(0x142024) }); da::hinh_ch(cat, l.bt, r.center().x, r.center().y, r.width().min(r.height()) * 0.86, if co { WHITE } else { Color::new(0.42, 0.50, 0.54, 0.55) }, false); }
+/// sổ thiên kiếp: đủ mười lăm loại, cách chuẩn bị, cách đỡ, ấn được gì
+fn so_kiep(ui: &mut eg::Ui, ka: u32) {
+    h2(ui, "Sổ thiên kiếp"); note(ui, "Góp sức đúng lúc trong cảnh độ kiếp thì tỉ lệ vượt cộng thêm tới 10%. Không làm gì cũng không bị trừ.");
+    for (j, l) in loaikiep::LK.iter().enumerate() { let co = ka >> j & 1 == 1; let t = da::the_hinh(ui, 62.0, 78.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(l.n).size(14.5).color(if co { C_GOLD } else { C_INK })); note(ui, l.y); ui.label(RichText::new(l.cb).size(12.5)); let mut c: Vec<&str> = vec![]; for x in l.tro { let s = loaikiep::cach(*x); if !c.contains(&s) { c.push(s); } } ui.label(RichText::new(format!("{}.", if j < loaikiep::THUONG_ { c.join(". ") } else { "Nhiều đợt, mỗi đợt một cách đỡ".into() })).size(12.5).color(C_GREEN)); note(ui, &format!("{}: {}{}", l.an.0, loaikiep::an_ta(j), if co { ", đã có" } else { "" })); }); o_kiep(ui.clip_rect(), t.anh, j, co); }
+}
+impl App {
+    /// thẻ kiếp sắp tới: loại gì, tỉ lệ gồm những phần nào, bày trận, bói lại; rồi hàng kiếp ấn
+    /// thẻ vật hộ kiếp của con i: có sẵn hay còn thiếu gì, bấm để luyện trước. ca: ghi cả tên cá và loại kiếp
+    pub fn the_vk(&mut self, ui: &mut eg::Ui, i: usize, ca: bool) {
+        let f = self.st.fish[i].clone(); let j = loaikiep::loai(&f); let v = &loaikiep::VK[j]; let san = self.st.vk_san(i); let t = san.unwrap_or(f.tier()); let co = san.map_or(0, |t| self.st.has(&loaikiep::vk_khoa(j), t)); let can: Vec<(String, i64, i64)> = self.st.vk_can(i).iter().map(|(k, t, n)| (format!("{}{}", k, t), self.st.vk_co_(k, *t), *n)).collect(); let du = can.iter().all(|x| x.1 >= x.2);
+        let l = da::the_hinh(ui, 62.0, 66.0, if san.is_some() { da::VANG } else { da::THE }, None, &[(if san.is_some() { "Đã sẵn" } else { "Luyện" }, san.is_none() && du, K::Vang)], false, |ui| { ui.label(RichText::new(loaikiep::vk_ten(j, t)).size(15.0).color(c32(mix(rk_color(t), WHITE, 0.25)))); note(ui, &if ca { format!("Cho {}, sắp gặp {}.", f.n, loaikiep::LK[j].n) } else { format!("{}.", hoa_dau(v.2)) }); if san.is_none() { can_do(ui, &can); } });
+        da::o_tai(ui.clip_rect(), l.anh, loaikiep::VK_BT[j], rk_color(t), &if co > 0 { format!("x{}", co) } else { String::new() }, san.is_some() || du);
+        if l.nut == Some(0) && self.st.vk_luyen(i) { sfx("magic"); self.say(format!("Luyện xong {}.", loaikiep::vk_ten(j, f.tier()))); self.st.save(); }
+    }
+    fn kiep_sap(&mut self, ui: &mut eg::Ui, i: usize) {
+        let f = self.st.fish[i].clone(); let j = loaikiep::loai(&f); let l = &loaikiep::LK[j]; h2(ui, "Kiếp sắp tới"); let (gia, lt) = self.st.kt_gia(i); let mut nut: Vec<(&str, bool, K)> = vec![]; let nt = if f.kt > 0 { "Đã bày trận" } else { "Bày trận" }; nut.push((nt, self.st.kt_du(i), K::Vang)); if j < loaikiep::THUONG_ { nut.push(("Bói lại", self.st.ngoc >= loaikiep::BOI, K::Xanh)); }
+        let t = da::the_hinh(ui, 74.0, 92.0, da::THE, None, &nut, false, |ui| { ui.label(RichText::new(l.n).size(16.0).color(c32(mix(Color::from_hex(l.c), WHITE, 0.30)))); note(ui, l.y); ui.label(RichText::new(l.cb).size(12.8)); }); o_kiep(ui.clip_rect(), t.anh, j, true);
+        match t.nut { Some(0) => { if self.st.kt_bay(i) { sfx("magic"); self.say(format!("Đã bày trận cho {}, tỉ lệ vượt kiếp +10%.", f.n)); self.st.save(); } } Some(_) => { if self.st.kb_boi(i) { sfx("magic"); let n = loaikiep::LK[loaikiep::loai(&self.st.fish[i])].n; self.say(format!("Quẻ mới: {} sẽ gặp {}.", f.n, n)); self.st.save(); } } None => {} }
+        let mut gc: Vec<(&str, String)> = vec![]; if f.kt == 0 { gc.push(("", "Bày trận".into())); gc.push((xu_bt(lt), fmt_num(gia))); } if j < loaikiep::THUONG_ { gc.push(("", "Bói lại".into())); gc.push(("ngoc", format!("{}", loaikiep::BOI))); } if !gc.is_empty() { da::dong(ui, &gc, 13.0, C_DIM); }
+        // vật hộ kiếp: chưa có thì thiên kiếp không giáng
+        h2(ui, "Vật hộ kiếp");
+        if State::vk_mien(&f) { note(ui, "Lần đầu độ kiếp trời còn nương tay. Từ cảnh giới sau, thiếu vật hộ kiếp thì thiên kiếp không giáng, cá đứng lại ở cấp đó."); }
+        else { if !(f.full9() && self.st.vk_san(i).is_none()) { self.the_vk(ui, i, false); } note(ui, "Độ kiếp là dùng hết một món, thua cũng mất. Thiếu nguyên liệu phẩm này thì phẩm cao hơn bù vào được. Thảo dược trồng ở Dược viên, khoáng thạch đào ở Khoáng mạch, yêu đan rơi ở Vượt ải và Lịch luyện, yêu hồn rơi từ trùm. Đánh trùm lịch luyện, thủy quái, bí cảnh có khi nhặt được món luyện sẵn."); }
+        let ct = self.st.kp_ct(i); let w = ui.available_width(); let cao = 24.0; let hg = (ct.len() + 1) as f32; let (r, _) = ui.allocate_exact_size(eg::vec2(w, hg * cao + 14.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, da::THE, rgb(0x1a343b), rgb(0x112328));
+        for (k, (ten, v)) in ct.iter().enumerate() { let y = r.min.y + 7.0 + (k as f32 + 0.5) * cao; da::vua(ui, r.min.x + 14.0, y, &if k == 0 { format!("Gốc ở {}", ten) } else { ten.clone() }, 13.5, C_INK, w - 100.0, 0.0); da::vua(ui, r.max.x - 14.0, y, &if k == 0 { format!("{}%", v) } else { format!("{}{}%", if *v > 0.0 { "+" } else { "" }, v) }, 14.0, if k == 0 { C_INK } else if *v > 0.0 { C_GREEN } else { C_RED }, 80.0, 1.0); }
+        let y = r.min.y + 7.0 + (ct.len() as f32 + 0.5) * cao; da::vua(ui, r.min.x + 14.0, y, "Vượt qua, góp sức được thêm tới 10%", 13.5, C_GOLD, w - 90.0, 0.0); da::vua(ui, r.max.x - 14.0, y, &format!("{}%", self.st.kp_p(i)), 16.0, C_GOLD, 80.0, 1.0);
+        // kiếp ấn
+        let n = (f.ka & 0xfff).count_ones(); h2(ui, "Kiếp ấn"); let w = ui.available_width(); let cot = 8usize; let b = w / cot as f32; let (r, _) = ui.allocate_exact_size(eg::vec2(w, b * 2.0), eg::Sense::hover()); let cat = ui.clip_rect();
+        for j in 0..15 { let (cx, cy) = (r.min.x + (j % cot) as f32 * b + b / 2.0, r.min.y + (j / cot) as f32 * b + b / 2.0); o_kiep(cat, eg::Rect::from_center_size(eg::pos2(cx, cy), eg::vec2(b - 5.0, b - 5.0)), j, f.ka >> j & 1 == 1); }
+        let x = loaikiep::an_x(f.ka); let td: Vec<String> = (0..4).filter(|&s| x[s] > 1.0001).map(|s| format!("{} +{}%", loaikiep::CST[s], ((x[s] - 1.0) * 100.0).round())).collect();
+        note(ui, &format!("{} Mỗi loại kiếp vượt lần đầu để lại một ấn. Đủ mười hai ấn thường gặp thì được {}: mọi chỉ số +{}% ({}/12).", if td.is_empty() { "Chưa có ấn nào.".into() } else { format!("Đang được: {}.", td.join(", ")) }, loaikiep::AN_DU.0, loaikiep::AN_DU.1, n));
+        if wide_i(ui, "u_set", if self.so_k { "Đóng sổ thiên kiếp" } else { "Sổ thiên kiếp" }, true, false) { self.so_k = !self.so_k; } if self.so_k { so_kiep(ui, f.ka); }
+    }
+}
 /// phản ứng ngũ hành và các trạng thái trong trận
 pub fn so_tay(ui: &mut eg::Ui) {
     h2(ui, "Phản ứng ngũ hành"); note(ui, "Trạng thái trên người địch gặp tuyệt kỹ của hành mà nó sinh ra thì bùng lên. Xếp đội có hai hệ tương sinh là dễ gặp nhất.");
@@ -223,3 +261,5 @@ pub fn so_tay(ui: &mut eg::Ui) {
     for (j, (k, ten, d)) in chieu::TT_TEN.iter().enumerate() { let l = da::the_hinh(ui, 36.0, 36.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(*ten).size(14.0).color(if j < 10 { C_RED } else { C_GREEN })); note(ui, d); }); da::hinh_ch(ui.clip_rect(), k, l.anh.center().x, l.anh.center().y, 34.0, WHITE, false); }
 }
 fn t_(k: &str) -> &'static Value { t(k) }
+/// viết hoa chữ đầu câu
+fn hoa_dau(s: &str) -> String { let mut c = s.chars(); c.next().map_or(String::new(), |a| a.to_uppercase().collect::<String>() + c.as_str()) }

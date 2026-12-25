@@ -32,6 +32,7 @@ impl App {
         let ra = if n.ph == 2 { 0.75 } else { 0.10 + 0.45 * u }; for j in 0..12 { let a = j as f32 * 0.5236 + t * if n.ph == 2 { 0.22 } else { 0.10 }; let d = vec2(a.cos(), a.sin()); let l = h * 0.62 * e0 * (0.65 + 0.35 * ((j * 7 % 5) as f32 / 4.0)); g.fx_beam(c, c + d * l, 16.0 + 14.0 * ((j * 3 % 4) as f32), alpha(lc, ra * e0), 1.0, 0.0); }
         g.fx_aura(c.x, c.y, es * (2.6 + u), alpha(lc, 0.55 * e0), mix(lc, WHITE, 0.6), 4, 6.0);
         g.fx_circle(c.x, c.y + es * 1.32, es * 2.3 * e0, 0.26, alpha(lc, 0.85));
+        self.mach_ve(&self.st.fish[i], c - vec2(0.0, es * 0.7), h * 0.46, if n.ph < 2 { e0 * (0.35 + 0.55 * u) } else { 1.35 * (1.0 - ((n.t - 1.6) / 1.6).clamp(0.0, 1.0) * 0.55) });
         if n.ph < 2 {
             for j in 0..16 { let z = j as f32; let q = (t * (0.4 + u) * (0.7 + (z * 0.37).fract()) + z * 0.13).fract(); let a = z * 2.4 + q * 2.0; let r = es * 3.0 * (1.0 - q) + es * 0.5; g.fx_star(c.x + a.cos() * r, c.y + a.sin() * r, 13.0 * q, alpha(lc, q * e0)); }
             let kick = if n.ph == 1 { (1.0 - n.t / 0.32).max(0.0) } else { 0.0 }; let rot = (t * 34.0).sin() * 0.16 * kick + (t * 2.2).sin() * 0.03; let y = c.y - (kick * 3.14).sin().abs() * 9.0 - (1.0 - e0) * -h * 0.3;
@@ -51,7 +52,7 @@ impl App {
             // tên và phẩm
             let q = eo((n.t - 0.35) / 0.4); let y = h * 0.17; if q > 0.0 { self.otxt(&rk_name(n.n).to_uppercase(), c.x, y, 40.0 * (1.9 - 0.9 * q), w - 40.0, alpha(mix(rc, WHITE, 0.12), q)); }
             let q2 = ((n.t - 0.7) * 3.0).clamp(0.0, 1.0); self.otxt(&f.full_name(), c.x, h * 0.70, 25.0, w - 40.0, alpha(hex("#fff3d0"), q2));
-            let mut yy = h * 0.70 + 30.0; if let Some(m) = f.mu.as_ref().and_then(|u| mu_def(&u.k)) { let mc = hex(vs(&m[2])); let q = ((n.t - 1.1) * 3.0).clamp(0.0, 1.0); if q > 0.0 { g.fx_ring(c.x, c.y, es * 3.0, es * 3.0, mc, ((n.t - 1.1) / 0.9).clamp(0.0, 1.0)); } self.otxt(&format!("Dị biến: {}", vs(&m[0])), c.x, yy, 19.0, w - 40.0, alpha(mix(mc, WHITE, 0.2), q)); yy += 27.0; }
+            let mut yy = h * 0.70 + 30.0; if let Some((d, l)) = f.hm.as_ref().and_then(|u| hx(&u.k).map(|d| (d, u.l))) { let mc = hex(vs(&d[3])); let q = ((n.t - 0.9) * 3.0).clamp(0.0, 1.0); self.otxt(&format!("Huyết mạch {} cấp {}", vs(&d[0]), l), c.x, yy, 19.0, w - 40.0, alpha(mix(mc, WHITE, 0.2), q)); yy += 26.0; if !f.xt_ta().is_empty() { self.otxt(&if f.xan > 0 { format!("Bị trời phong ấn tới {}", cg_name(f.xan)) } else { "Đã vượt Xuất Thế Kiếp".into() }, c.x, yy - 3.0, 14.5, w - 40.0, alpha(if f.xan > 0 { hex("#ff9a8a") } else { GOLD }, q)); yy += 24.0; } } if let Some(m) = f.mu.as_ref().and_then(|u| mu_def(&u.k)) { let mc = hex(vs(&m[2])); let q = ((n.t - 1.1) * 3.0).clamp(0.0, 1.0); if q > 0.0 { g.fx_ring(c.x, c.y, es * 3.0, es * 3.0, mc, ((n.t - 1.1) / 0.9).clamp(0.0, 1.0)); } self.otxt(&format!("Dị biến: {}", vs(&m[0])), c.x, yy, 19.0, w - 40.0, alpha(mix(mc, WHITE, 0.2), q)); yy += 27.0; }
             if n.nw { self.otxt("Giống mới trong đồ giám", c.x, yy, 15.0, w - 40.0, alpha(GOLD, ((n.t - 1.3) * 3.0).clamp(0.0, 1.0))); }
             g.text_c("Chạm để tiếp tục", c.x, h - 46.0, 13.0, alpha(DIM, ((n.t - 1.4) * 2.0).clamp(0.0, 1.0) * (0.7 + 0.3 * (t * 3.0).sin())));
         }

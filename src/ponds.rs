@@ -52,11 +52,16 @@ impl State {
     pub fn grow_lon(&mut self) -> bool { let c = self.cap_t("lon"); if c == 0 || c >= 50 || self.xu < 2500.0 { return false; } self.xu -= 2500.0; self.tanks.insert("lon".into(), c as u32 + 10); true }
     /// tỉ lệ vượt hóa hình kiếp
     pub fn hh_p(&self, i: usize) -> f64 { let f = &self.fish[i]; (60.0 + 4.0 * f.hb as f64 + 2.0 * f.bl() as f64 + f.cg as f64 * 0.5).min(92.0) }
-    pub fn hh_try(&mut self, i: usize, k: &str) -> Option<String> {
+    /// góp sức trong cảnh hóa hình kéo lại được kết quả thua sát nút: trả lại 20 ngọc đã hoàn, nhận nhân dạng
+    pub fn hh_cuu(&mut self, i: usize, k: &str) { if !self.fish[i].hh.is_empty() { return; } self.ngoc = (self.ngoc - 20.0).max(0.0); let f = &mut self.fish[i]; f.hh = k.into(); f.ng = 0; f.ex = 6.0; f.joy = (f.joy + 15.0).min(100.0); self.st_add("hh", 1.0); }
+    #[cfg(test)]
+    pub fn hh_try(&mut self, i: usize, k: &str) -> Option<String> { let x = r() * 100.0; self.hh_try_r(i, k, x) }
+    /// rol: số đã gieo từ 0 tới 100, nhỏ hơn tỉ lệ thì thành
+    pub fn hh_try_r(&mut self, i: usize, k: &str, rol: f64) -> Option<String> {
         let f = &self.fish[i];
         if !f.hh.is_empty() || f.cg < 5 || !f.ill.is_empty() || self.xu < HH_COST.0 || self.ngoc < HH_COST.1 { return None; }
         self.xu -= HH_COST.0; self.ngoc -= HH_COST.1;
-        let ok = r() * 100.0 < self.hh_p(i);
+        let ok = rol < self.hh_p(i);
         let f = &mut self.fish[i];
         Some(if ok { f.hh = k.into(); f.ng = 0; f.ex = 6.0; self.st_add("hh", 1.0); format!("{} hóa hình thành công, trở thành {} dưới trướng của bạn!", self.fish[i].n, crate::deba::hh_name(k)) }
         else { f.joy = (f.joy - 15.0).max(0.0); self.ngoc += 20.0; format!("{} chưa chịu nổi hóa hình kiếp, hoàn lại 20 ngọc, thử lại nhé.", f.n) })
