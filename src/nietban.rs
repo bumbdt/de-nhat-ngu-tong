@@ -65,9 +65,12 @@ mod thu {
         for r in 0..6 { s.fish[0] = ca(r, NB_CG[r]); assert!(s.nb_man(0), "phẩm {}", r); s.fish[0].lv -= 9; assert!(!s.nb_man(0)); } s.fish[0] = ca(6, 45); s.nbh = 99; assert!(!s.nb_ok(0));
     }
     #[test]
-    fn tam_ma_vua_suc() { // không pháp bảo thì khó, có pháp bảo hợp cấp thì thắng quá nửa
-        macroquad::rand::srand(5); for r in 0..6 { let mut s = State::default(); s.fish[0] = ca(r, NB_CG[r]); let danh = |s: &State| { let mut w = 0; for _ in 0..60 { let mut b = s.nb_tran(0); let mut n = 0; while b.end == 0 && n < 4000 { b.cut.0 = 0.0; b.step(0.05, true); n += 1; } if b.end == 1 { w += 1; } } w as f64 / 60.0 };
-            let a = danh(&s); let t = t_of_c(NB_CG[r]); for i in 0..3 { s.fish[0].eq.insert(i.to_string(), Equip { i, r: t, v: 7.0 + t as f64 * 7.0, p: 2 }); } let b = danh(&s); println!("phẩm {} cg {}: không đồ {:.2}, có đồ {:.2}", r, NB_CG[r], a, b);
-            if std::env::var("NB_DO").is_ok() { let thu = |s: &State, m: f64| { let mut w = 0; for _ in 0..80 { let mut b = s.nb_tran(0); let x = m / TAM[r]; for u in b.u.iter_mut().filter(|u| u.foe) { u.hp *= x; u.max = u.hp; u.atk *= x; u.lin *= x; } let mut n = 0; while b.end == 0 && n < 4000 { b.cut.0 = 0.0; b.step(0.05, true); n += 1; } if b.end == 1 { w += 1; } } w as f64 / 80.0 }; let l: Vec<String> = [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8].iter().map(|&m| format!("{}:{:.0}%", m, thu(&s, m) * 100.0)).collect(); let mut s2 = s.clone(); s2.fish[0].eq.clear(); let l2: Vec<String> = [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8].iter().map(|&m| format!("{}:{:.0}%", m, thu(&s2, m) * 100.0)).collect(); println!("   có đồ {} | không đồ {}", l.join(" "), l2.join(" ")); } assert!(b >= a); }
+    fn tam_ma_vua_suc() { // không pháp bảo thì khó, có pháp bảo hợp cấp thì thắng quá nửa; lấy trung bình trên nhiều con vì mỗi con một bộ tuyệt kỹ
+        macroquad::rand::srand(5); let do_ = std::env::var("NB_DO").is_ok(); for r in 0..6 {
+            let danh = |s: &State, m: f64| { let mut w = 0; for _ in 0..15 { let mut b = s.nb_tran(0); for u in b.u.iter_mut().filter(|u| u.foe) { u.hp *= m; u.max = u.hp; u.atk *= m; u.lin *= m; } let mut n = 0; while b.end == 0 && n < 4000 { b.cut.0 = 0.0; b.step(0.05, true); n += 1; } if b.end == 1 { w += 1; } } w as f64 / 15.0 };
+            let t = t_of_c(NB_CG[r]); let l: Vec<(State, State)> = (0..24).map(|_| { let mut s = State::default(); s.fish[0] = ca(r, NB_CG[r]); let mut c = State::default(); c.fish[0] = s.fish[0].clone(); for i in 0..3 { c.fish[0].eq.insert(i.to_string(), Equip { i, r: t, v: 7.0 + t as f64 * 7.0, p: 2 }); } (s, c) }).collect();
+            let tb = |co: bool, m: f64| l.iter().map(|x| danh(if co { &x.1 } else { &x.0 }, m)).sum::<f64>() / l.len() as f64; let (a, b) = (tb(false, 1.0), tb(true, 1.0)); println!("phẩm {} cg {}: không đồ {:.2}, có đồ {:.2}", r, NB_CG[r], a, b);
+            if do_ { for co in [true, false] { println!("   {} {}", if co { "có đồ" } else { "không đồ" }, [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5].iter().map(|&m| format!("{:.2}:{:.0}%", TAM[r] * m, tb(co, m) * 100.0)).collect::<Vec<_>>().join(" ")); } }
+            assert!(b > a + 0.10 && b > 0.45 && a < 0.45, "phẩm {}: không đồ {:.2}, có đồ {:.2}", r, a, b); }
     }
 }

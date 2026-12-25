@@ -29,7 +29,7 @@ pub fn mob_cp(i: usize) -> f64 { (cp_u(&ai_foes(m_cm(i), 2)[0]) * if MP[i].a > 0
 /// boss giữ vùng i: một mình, máu dày, có tranh và đặc tính riêng (chuong::CH)
 pub fn mb_foes(i: usize) -> Vec<Unit> {
     let m = &MP[i]; let c = &crate::chuong::CH[i]; let tg = crate::chuong::la_tg(i); let mut u = ai_foes(m.b.max(1), 4); let n = i.min(20) as f64; let (hq, aq) = (1.0 + 0.022 * n, 1.0 + 0.008 * n); // bù cho di vật và pháp bảo từ bí cảnh
-    for x in u.iter_mut() { x.hp *= if m.a > 0 { 1.5 } else { 0.62 } * if tg { 1.75 } else { 1.0 } * c.x.0 * hq; x.max = x.hp; x.hv = x.hp; x.atk *= if m.a > 0 { 1.15 } else { 0.70 } * if tg { 1.20 } else { 1.0 } * c.x.1 * aq; x.f.n = m.boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = sk_set(&x.f); x.sp = c.sp; if c.sp == "mac" { crate::truyen::mac_lan(&mut x.f); } }
+    for x in u.iter_mut() { x.hp *= if m.a > 0 { 1.5 } else { 0.62 } * if tg { 1.75 } else { 1.0 } * c.x.0 * hq; x.max = x.hp; x.hv = x.hp; x.atk *= if m.a > 0 { 1.15 } else { 0.70 } * if tg { 1.20 } else { 1.0 } * c.x.1 * aq; x.f.n = m.boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = crate::chieu::trum_sk(i, &x.f); x.sp = c.sp; if c.sp == "mac" { crate::truyen::mac_lan(&mut x.f); } }
     u
 }
 impl State { /// đã hạ trong truyện thì đánh lại được, boss của chương đang đi thì phải đủ nhiệm vụ

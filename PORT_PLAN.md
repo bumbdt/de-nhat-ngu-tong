@@ -233,3 +233,14 @@ Phần còn lại của đợt vẽ lại: những tranh vẽ bằng mã nhìn n
 - `tools/nhan_dang` chỉ còn bộ vẽ biểu tượng (`bt.py`, `kit.py`, `toc.py`, `dau.py`).
 - Thử: `NGU_PANEL=nguoi0`, `nguoi1`, `nguoi2`; `NGU_HH=1` cho cả bể hóa hình; `act`, `lau0`..`lau14` (`NGU_HOUR=22` xem ban đêm); `htx`, `ht14`, `vay4`.
 
+## 1.23.0 — tuyệt kỹ làm lại, 158 chiêu, 50 tranh chiêu
+Người chơi xin "thêm các kỹ năng đánh cho cá, thêm độ đa dạng". Trước đó có 50 chiêu nhưng chỉ khác nhau hệ số và dùng chung hiệu ứng theo hệ.
+- `src/chieu_bang.rs`: bảng 183 chiêu (158 của người chơi, 25 của boss). Mỗi dòng: khóa, tên, hành, nguồn (`Ng`), các tác dụng (`Hq`), cách diễn (`Kieu`), tranh, màu nhuộm. Thêm chiêu mới chỉ cần thêm một dòng, test `bang_chieu_du` và `moi_chieu_deu_chay` lo phần còn lại.
+  Nguồn: linh căn 30, cảnh giới 30, huyết mạch 51 (dòng Thánh trở lên có chiêu thứ hai ở cấp 8), nhân dạng 10, bản mệnh 22 (mỗi loài đúng một chiêu), hợp kích 15.
+- `src/chieu.rs`: luật. Trạng thái nằm ở `Unit.tt` (`Tt`), danh sách để vẽ là `tt_ds`, tên và lời giải thích `TT_TEN`. Khống chế lặp lại thì ngắn dần (`khong`). Phản ứng ngũ hành (`PU`, `phan_ung`): trạng thái của hành này gặp chiêu của hành nó sinh ra. Hợp kích: thanh `hk` đầy và có hai con khác nhau còn đứng thì ra chiêu `t..`; địch chỉ có ở Vạn Tông Bảng (`hkd`).
+  `Fish.sk[ô] = "-"` là tắt chiêu của ô đó. Không chọn thì máy tự lấy chiêu cùng hành, mở muộn nhất. Bản cũ xếp theo chữ cái nên cá từ Thiên Nguyên trở lên toàn dùng Phá Không Chỉ.
+- `src/hinh.rs`: màn diễn. `Battle.dien` tạo `Dien`, `nhip(kieu)` cho biết đòn trúng lúc nào, số sát thương hiện đúng lúc ấy. 14 cách diễn trong `Kieu`. `Battle.nhin` tắt thì không sinh hình (mô phỏng, đánh thử trong đầu). `Vfx.nhe` chỉ vẽ phần chạm, vì phần bay đã có tranh.
+- Tranh: `assets/chieu.webp` + `src/chieu_anh.rs` (52 tranh chiêu và 20 biểu tượng trạng thái), sinh bằng `tools/tranh_ai/chieu.py`; nhiều chiêu dùng chung tranh nhưng khác màu nhuộm và cách diễn. `Gfx::ngoam` là miệng thú há ra ngậm vào. Shader loại 30 (`CHIEU`): nhuộm màu, tan dần theo nhiễu với viền sáng, sáng thêm. `CHK` trong shader được thay bằng số lúc nạp để ô nhiễu vuông.
+- Cân bằng: `SUC_BOSS` trong mophong.rs là độ khó muốn có của 25 boss (đội mẫu phải mạnh gấp mấy lần để thắng một nửa số trận). Đổi luật đánh thì chạy `chinh_boss` (`--ignored --nocapture`), chép dòng CBX vào `chuong::CH`. `MP_BI=2` tìm hệ số cho `bicanh::BX`. `do_x50` đo cả ải, tháp, tông.
+- Cá mập đầu búa: tranh mới, mắt nằm ở hai đầu búa.
+- Thử: `NGU_PANEL=fight` với `NGU_SK=<khóa chiêu>`, `NGU_HK=1` hợp kích, `NGU_TT=1` đủ trạng thái, `NGU_TR=<chương>` đánh boss, `NGU_DICH=1` boss ra chiêu, `NGU_LE=kim,moc,thuy` linh căn cả đội. `rt/chieu.sh <ra.jpg> "11 17 26" kim4 r31 hk` ghép nhiều chiêu, nhiều thời điểm vào một ảnh.

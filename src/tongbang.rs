@@ -15,7 +15,7 @@ pub const DT: [(&str, &str, [f64; 4], f64, usize); 8] = [
     ("Kiếm khí", "Công rất cao, máu mỏng. Cho cá máu dày hoặc có khiên ra trước.", [0.90, 1.28, 1.0, 1.0], 0.0, 3),
     ("Kim thân", "Máu rất dày, đánh nhẹ. Cần công cao, trận dài quá 90 giây là thua.", [1.45, 0.88, 1.0, 1.0], 0.0, 3),
     ("Tốc ảnh", "Ra đòn rất nhanh. Tuyệt kỹ làm chậm và gây choáng sẽ khắc chế.", [0.92, 0.92, 1.0, 1.55], 0.0, 3),
-    ("Nộ hải", "Vào trận đã gần đầy nộ, tuyệt kỹ tới rất sớm.", [1.0, 0.95, 1.18, 1.0], 78.0, 3),
+    ("Nộ hải", "Vào trận đã gần đầy nộ, tuyệt kỹ tới rất sớm. Chiêu rút nộ hoặc cấm chiêu sẽ khắc chế.", [1.0, 0.95, 1.18, 1.0], 78.0, 3),
     ("Quần chiến", "Bốn người cùng lên. Tuyệt kỹ đánh cả đội địch rất lợi.", [0.76, 0.76, 0.80, 1.0], 0.0, 4),
     ("Độc tôn", "Một mình tông chủ ra trận, rất mạnh.", [4.7, 2.75, 2.0, 1.10], 0.0, 1),
     ("Vạn pháp", "Đủ mọi tuyệt học: nhanh, bền, đánh đau, vào trận đã có nộ.", [1.22, 1.08, 1.15, 1.20], 60.0, 3),
@@ -66,6 +66,7 @@ pub fn hang_chu(h: u32) -> String { let s = h.to_string(); if s.len() > 3 { form
 
 /// đội của tông thứ i; x: hệ số sức mạnh thêm (thủ ngôi)
 pub fn tb_foes(i: usize, x: f64) -> Vec<Unit> {
+    let x = x * if i == 36 { 0.78 } else { 1.0 }; // tông đứng đầu có đủ năm hành, đánh hợp kích liên tục
     let s = &TONG[i]; let s_ = s; let (_, _, m, no, n) = DT[s.t]; let mau = ai_foes(s.c, 3); let ks = sp_keys(); let dau = s.h <= 10;
     (0..n).map(|j| {
         let mut f = mau[j % mau.len()].f.clone(); let b = &mau[0]; let chu = j == 0; f.k = ks[(i * 5 + j * 4 + 2) % ks.len()].into(); if let Some(q) = f.g.as_mut() { let s = sp(&f.k); q.h = vf(&s["h"]); q.t = vf(&s["t"]); q.d = vf(&s["d"]); q.p = vs(&s["p"]).into(); q.r = (s_rank(i) + if chu { 1 } else { 0 }).min(6); q.bd = String::new(); q.x = ["", "r", "", "k", "b", ""][(i + j) % 6].into(); let goc = match s_.le { "kim" => 44.0, "moc" => 128.0, "thuy" => 206.0, "hoa" => 6.0, "tho" => 28.0, _ => 282.0 }; let h = goc + hsh(i as f64, j as f64) * 44.0 - 22.0; q.hu = [h, h + 150.0]; }
@@ -109,7 +110,7 @@ impl State {
 impl App {
     pub fn tb_vao(&mut self) {
         self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() || (self.st.nhat() && self.st.thu_con() == 0) { return; } for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); }
-        let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); let i = if self.st.nhat() { self.st.thu_doi().0 } else { self.st.tb as usize }; let mut b = Battle::with_foes(0, fs, self.st.tb_doi(), None); b.tb = Some(i);
+        let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); let i = if self.st.nhat() { self.st.thu_doi().0 } else { self.st.tb as usize }; let mut b = Battle::with_foes(0, fs, self.st.tb_doi(), None); b.tb = Some(i); b.hkd = true;
         b.ban = Some((TONG[i].n.into(), rgb(0xffe08a), 2.4, if self.st.nhat() { "đến thách ngôi".into() } else { format!("hạng {}", hang_chu(TONG[i].h)) })); nhatky::tin(format!("Vào trận tông bảng {}", TONG[i].n)); self.bt = Some(b); self.open(Panel::Fight);
     }
     pub fn e_tb(&mut self, ui: &mut eg::Ui) {

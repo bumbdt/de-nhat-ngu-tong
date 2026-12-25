@@ -47,7 +47,7 @@ impl App {
                     k.hit = true; k.fl = if last { 1.5 } else { 1.0 }; k.shake = if last { 1.0 } else { 0.45 + 0.05 * k.i as f32 }; sfx(if last { "boom" } else { "thunder" });
                     let nb = if last { 7 } else { 1 + (k.i as usize + 1) / 2 };
                     for j in 0..nb.min(7) { let x = c.x + (r() as f32 - 0.5) * tank.w * if j == 0 { 0.35 } else { 1.0 }; let e = if j == 0 { c } else { vec2(c.x + (r() as f32 - 0.5) * tank.w * 0.95, tank.y + tank.h * (0.62 + 0.3 * r() as f32)) }; k.bolts.push((vec2(x, tank.y + 26.0), e, if j == 0 { 34.0 } else { 17.0 }, (r() * 40.0) as f32, if j == 0 { 1.25 } else { 0.8 })); }
-                    k.v.push(Vfx { k: vfx::Vk::Ring, el: if k.f.cg >= 33 { 3 } else if k.f.cg >= 18 { 0 } else { 2 }, a: c, b: c, t: 0.0, d: 0.7, big: true, sd: (r() * 40.0) as f32, pow: l / 60.0 * if last { 2.4 } else { 1.4 } });
+                    k.v.push(Vfx { k: vfx::Vk::Ring, el: if k.f.cg >= 33 { 3 } else if k.f.cg >= 18 { 0 } else { 2 }, a: c, b: c, t: 0.0, d: 0.7, big: true, sd: (r() * 40.0) as f32, pow: l / 60.0 * if last { 2.4 } else { 1.4 }, nhe: false });
                 }
                 if k.t >= d { k.t = 0.0; k.hit = false; k.i += 1; if k.i >= k.n { k.ph = 2; } }
             }
@@ -59,7 +59,7 @@ impl App {
                 else if m == 2 { big = "PHI THĂNG".into(); sub = "Phá không mà đi, danh lưu Phi Thăng Bảng".into(); }
                 let nf = ix.map(|i| self.st.fish[i].clone()); let k = self.kp.as_mut().unwrap(); k.ok = good; crate::nhatky::tin(format!("Kiếp loại {} kết quả: {}", m, big)); k.big = big; k.sub = sub; if m == 1 && good { if let Some(f) = nf { k.f = f; } } else if m == 0 { if let Some(f) = nf { k.f = f; } }
                 k.fl = if good { 1.1 } else { 0.5 }; k.shake = if good { 0.7 } else { 0.4 }; sfx(if good { "bloom" } else { "lose" }); if good { sfx("rare"); }
-                k.v.push(Vfx { k: vfx::Vk::Ring, el: if good { 0 } else { 4 }, a: c, b: c, t: 0.0, d: 1.0, big: true, sd: 3.0, pow: l / 60.0 * 3.0 });
+                k.v.push(Vfx { k: vfx::Vk::Ring, el: if good { 0 } else { 4 }, a: c, b: c, t: 0.0, d: 1.0, big: true, sd: 3.0, pow: l / 60.0 * 3.0, nhe: false });
                 let _ = msg; return None; // chữ lớn đã báo kết quả
             }
             _ => if k.t >= dur3(k) {

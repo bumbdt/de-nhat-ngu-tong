@@ -29,12 +29,18 @@ Mặt đất trong tranh nằm ở phần nào thì ghi vào `DAT` trong `phong.
 - Bản đồ: `loi_map.py nui|lau|thang`, rồi `python3 -I map.py nuong <thư mục> <thư mục trọng số Real-ESRGAN>`.
 - Rồng: `loi_map.py rong`, bỏ chung thư mục tranh boss rồi chạy `boss.py`.
 
+### Hình chiêu thức, biểu tượng trạng thái
+- `loi_chieu.py` (52 hình chiêu) và `loi_tt.py` (20 biểu tượng, vẽ 256x256) viết lời tả trên nền đen tuyền. Không tách nền bằng BiRefNet: `chieu.py` lấy độ sáng làm độ đậm nên lửa, sét, sương giữ được phần mờ.
+  Vật đặc (núi, chuông, đầu thú) khai ở `DAC` kèm ngưỡng sáng, phần tối bên trong sẽ được lấp lại.
+- `python3 -I chieu.py xem <thư mục> /tmp/x.jpg` xem trên nền sáng và tối, `chieu.py nuong <thư mục>` ghi `assets/chieu.webp` và `src/chieu_anh.rs`. Test `tranh_chieu_du` nhắc nếu chiêu nào thiếu hình.
+
 ## Cách tả
 - Cá: thân đỏ ngọc, vây xanh lam, bụng trắng. Đó là mã màu, `ca.py` tách thành ba kênh rồi shader nhuộm theo gen. Đừng viết "mask" hay "flat color", tranh sẽ phẳng như hoạt hình.
 - Loài dáng lạ thì tả hình bóng trước ("The silhouette of this fish is a nearly perfect circle: ...") rồi mới tới tên loài.
 - Luôn có "isolated on a plain flat light gray background, no shadow". Mọi con quay mặt sang trái.
 - Bị khung cắt mất tay chân thì tả "seen from head to toe", "small in the frame" rồi đổi hạt giống; cắt nhẹ ở đầu lông, góc cồn cát thì vót lại bằng OpenCV cho nhanh.
 - Cảnh dưới nước: phải nói rõ "completely submerged under water, no sky, no clouds, no water surface seen from above", không thì thành cảnh trên bờ. Dặn chừa giữa tranh trống, vật để hai bên, vì cá và nhân vật đứng giữa.
+- Loài mà mô hình vẽ mãi không ra dáng (cá mập đầu búa): vẽ cho đúng phần thân rồi sửa đầu bằng OpenCV và cọ tay, xem `loi_bua.py`.
 - Boss: tả đặc điểm theo cốt truyện trong `assets/truyen.txt`, thêm "Semi-realistic Chinese xianxia fantasy mobile game boss art".
 
 Tranh gốc đã tách nền nằm ở nhánh `tranh-goc` của kho này.

@@ -516,6 +516,7 @@ impl App {
             ("t_hanh", "Hành trình", "Cốt truyện 25 chương, cứ 20 cấp một chương: xem chuyện, làm bốn nhiệm vụ, hạ boss giữ vảy đen. Mỗi vảy rồng thu về thêm mãi 2% sức mạnh và máu cho cả đàn. Chạm thẻ chương ở đầu màn hình là tới đúng việc cần làm."),
             ("f_bicanh", "Bí cảnh", "Mỗi chương có một bí cảnh với luật riêng, mỗi ngày ba lượt. Đi bảy tầng, tự chọn đường, thắng trận thì chọn phúc; ba phúc cùng hệ là cộng hưởng. Qua lần đầu nhận di vật, tăng sức cho cả đàn mãi mãi. Qua độ khó cao hơn thì di vật thêm sao."),
             ("f_thegioi", "Boss thế giới", "Mỗi ngày một con, ba lượt đánh, sát thương cộng dồn. Đây là nguồn Niết Bàn Hỏa đều nhất. Boss chặn cổng phi thăng thì chỉ gặp trong Hành trình."),
+            ("f_lichluyen", "Trận đấu", "Mỗi con mang tối đa năm tuyệt kỹ: linh căn, cảnh giới, bản mệnh, huyết mạch, nhân dạng. Đầy nộ là tung được. Đồng đội tung chiêu làm đầy thanh hợp kích, đầy thì hai con cùng ra một chiêu. Chọn chiêu ở thẻ Tuyệt kỹ của từng con; ý nghĩa các trạng thái nằm trong Sổ tay chiến đấu cuối trang này."),
             ("f_tongbang", "Vạn Tông Bảng", "Đích cuối: đưa tông môn từ hạng 10.000 lên hạng nhất. Thắng tông nào thì chiếm hạng của tông đó, mỗi bậc thêm mãi 1% kinh nghiệm và linh thạch. Xem hệ và đặc tính của đối thủ để chọn đội."),
             ("nd_no", "Cho ăn", "Chạm mặt nước để rải mồi, hoặc bấm nút Cho ăn để cả hồ no một lượt. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình."),
             ("t_detu", "Đệ tử", "Mỗi con cá là một đệ tử: có phẩm (Phàm đến Tiên), tính cách, linh căn và 6 chỉ số. Chạm vào cá để chăm sóc, đeo pháp bảo, rút huyết mạch, chọn tuyệt kỹ, hóa hình, phi thăng."),
@@ -527,7 +528,7 @@ impl App {
             ("u_gio", "Khi vắng mặt", "Tắt game đi, cá vẫn tu luyện, lịch luyện vẫn đánh và mỏ vẫn đào (tối đa 8 giờ). Nhớ quay lại cho cá ăn."),
             ("f_saoluu", "Sao lưu", "Vào Hoạt động, mục Sao lưu, mã quà để chép mã tiến trình, giữ ở nơi an toàn phòng khi đổi máy."),
         ];
-        for (b, tt, d) in items { dong_the(ui, b, WHITE, "", false, |ui| { ui.label(RichText::new(tt).size(15.0).color(C_GOLD)); ui.label(RichText::new(d).size(13.0)); }); }
+        for (b, tt, d) in items { dong_the(ui, b, WHITE, "", false, |ui| { ui.label(RichText::new(tt).size(15.0).color(C_GOLD)); ui.label(RichText::new(d).size(13.0)); }); }        if wide_i(ui, "f_huongdan", if self.ky_st { "Đóng sổ tay chiến đấu" } else { "Sổ tay chiến đấu" }, true, false) { self.ky_st = !self.ky_st; } if self.ky_st { ho_so::so_tay(ui); }
     }
     fn e_update(&mut self, ui: &mut eg::Ui) {
         note(ui, &format!("Bản đang dùng: {}", APP_VERSION));

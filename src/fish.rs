@@ -485,7 +485,7 @@ pub fn kid(a: &Fish, b: &Fish) -> Egg {
     }
     let lv = (a.lv.min(b.lv) as f64 * (0.34 + r() * 0.08)).floor() as u32;
     if lv >= 10 { e.tl = lv; }
-    let mut c: Vec<String> = crate::battle::sk_set(a).into_iter().chain(crate::battle::sk_set(b)).filter(|k| crate::battle::sk_slot(k) != "L" && !k.is_empty()).collect();
+    let mut c: Vec<String> = crate::battle::sk_set(a).into_iter().chain(crate::battle::sk_set(b)).filter(|k| matches!(crate::battle::sk_slot(k), "R" | "S" | "B")).collect();
     c.sort(); c.dedup();
     if !c.is_empty() && r() < 0.35 { e.sk_i = any(&c); }
     // dị tướng

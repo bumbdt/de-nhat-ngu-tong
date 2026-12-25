@@ -394,7 +394,7 @@ mod tests {
     #[test]
     fn thap_va_tuyet_ky() {
         use crate::battle::*;
-        for k in t("SK").as_object().unwrap().keys() { let _ = sk_desc(k); let _ = sk_req(k); }
+        for s in crate::chieu::SK.iter() { assert!(sk_desc(s.k).len() > 8 && sk_req(s.k).len() > 3); }
         let mut wins = 0;
         for n in [1u32, 5, 10, 30] {
             let mut team = vec![];
@@ -488,7 +488,7 @@ mod tests {
         s.fish.push(crate::fish::Fish::new("koi")); let n = s.fish.len() - 1; s.put_new(n); assert_eq!(s.fish[n].tk, "con");
         s.fish[n].lv = 12; let m = s.settle(); assert!(!m.is_empty()); assert_ne!(s.fish[n].tk, "con");
         assert!(s.grow_lon()); assert_eq!(s.cap_t("lon"), 30);
-        let h0 = { let mut t = State::default(); t.hatch_ms() }; assert!(s.hatch_ms() < h0);
+        let h0 = { let t = State::default(); t.hatch_ms() }; assert!(s.hatch_ms() < h0);
         s.fish[0].cg = 5; s.fish[0].lv = 55;
         let mut ok = false; for _ in 0..20 { if let Some(_) = s.hh_try(0, "tuong") { if !s.fish[0].hh.is_empty() { ok = true; break; } } }
         assert!(ok); assert!(s.roles().is_empty() || true);

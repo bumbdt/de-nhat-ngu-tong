@@ -21,6 +21,8 @@ pub struct Gfx {
     pub lq: bool,
     /// tranh và shader nhân dạng
     pub ng: bool,
+    /// người chơi chọn giảm chớp sáng
+    pub chop: bool,
 }
 
 impl Gfx {

@@ -1,0 +1,75 @@
+"""Đóng gói tranh hiệu ứng (vẽ trên nền đen) và biểu tượng trạng thái: assets/chieu.webp, src/chieu_anh.rs.
+dùng: python3 -I chieu.py nuong <thư mục tranh>      tên tệp là tên trong game, biểu tượng trạng thái bắt đầu bằng t_
+      python3 -I chieu.py xem <thư mục> <ra.jpg>     xem thử trên nền sáng và nền tối
+Nền đen thì điểm ảnh tự nó đã là màu nhân alpha, chỉ cần lấy độ sáng làm alpha. DAC là những vật đặc (đá, chuông, lò): lấp phần tối bên trong."""
+import glob, os, sys
+import cv2, numpy as np
+from PIL import Image
+DAY = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.join(DAY, "..", ".."); RONG = 2048
+# vật đặc: ngưỡng sáng để coi là thân vật (vật tối màu thì ngưỡng thấp)
+DAC = {"nui": .20, "an": .34, "gai": .20, "chuongvang": .22, "lohong": .09, "riu": .22, "guong": .16, "bang": .40, "cay": .24, "dang": .16, "quy": .14, "tho": .26, "lan": .24, "chuong": .24, "phu": .20, "trongloi": .20, "thienthach": .22, "mieng": .10, "ho": .22, "xich": .18, "t_bat": .36, "thaicuc": .24, "con": .19, "rong": .14, "mat": .15, "tim": .22, "huyet": .15}
+CO = {"nho": 260, "vua": 330, "to": 400}
+# vật đặc nhưng có lỗ thật (vòng dây leo, vòng trống): lỗ đen tuyền thì để trống
+THUNG = {"dang", "trongloi", "cay", "lan", "dongho", "xich"}
+NHO = {"tim", "phu", "tho", "la", "docvu", "guong", "xich", "tuyet", "trongloi", "giap"}
+TO = {"song", "thuylong", "hoalong", "loilong", "phuong", "rong", "con", "mieng", "kiem", "cay", "mat", "hoalien", "lua", "nui"}
+
+
+def tach(p, ten):
+    a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255
+    nen = np.percentile(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]), 60, axis=0)
+    a = np.clip((a - nen - 0.012) / (1 - nen - 0.012), 0, 1); s = a.max(2)
+    if ten.startswith("t_") or ten in DAC:
+        # vật đặc: phần sáng khép kín lại rồi lấp lỗ bên trong
+        m = (cv2.GaussianBlur(s, (0, 0), 1.2) > DAC.get(ten, .16)).astype(np.uint8); k = 3 if ten in THUNG else max(3, int(min(s.shape) * .018)) | 1; m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        n, lb, st, _ = cv2.connectedComponentsWithStats(1 - m); vien = set(lb[0]) | set(lb[-1]) | set(lb[:, 0]) | set(lb[:, -1])
+        for i in range(1, n):
+            if i not in vien and st[i, 4] < s.size * .05 and not (ten in THUNG and s[lb == i].mean() < .09): m[lb == i] = 1
+        # bỏ đốm lẻ: bụi, tia lửa quanh vật thì để độ sáng lo
+        n, lb, st, _ = cv2.connectedComponentsWithStats(m)
+        for i in range(1, n):
+            if st[i, 4] < s.size * .004: m[lb == i] = 0
+        al = np.maximum(cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.3), np.clip(s * 1.3, 0, 1) ** .85)
+    else:
+        al = np.clip(s * 1.65, 0, 1) ** .80
+    # mép tranh mờ hẳn, khỏi lộ đường cắt
+    h, w = s.shape; v = np.minimum(np.minimum.outer(np.minimum(np.arange(h), np.arange(h)[::-1]), np.full(w, 1e9)), np.minimum(np.arange(w), np.arange(w)[::-1])[None]) / (min(h, w) * .035); v = np.clip(v, 0, 1); al = al * v; a = a * v[..., None]
+    return np.dstack([np.minimum(a, np.maximum(al, s * v)[..., None]), al])
+
+
+def cat(a, ten):
+    m = a[..., 3] > .06; ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; a = a[y0:y1, x0:x1]
+    z = 72 if ten.startswith("t_") else CO["nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
+
+
+def doc(d): return {os.path.basename(p)[:-4]: cat(tach(p, os.path.basename(p)[:-4]), os.path.basename(p)[:-4]) for p in sorted(glob.glob(d + "/*.png"))}
+
+
+def nuong(d):
+    M = doc(d); ds = sorted(M, key=lambda t: -M[t].shape[0]); x = y = 2; cao = 0; o = {}
+    for t in ds:
+        h, w = M[t].shape[:2]
+        if x + w + 2 > RONG: x = 2; y += cao + 4; cao = 0
+        o[t] = (x, y, w, h); x += w + 4; cao = max(cao, h)
+    H = -(-(y + cao + 2) // 4) * 4; A = np.zeros((H, RONG, 4), np.float32)
+    for t, (x, y, w, h) in o.items(): A[y:y + h, x:x + w] = M[t]
+    p = GOC + "/assets/chieu.webp"; Image.fromarray((A * 255 + .5).clip(0, 255).astype(np.uint8), "RGBA").save(p, "WEBP", quality=84, alpha_quality=90, method=6, exact=True)
+    with open(GOC + "/src/chieu_anh.rs", "w") as f:
+        f.write("// Sinh ra bởi tools/tranh_ai/chieu.py, đừng sửa tay.\n/// tên, ô trong ảnh (x, y, rộng, cao điểm ảnh)\npub const CAO: f32 = %d.0;\npub const T: [(&str, [f32; 4]); %d] = [\n" % (H, len(o)))
+        for t in sorted(o): f.write('    ("%s", [%s]),\n' % (t, ", ".join("%d.0" % v for v in o[t])))
+        f.write("];\n")
+    print(len(o), "tranh", (RONG, H), os.path.getsize(p) // 1024, "KB")
+
+
+def xem(d, ra):
+    M = doc(d); W = 240; cot = 8; n = len(M); hg = -(-n // cot); C = np.zeros((hg * 2 * W, cot * W, 3), np.float32)
+    for i, (t, a) in enumerate(M.items()):
+        for j, nen in enumerate(((.62, .78, .80), (.05, .09, .13))):
+            y, x = (i // cot * 2 + j) * W, i % cot * W; o = np.tile(np.array(nen, np.float32), (W, W, 1)); k = min((W - 12) / a.shape[0], (W - 12) / a.shape[1], 1.6); b = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR); h, w = b.shape[:2]; yy, xx = (W - h) // 2, (W - w) // 2
+            o[yy:yy + h, xx:xx + w] = o[yy:yy + h, xx:xx + w] * (1 - b[..., 3:]) + b[..., :3]; C[y:y + W, x:x + W] = o
+    im = (C * 255).clip(0, 255).astype(np.uint8).copy()
+    for i, t in enumerate(M): cv2.putText(im, t, (i % cot * W + 6, i // cot * 2 * W + 16), cv2.FONT_HERSHEY_SIMPLEX, .45, (255, 60, 40), 1, cv2.LINE_AA)
+    Image.fromarray(im).save(ra, quality=88); print(n, im.shape)
+
+
+if __name__ == "__main__": nuong(sys.argv[2]) if sys.argv[1] == "nuong" else xem(sys.argv[2], sys.argv[3])

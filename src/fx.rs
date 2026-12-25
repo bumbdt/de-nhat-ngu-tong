@@ -24,7 +24,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec4 inf; varying highp vec2 pos;
-uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform sampler2D Ca; uniform float Sc;
+uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform sampler2D Ca; uniform sampler2D Ch; uniform float Sc;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fb(vec2 p) { return ns(p) * 0.6 + ns(p * 2.1 + 7.3) * 0.28 + ns(p * 4.3 + 1.7) * 0.12; }
@@ -66,6 +66,8 @@ vec4 nui() {
 }
 // boss: inf.z lóe trắng khi trúng đòn, inf.w tối dần thành bóng đen (chưa gặp)
 vec4 quai() { vec4 a = texture2D(Bs, uv); vec3 c = a.rgb * col.rgb; c = mix(c, vec3(0.03, 0.05, 0.08) * a.a, inf.w); c = mix(c, vec3(a.a), inf.z); return vec4(c, a.a) * col.a; }
+// tranh chieu: inf.z tan dan (0..1) co vien sang mau col2, inf.w bot phan che de thanh anh sang cong them
+vec4 chieu() { vec4 a = texture2D(Ch, uv); vec3 c = a.rgb * col.rgb; float m = 1.0; if (inf.z > 0.002) { float d = fb(uv * vec2(46.0, CHK)) - inf.z * 1.12 + 0.10; m = smoothstep(0.0, 0.05, d); c += col2 * a.a * smoothstep(0.17, 0.0, d) * 1.2; } return vec4(c * m, a.a * (1.0 - inf.w) * m) * col.a; }
 vec4 star() { vec2 p = uv; float r = length(p); if (inf.z > 0.5) { float q = max(0.0, 1.0 - r); q = q * q * (3.0 - 2.0 * q) * col.a; return vec4(col.rgb * q, inf.z > 1.5 ? q : 0.0); } float s = exp(-r * r * 9.0) * 0.8 + max(0.0, 1.0 - abs(p.x) * 14.0 - abs(p.y)) + max(0.0, 1.0 - abs(p.y) * 14.0 - abs(p.x)); return vec4(mix(col.rgb, vec3(1.0), clamp(s * 0.5, 0.0, 1.0)) * s * col.a, 0.0); }
 vec4 trail(float t) { float q = uv.x, y = abs(uv.y * 2.0 - 1.0); float f = ns(vec2(q * 7.0 - t * 1.5, uv.y * 3.0)); float a = (1.0 - q) * (1.0 - q) * (exp(-y * y * 7.0) * 0.7 + smoothstep(0.55, 0.9, f) * (1.0 - y) * 0.7); return vec4(mix(col2, col.rgb, q) * a * col.a, 0.0); }
 vec4 eye(float t) {
@@ -172,7 +174,7 @@ void main() {
   else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
   else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
   else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
-  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else o = ca(t);
+  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else if (k < 29.5) o = ca(t); else o = chieu();
   gl_FragColor = o;
 }"#;
 
@@ -185,15 +187,16 @@ pub const TRANH: f32 = 25.0;
 pub const NUI: f32 = 27.0;
 pub const QUAI: f32 = 28.0;
 pub const CA: f32 = 29.0;
+pub const CHIEU: f32 = 30.0;
 pub fn load() -> Option<Material> {
     if std::env::var("NGU_NOFX").is_ok() { return None; }
     use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation};
     // alpha nhân sẵn: alpha 0 là ánh sáng cộng thêm, alpha 1 là vật thể đặc
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
     // bỏ ghi chú trước khi gửi cho máy: chuẩn GLSL ES chỉ cho phép chữ ASCII, có máy từ chối cả trong ghi chú
-    let gon = |s: &str| s.lines().map(|l| l.split("//").next().unwrap_or("").trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"); let ngoai = std::env::var("NGU_SH").ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| s.split("r#\"").nth(2).and_then(|x| x.split("\"#").next()).map(|x| x.to_string())); /* thử shader sửa trong fx.rs mà không cần dựng lại: NGU_SH=src/fx.rs */ let (vs, mut fs) = (gon(VS), gon(ngoai.as_deref().unwrap_or(FS))); if let Ok(l) = std::env::var("NGU_TAT") { for k in l.split(',') { fs = fs.replace(&format!("o = {}(t)", k), "o = vec4(0.0)").replace(&format!("o = {}()", k), "o = vec4(0.0)"); } } // đo từng loại hình tốn bao nhiêu
+    let gon = |s: &str| s.lines().map(|l| l.split("//").next().unwrap_or("").trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"); let ngoai = std::env::var("NGU_SH").ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| s.split("r#\"").nth(2).and_then(|x| x.split("\"#").next()).map(|x| x.to_string())); /* thử shader sửa trong fx.rs mà không cần dựng lại: NGU_SH=src/fx.rs */ let (vs, mut fs) = (gon(VS), gon(ngoai.as_deref().unwrap_or(FS)).replace("CHK", &format!("{:.1}", 46.0 * crate::chieu_anh::CAO / 2048.0))); if let Ok(l) = std::env::var("NGU_TAT") { for k in l.split(',') { fs = fs.replace(&format!("o = {}(t)", k), "o = vec4(0.0)").replace(&format!("o = {}()", k), "o = vec4(0.0)"); } } // đo từng loại hình tốn bao nhiêu
     debug_assert!(vs.is_ascii() && fs.is_ascii());
-    match load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into(), "Cn".into(), "Ln".into(), "Bs".into(), "Ca".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
+    match load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: vec!["Ng".into(), "Chu".into(), "Bt".into(), "Cn".into(), "Ln".into(), "Bs".into(), "Ca".into(), "Ch".into()], uniforms: vec![macroquad::miniquad::UniformDesc::new("Sc", macroquad::miniquad::UniformType::Float1)], ..Default::default() }) { Ok(m) => Some(m), Err(e) => { eprintln!("shader: {:?}", e); crate::nhatky::loi(format!("Shader không chạy: {:?}", e)); None } }
 }
 pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
 pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }

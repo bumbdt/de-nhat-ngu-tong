@@ -175,7 +175,8 @@ pub fn ai_foes(c: u32, s: u32) -> Vec<Unit> {
     let boss = s == 4; let lv = (c - 1) * 10 + s * 2 + 1; let k0 = c - 1;
     let sf = 24.0 + lv as f64 / 6.0 + 2.0 * k0 as f64;
     // từ Thánh Tôn trở lên địch mạnh nhanh hơn, vì lúc đó đàn cá đã nhiều phẩm cao và pháp bảo tốt
-    let p = (1.0 + 0.024 * (c as f64 - 12.0).max(0.0)) * (1.0 + 0.32 * k0 as f64 + 0.025 * (lv % 10) as f64) * if c == 1 { 0.5 + 0.04 * s as f64 } else { 1.0 };
+    // bộ chiêu đánh mới (1.23.0) làm đội người chơi khỏe hơn, nên địch cũng khỏe thêm tới 12%
+    let p = (1.0 + 0.12 * (c as f64 / 18.0).min(1.0)) * (1.0 + 0.024 * (c as f64 - 12.0).max(0.0)) * (1.0 + 0.32 * k0 as f64 + 0.025 * (lv % 10) as f64) * if c == 1 { 0.5 + 0.04 * s as f64 } else { 1.0 };
     let n = if boss { 1 } else if c == 1 { 1 + if s > 1 { 1 } else { 0 } } else if s > 0 { 3 } else { 2 };
     let ks = sp_keys(); let rr = (c / 8).min(6) as usize;
     let m = if c == 1 { 0.8 } else { 1.0 + 0.07 * s as f64 } / (n as f64).powf(0.62);
