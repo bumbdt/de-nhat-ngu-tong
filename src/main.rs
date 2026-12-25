@@ -1,5 +1,6 @@
 // Đệ Nhất Ngư Tông — bản Rust (macroquad). Chuyển dần toàn bộ bản web; xem PORT_PLAN.md
 mod battle;
+mod bosh;
 mod chieu;
 mod chieu_bang;
 mod hinh;
@@ -39,6 +40,7 @@ mod nguoi_bang;
 mod no;
 use kiep::Kp;
 use ui_eg::is_eg;
+use fx::draw_mesh;
 use sound::sfx;
 use more::*;
 mod draw;
@@ -1034,7 +1036,7 @@ impl State {
 fn thu_nho(g: &Gfx, x: f32, y: f32, z: f32, f: impl FnOnce()) { let o = vec2(x * g.s, y * g.s); let m = Mat4::from_translation(o.extend(0.0)) * Mat4::from_scale(vec3(z, z, 1.0)) * Mat4::from_translation((-o).extend(0.0)); unsafe { get_internal_gl().quad_gl.push_model_matrix(m); } f(); unsafe { get_internal_gl().quad_gl.pop_model_matrix(); } }
 #[macroquad::main(conf)]
 async fn main() {
-    macroquad::rand::srand(now_ms() as u64);
+    let dung = std::env::var("NGU_DUNG").is_ok(); if dung { macroquad::time::dat_khung_gia(1); } /* ảnh thử đứng giờ: chạy mấy lần cũng ra đúng một ảnh */ macroquad::rand::srand(now_ms() as u64);
     simulate_mouse_with_touch(false);
     sound::init().await; nhac::init().await;
     nhatky::mo();
@@ -1051,7 +1053,7 @@ async fn main() {
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
     if nhatky::da_vang() { app.say("Lần trước game bị văng. Vào Hoạt động, mục Khác, Nhật ký lỗi để chép gửi."); app.toast.1 = 7.0; }
-    let shot: Option<String> = std::env::var("NGU_SHOT").ok(); if shot.is_none() && std::env::var("NGU_BOT").is_err() { app.man = Some(dinh::Man { k: dinh::Canh::Dau, t: 0.0, ra: 0.0 }); }
+    let shot: Option<String> = std::env::var("NGU_SHOT").ok(); if shot.is_some() { app.toast.1 = 0.0; } if shot.is_none() && std::env::var("NGU_BOT").is_err() { app.man = Some(dinh::Man { k: dinh::Canh::Dau, t: 0.0, ra: 0.0 }); }
     if let Ok(path) = std::env::var("NGU_ICON") {
         for i in 0..4 {
             app.g.update();
@@ -1077,7 +1079,7 @@ async fn main() {
         app.st.put("thao", 0, 20); app.st.put("yd", 0, 5); app.st.put("khoang", 0, 9); app.st.plant(0, 0); app.st.ai = 7;
         app.st.mo.m = app.st.fish.iter().take(2).map(|f| f.id.clone()).collect(); app.st.mo.ts = now_ms() - 600000.0;
     }
-    let mut frames = 0u32; let mut frames_live = 0u32; let mut nap = (0.0f32, 0u8);
+    let mut frames = 0u32; let mut t20 = 0.0f64; let mut frames_live = 0u32; let mut nap = (0.0f32, 0u8);
     // NGU_BOT=số khung hình: tự chơi bằng cách bấm ngẫu nhiên các nút đang hiện, ghi lại lỗi
     let bot_n: u32 = std::env::var("NGU_BOT").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     let tour: Vec<String> = std::env::var("NGU_BOT_TRANG").map(|v| v.split(',').map(String::from).collect()).unwrap_or_default();
@@ -1147,7 +1149,7 @@ async fn main() {
         app.no_draw();
         app.nk_fps(); if app.no.is_none() && app.man.is_none() { app.draw_toast(); }
         app.nk_step(get_frame_time());
-        frames += 1;
+        frames += 1; if dung { macroquad::time::dat_khung_gia(frames + 1); }
         if bot_n > 0 {
             let fired = FIRED.with(|f| f.borrow().clone());
             if fired.len() > 1 { bot.bug(format!("một lần bấm trúng {} nút cùng lúc: {} (đang ở {:?})", fired.len(), fired.join(" + "), app.panel)); }
@@ -1160,7 +1162,8 @@ async fn main() {
             if let Ok(p) = std::env::var("NGU_PANEL") {
                 if frames == 2 { app.panel = thu::trang(&mut app, &p); }
             }
-            if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); break; }
+            if frames == 20 { t20 = macroquad::miniquad::date::now(); }
+            if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); if std::env::var("NGU_DEM").is_ok() { println!("VE {:.1}, {:.2} ms, tô {}", nhatky::dem_ve(), (macroquad::miniquad::date::now() - t20) * 1e3 / (frames as f64 - 20.0).max(1.0), fx::ke_to(frames as f64)); } break; }
         }
         let t_ve = macroquad::miniquad::date::now(); unsafe { get_internal_gl().flush(); } let t_nop = macroquad::miniquad::date::now();
         nhatky::pha(t_ve - t_dau, t_nop - t_ve); if frames % 2 == 0 { platform::cong(((t_nop - t_dau) * 1e6) as i32); }

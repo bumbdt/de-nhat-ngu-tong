@@ -311,3 +311,13 @@ Người chơi: "phần cốt truyện đế bá thì sao? tôi chưa thấy có
 - Cân bằng: `mophong::chinh_chu` tìm hệ số cho chủ vị diện, `rt/ghi_cvx.py` chép vào `chuvd.rs` và `can.rs`. Người chơi giả nay đánh chủ vị diện, cho cá phi thăng, mời tiên tổ (`MP_KVD=1`, `MP_KPT=1` để tắt). `chinhsuc.py` lấy đội yếu thứ nhì từ chương 7. Nhịp: vừa 23 ngày, chăm 16 tới 17, ít 33 tới 40; boss khó phải thử 7 tới 14 trận.
 - Trang thử: `worlds`, `vdf` (NGU_VD, NGU_CO, NGU_TRAI, NGU_RK, NGU_KC, NGU_PT, NGU_KT), `deba` (NGU_CO), `ptb` (NGU_N), `fight` với NGU_TO=<0..5>.
 - Đừng `git checkout` một tệp còn sửa dở để bỏ một dòng; cứ sửa lại dòng ấy, hoặc commit tạm trước.
+
+## 1.28.1 — ba shader
+Người chơi muốn "trên 2 máy fps đạt mức full 120". Nhật ký 1.25.0 trên Xiaomi 14: bể 15 cá và cảnh độ kiếp chỉ 93 tới 105 hình/giây, CPU tính 2 tới 3 ms, chờ card đồ họa 6 tới 8 ms, tức là nghẽn ở card đồ họa.
+- `src/bosh.rs`: ghép mã trong `fx.rs` thành ba shader (nhẹ, thường, thiên y), sinh `main` theo cây nhị phân, `draw_mesh` của game tự chọn shader theo loại hình. Mảng rẻ rộng từ 5% màn hình thì đổi sang shader nhẹ (`mang_lon`). Shader thiên y chỉ mượn lúc vẽ con cá đó rồi trả lại ngay.
+- Vì sao: card đồ họa dành thanh ghi cho mỗi điểm ảnh theo nhánh nặng nhất của cả shader. Đo bằng `ir3_compiler` của Mesa (`tools/thu/ir3.py`): gộp hết 43 thanh ghi, 2 đợt song song; tách ra còn 12 thanh ghi 8 đợt (nhẹ), 16 thanh ghi 6 đợt (thường), 24 thanh ghi 4 đợt (thiên y). Thủ phạm là `yk`, chất liệu thiên y.
+- Thêm loại hình mới: thêm hàm vào `FS` (mở đầu ở cột 0), thêm lời gọi vào `GOI`; rẻ và hay phủ rộng thì ghi thêm vào `NHE`. Rồi chạy `ir3.py` xem số đợt có tụt không.
+- Hàm `ns` đọc bảng nhiễu 512x512 (`Nz`) dựng sẵn bằng đúng công thức `h1`, thay cho bốn lần băm.
+- Ảnh thử đứng giờ: `NGU_DUNG=1` cho đồng hồ, bộ gieo số chạy cố định, hai lần chạy ra đúng một ảnh. `tools/thu/giong.sh` so từng điểm ảnh; 39 trang đều lệch 0%. Đây là cách kiểm tra mỗi khi sửa cách vẽ.
+- Đồ nghề thử (trước chỉ nằm ở máy làm việc) nay chép vào `tools/thu`, có README.
+- Đã thử mở bản lưu của 1.25.1 (30 cá, chương 4, có tiên tổ và cờ kiểu cũ) bằng bản này: không mất gì.

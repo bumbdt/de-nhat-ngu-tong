@@ -1,6 +1,7 @@
 // Hiệu ứng chiêu thức theo ngũ hành và cảnh sàn đấu. Chỉ để nhìn, không đụng tới kết quả trận.
 use crate::data::*;
 use crate::draw::{alpha, mix, Gfx};
+use crate::fx::draw_mesh;
 use macroquad::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Vk { Hit, Heal, Shield, Buff, Rg, Rev, Ring, Noi, Pu(u8), Ne, Vo, Phan, /** kiếm khí của phi kiếm bay từ a tới b */ Kiem }

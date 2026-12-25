@@ -1,6 +1,7 @@
 // Vẽ: tỉ lệ màn hình, chữ, cá, cảnh bể
 use crate::chu::{THUONG, TIEU_DE};
 use crate::data::*;
+use crate::fx::draw_mesh;
 use macroquad::prelude::*;
 
 pub fn mix(a: Color, b: Color, t: f32) -> Color {
@@ -32,13 +33,13 @@ impl Gfx {
         self.lw = w / self.s;
         self.lh = h / self.s;
         self.chu.dau_khung();
-        if let Some(m) = &self.fx { m.set_uniform("Sc", self.s); gl_use_material(m); } // một shader cho cả khung hình (xem fx.rs)
+        if self.fx.is_some() { crate::fx::vao_khung(self.s); } // hai shader cho cả khung hình (xem fx.rs)
     }
     /// nạp sẵn chữ ở các cỡ hay dùng theo đúng cỡ màn hình
     pub fn nap_chu(&self) -> (usize, usize) {
         let mut l: Vec<(u8, u16)> = [10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 15.0, 16.0, 18.0].iter().map(|c| (THUONG, self.fs(*c))).collect(); l.push((TIEU_DE, self.fs(19.0))); l.dedup(); self.chu.nap(&l, (TIEU_DE, self.fs(SO)))
     }
-    pub fn rect(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { draw_rectangle(x * self.s, y * self.s, w * self.s, h * self.s, c); }
+    pub fn rect(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { crate::fx::mang_lon(w * h * self.s * self.s); draw_rectangle(x * self.s, y * self.s, w * self.s, h * self.s, c); }
     pub fn rrect(&self, x: f32, y: f32, w: f32, h: f32, r: f32, c: Color) {
         // một đa giác lồi duy nhất để màu trong suốt không bị chồng
         let r = r.min(w / 2.0).min(h / 2.0).max(0.0);

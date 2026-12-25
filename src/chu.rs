@@ -7,6 +7,7 @@
 // Chữ đổi cỡ liên tục (số sát thương) phải gọi `ve` với hệ số phóng: mỗi cỡ mới là một lần chép ảnh, giữa trận sẽ khựng.
 use fontdue::{Font, FontSettings};
 use macroquad::miniquad::{FilterMode, MipmapFilterMode, TextureId, TextureParams, TextureWrap};
+use crate::fx::draw_mesh;
 use macroquad::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -44,7 +45,7 @@ impl Chu {
         Chu { f: [f(include_bytes!("../assets/chu_thuong.ttf")), f(include_bytes!("../assets/chu_tieu_de.ttf"))], k: Default::default(), sh: false }
     }
     /// tạo sẵn trang đầu rồi gắn vào shader
-    pub fn gan(&mut self, fx: &Option<Material>) { let id = trang(); self.k.borrow_mut().tr.push((id, Xep::default())); if let Some(m) = fx { m.set_texture("Chu", Texture2D::from_miniquad_texture(id)); self.sh = true; } }
+    pub fn gan(&mut self, fx: &Option<Material>) { let id = trang(); self.k.borrow_mut().tr.push((id, Xep::default())); if fx.is_some() { crate::fx::gan("Chu", &Texture2D::from_miniquad_texture(id)); self.sh = true; } }
     /// gọi đầu mỗi khung hình: kho đầy thì xếp lại, lúc này chưa có lệnh vẽ nào dùng tới chữ cũ
     pub fn dau_khung(&self) { let mut k = self.k.borrow_mut(); if k.day { k.day = false; k.net.clear(); for t in k.tr.iter_mut() { t.1 = Xep::default(); } } }
     fn net(&self, f: u8, c: char, px: u16) -> Net {

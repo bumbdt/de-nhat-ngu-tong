@@ -750,7 +750,7 @@ impl QuadGl {
         let count = self.draw_calls_count;
 
         let (screen_width, screen_height) = miniquad::window::screen_size();
-        let time = (miniquad::date::now() - self.start_time) as f32;
+        let time = crate::time::gio(self.start_time) as f32;
         let time = glam::vec4(time, time.sin(), time.cos(), 0.);
 
         let mut first = 0;

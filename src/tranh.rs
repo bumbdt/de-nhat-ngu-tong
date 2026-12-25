@@ -18,7 +18,7 @@ pub fn nap(fx: &Option<Material>) -> bool {
         let im = match h.join() { Ok(Ok(i)) => i, Ok(Err(e)) => { nhatky::loi(format!("Không đọc được ảnh {}: {}", ten, e)); continue; } Err(_) => { nhatky::loi(format!("Giải mã ảnh {} bị lỗi", ten)); continue; } };
         let t = unsafe { let c = get_internal_gl().quad_context; let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
             c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); Texture2D::from_miniquad_texture(id) };
-        if let Some(m) = fx { m.set_texture(lay, t.weak_clone()); } ng |= lay == "Ng"; std::mem::forget(t);
+        if fx.is_some() { crate::fx::gan(lay, &t); } ng |= lay == "Ng"; std::mem::forget(t);
     }
     nhatky::tin(format!("Nạp bảy ảnh lớn {:.0} ms", (get_time() - t0) * 1000.0)); ng
 }

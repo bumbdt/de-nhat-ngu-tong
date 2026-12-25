@@ -30,6 +30,7 @@ pub fn mod_atk() -> f64 { f64::from_bits(MOD_ATK.load(Ordering::Relaxed)) }
 pub fn any<T: Clone>(a: &[T]) -> T { a[gen_range(0, a.len())].clone() }
 pub fn now_ms() -> f64 {
     #[cfg(test)] { let v = GIO_GIA.with(|g| g.get()); if v > 0.0 { return v; } }
+    let n = macroquad::time::khung_gia(); if n > 0 { return 1.8e12 + n as f64 * 1000.0 / 60.0; } // ảnh thử đứng giờ (NGU_DUNG)
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
 }
 // đồng hồ giả cho mô phỏng tiến trình (mophong.rs)

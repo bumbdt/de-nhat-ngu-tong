@@ -14,9 +14,29 @@ pub fn get_fps() -> i32 {
     (1. / context.frame_time) as i32
 }
 
+/// Đồng hồ giả cho ảnh thử (Đệ Nhất Ngư Tông thêm): đặt số khung n thì mọi nơi đều thấy giây n/60,
+/// nên hai lần chạy cho ra đúng một tấm ảnh và so được từng điểm ảnh. 0 là dùng giờ thật.
+static KHUNG_GIA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+pub fn dat_khung_gia(n: u32) {
+    KHUNG_GIA.store(n, std::sync::atomic::Ordering::Relaxed);
+}
+pub fn khung_gia() -> u32 {
+    KHUNG_GIA.load(std::sync::atomic::Ordering::Relaxed)
+}
+/// số giây từ mốc start, theo giờ thật hoặc giờ giả
+pub(crate) fn gio(start: f64) -> f64 {
+    match khung_gia() {
+        0 => miniquad::date::now() - start,
+        n => n as f64 / 60.0,
+    }
+}
+
 /// Returns duration in seconds of the last frame drawn
 pub fn get_frame_time() -> f32 {
     let context = get_context();
+    if khung_gia() > 0 {
+        return 1.0 / 60.0;
+    }
 
     if crate::experimental::scene::in_fixed_update() {
         crate::experimental::scene::fixed_frame_time()
@@ -35,5 +55,5 @@ pub fn get_frame_time() -> f32 {
 pub fn get_time() -> f64 {
     let context = get_context();
 
-    miniquad::date::now() - context.start_time
+    gio(context.start_time)
 }

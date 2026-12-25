@@ -2,7 +2,7 @@
 // Bảng egui: khung vẽ TRƯỚC egui, egui chỉ vẽ chữ lên trên, biểu tượng và cá vẽ SAU cùng. Hai danh sách chờ nằm ở đây, `eg_frame` lấy ra vẽ.
 use crate::bt_bang::O;
 use crate::draw::{alpha, mix, Gfx};
-use crate::fx::{pack, vx, BT, HOP};
+use crate::fx::{draw_mesh, pack, vx, BT, HOP};
 use crate::ui_eg::{reg, C_DIM, C_INK};
 use egui_macroquad::egui as eg;
 use macroquad::prelude::*;

@@ -1,0 +1,75 @@
+diff --git a/src/gallium/drivers/freedreno/ir3/ir3_cmdline.c b/src/gallium/drivers/freedreno/ir3/ir3_cmdline.c
+index 69a94b38..673fdcbb 100644
+--- a/src/gallium/drivers/freedreno/ir3/ir3_cmdline.c
++++ b/src/gallium/drivers/freedreno/ir3/ir3_cmdline.c
+@@ -104,6 +104,7 @@ load_glsl(unsigned num_files, char *const *files, gl_shader_stage stage)
+       errx(1, "couldn't parse `%s'", files[0]);
+ 
+    nir_shader *nir = prog->_LinkedShaders[stage]->Program->nir;
++   nir->options = nir_options;
+ 
+    /* required NIR passes: */
+    if (nir_options->lower_all_io_to_temps ||
+@@ -123,11 +124,9 @@ load_glsl(unsigned num_files, char *const *files, gl_shader_stage stage)
+ 
+    NIR_PASS_V(nir, nir_split_var_copies);
+    NIR_PASS_V(nir, nir_lower_var_copies);
+-   nir_print_shader(nir, stdout);
+    NIR_PASS_V(nir, gl_nir_lower_atomics, prog, true);
+    NIR_PASS_V(nir, gl_nir_lower_buffers, prog);
+    NIR_PASS_V(nir, nir_lower_atomics_to_ssbo, 0);
+-   nir_print_shader(nir, stdout);
+ 
+    switch (stage) {
+    case MESA_SHADER_VERTEX:
+@@ -169,6 +168,7 @@ load_glsl(unsigned num_files, char *const *files, gl_shader_stage stage)
+               ir3_glsl_type_size,
+               nir_lower_io_use_interpolated_input_intrinsics);
+    NIR_PASS_V(nir, gl_nir_lower_samplers, prog);
++   NIR_PASS_V(nir, nir_lower_uniforms_to_ubo, false, false);
+ 
+    return nir;
+ }
+@@ -242,7 +242,6 @@ load_spirv(const char *filename, const char *entry, gl_shader_stage stage)
+    };
+    NIR_PASS_V(nir, nir_lower_sysvals_to_varyings, &sysvals_to_varyings);
+ 
+-   nir_print_shader(nir, stdout);
+ 
+    return nir;
+ }
+@@ -284,7 +283,7 @@ main(int argc, char **argv)
+           -1) {
+       switch (opt) {
+       case 'g':
+-         gpu_id = strtol(optarg, NULL, 0);
++         gpu_id = strtoul(optarg, NULL, 0);
+          break;
+       case 'v':
+          ir3_shader_debug |= IR3_DBG_OPTMSGS | IR3_DBG_DISASM;
+@@ -354,7 +353,7 @@ main(int argc, char **argv)
+    nir_shader *nir;
+ 
+    struct fd_dev_id dev_id = {
+-         .gpu_id = gpu_id,
++         .gpu_id = gpu_id > 0x10000 ? 0 : gpu_id, .chip_id = gpu_id > 0x10000 ? gpu_id : 0,
+    };
+    compiler = ir3_compiler_create(NULL, &dev_id, fd_dev_info_raw(&dev_id),
+                                   &(struct ir3_compiler_options) {});
+@@ -415,6 +414,8 @@ main(int argc, char **argv)
+    v->type = shader->type;
+    v->compiler = compiler;
+    v->key = key;
++   v->mergedregs = compiler->gen >= 6;
++   v->shader_options.real_wavesize = v->shader_options.api_wavesize = IR3_SINGLE_OR_DOUBLE;
+    v->const_state = rzalloc_size(v, sizeof(*v->const_state));
+ 
+    shader->variants = v;
+@@ -429,6 +430,7 @@ main(int argc, char **argv)
+       return ret;
+    }
+    dump_info(v, info);
++   printf("WAVES %d SIZE %d MAXREG %d HALF %d BRANCH %d\n", v->info.max_waves, v->info.subgroup_size, v->info.max_reg + 1, v->info.max_half_reg + 1, v->branchstack);
+ 
+    return 0;
+ }

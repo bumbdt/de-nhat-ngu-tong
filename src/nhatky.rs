@@ -65,6 +65,8 @@ pub fn may() -> String { format!("{} {}, Android {}, chip {}, đồ họa {} ({}
 /// cứ bao lâu ghi một dòng tốc độ; NGU_NHIP rút ngắn khi đo thử
 fn nhip() -> f32 { static N: std::sync::OnceLock<f32> = std::sync::OnceLock::new(); *N.get_or_init(|| std::env::var("NGU_NHIP").ok().and_then(|v| v.parse().ok()).unwrap_or(30.0)) }
 pub fn pha(tinh: f64, nop: f64) { L.with(|l| { let mut l = l.borrow_mut(); l.pha[0] += tinh; l.pha[1] += nop; l.pha[2] += 1.0; l.ve += macroquad::window::take_draw_count(); }) }
+/// số lệnh vẽ trung bình mỗi khung từ lần ghi tốc độ trước (cho kịch bản thử)
+pub fn dem_ve() -> f64 { L.with(|l| { let l = l.borrow(); l.ve as f64 / l.pha[2].max(1.0) }) }
 impl App {
     /// gọi mỗi khung hình: đo tốc độ, theo dõi đổi màn, soát dữ liệu
     pub fn nk_step(&mut self, raw: f32) {
