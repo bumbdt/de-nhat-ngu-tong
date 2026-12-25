@@ -281,7 +281,7 @@ impl Fish {
     }
     // ---- chiến lực (bst, cp) ----
     pub fn pw(&self) -> f64 {
-        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * (1.0 + 0.14 * self.rk() as f64) * [0.5, 0.75, 1.0][self.stage()] * match self.hl { 0 => 1.0, 1 => 1.5, _ => 1.8 } * match self.kf.as_str() { "to" => 1.15, "tien" => 1.3, _ => 1.0 }
+        (1.0 + 0.32 * self.cg as f64 + 0.025 * (self.lv % 10) as f64) * crate::linhvan::PHAM_X[self.rk().min(6)] * [0.5, 0.75, 1.0][self.stage()] * match self.hl { 0 => 1.0, 1 => 1.5, _ => 1.8 } * match self.kf.as_str() { "to" => 1.15, "tien" => 1.3, _ => 1.0 }
     }
     pub fn bst(&self) -> [f64; 4] {
         let p = self.pw();
@@ -292,7 +292,7 @@ impl Fish {
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
         let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat() * crate::skin::he_so(self); [hp * k[0] * x, atk * k[1] * x, lin * k[2] * x, spd * k[3] * x]
     }
-    pub fn cp(&self) -> f64 { let b = self.bst(); (b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0 + b[3]).round() }
+    pub fn cp(&self) -> f64 { let b = self.bst(); ((b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0 + b[3]) * crate::linhvan::cp_them(self)).round() }
 
     pub fn exp_rate(&self, school: usize, decor: usize) -> f64 {
         if !self.ill.is_empty() || self.hg < 5.0 { return 0.0; }
@@ -361,12 +361,13 @@ pub struct Look {
     pub r: usize,
     pub bd: String,
     pub sk: u8, // bộ thiên y đang mặc: 0 không, còn lại là số thứ tự trong skin::SY cộng 1
+    pub van: bool, // có vẽ pháp tướng của phẩm sau lưng không
 }
 
 pub fn look(f: &Fish) -> Look {
     let s = sp(&f.k);
     let base = Look { a: hex(vs(&s["a"])), b: hex(vs(&s["b"])), f: hex(vs(&s["f"])), k: hex(vs(&s["k"])), m: vec![], fm: vec![],
-        h: 1.0, t: 1.0, d: 1.0, p: vs(&s["p"]).into(), x: String::new(), r: 0, bd: String::new(), sk: 0 };
+        h: 1.0, t: 1.0, d: 1.0, p: vs(&s["p"]).into(), x: String::new(), r: 0, bd: String::new(), sk: 0, van: true };
     let Some(o) = &f.g else { return look_y(base, f) };
     let (h0, t0, d0) = (vf(&s["h0"]).max(0.05), vf(&s["t0"]).max(0.05), vf(&s["d0"]).max(0.05));
     let rr = o.r as f64;

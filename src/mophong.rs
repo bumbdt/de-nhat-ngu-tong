@@ -140,8 +140,42 @@ fn do_x50() {
     in_("thap", [20u32, 45, 63, 110, 185, 270, 390, 520].iter().map(|&n| (format!("{}", n), tim(&|d| Battle::new(n, d), (n / 12).min(45)))).collect());
     in_("tong", [3usize, 7, 12, 18, 23, 28, 33, 36].iter().map(|&i| (format!("{}", i), { let c = tongbang::TONG[i].c; tim(&|d| danh_tong(i, d), c) })).collect());
 }
+/// Sinh src/can.rs: chiến lực đội cần có để đánh năm ăn năm thua với từng boss, cửa ải, tông môn, tầng tháp, bí cảnh. Đó là con số "chiến lực" ghi cạnh đối thủ (sosuc.rs).
+/// Chiến lực cộng thô của boss gấp 2 tới 6 lần con số này vì boss dày máu mà chỉ có một mình. Đổi luật đánh hay sức địch thì chạy lại: QD_RA=src/can.rs <bản thử> quy_doi --ignored
+#[test]
+#[ignore]
+fn quy_doi() {
+    macroquad::rand::srand(17); use std::fmt::Write;
+    let doi = |cg: u32, m: usize| -> Vec<Fish> { let le = [["kim", "moc", "thuy"], ["hoa", "tho", "moc"], ["thuy", "hoa", "kim"], ["moc", "moc", "tho"]][m % 4]; ["koi", "rong", "map"].iter().enumerate().map(|(j, k)| { let mut f = Fish::new(k); f.id = format!("d{}", j); f.cg = cg; f.lv = cg * 10 + 5; f.hg = 90.0; f.pn = "hien".into(); f.s = vec![60.0; 6]; f.le = le[j].into(); f.le2 = String::new(); f.g = Some(crate::fx::demo_gene(k, (cg / 9) as usize, "scale", "", 0.0)); if cg >= 8 { f.hm = Some(Hm { k: ["giaol", "ho", "tuoc"][j].into(), l: (cg / 4).min(12) }); } f }).collect() };
+    let cp_x = |cg: u32, x: f64| -> f64 { (0..4).map(|m| doi(cg, m).iter().map(|f| { let b = f.bst(); ((b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0) * x + b[3]) * crate::linhvan::cp_them(f) }).sum::<f64>()).sum::<f64>() / 4.0 };
+    let thang = |mk: &dyn Fn(Vec<Fish>) -> Battle, cg: u32, x: f64, n: usize| -> f64 { let mut w = 0.0; for i in 0..n { let mut b = mk(doi(cg, i)); for u in b.u.iter_mut().filter(|u| !u.foe) { u.max *= x; u.hp = u.max; u.atk *= x; u.lin *= x; } let mut k = 0; while b.end == 0 && k < 3000 { b.cut.0 = 0.0; b.step(0.05, true); k += 1; } if b.end == 1 { w += 1.0; } } w / n as f64 };
+    let tim = |mk: &dyn Fn(Vec<Fish>) -> Battle, cg: u32| -> f64 { let (mut lo, mut hi) = (0.05f64, 60.0f64); for _ in 0..10 { let m = (lo * hi).sqrt(); if thang(mk, cg, m, 96) >= 0.5 { hi = m; } else { lo = m; } } cp_x(cg, (lo * hi).sqrt()) };
+    // làm mịn (trung bình nhân ba ô kề), rồi bắt tăng dần để ải sau không bao giờ ghi yếu hơn ải trước
+    let min_ = |v: &[f64], rong: usize| -> Vec<f64> { let n = v.len(); let mut o: Vec<f64> = (0..n).map(|i| { let (a, b) = (i.saturating_sub(rong), (i + rong).min(n - 1)); ((a..=b).map(|j| v[j].ln()).sum::<f64>() / (b - a + 1) as f64).exp() }).collect(); for i in 1..n { o[i] = o[i].max(o[i - 1] * 1.01); } o };
+    let tron = |x: f64| { let k = 10f64.powi((x.max(1.0).log10().floor() as i32 - 2).max(0)); (x / k).round() * k }; let hang = |v: &[f64]| v.iter().map(|x| format!("{:.1}", tron(*x))).collect::<Vec<_>>().join(", ");
+    let mut o = String::from("// Sinh ra bởi mophong::quy_doi, đừng sửa tay. Chiến lực đội cần có để đánh năm ăn năm thua.\n");
+    let l: Vec<f64> = (0..25).map(|i| tim(&|d| tran_trum(i, d, 0.0), MP[i].b.max(1))).collect(); writeln!(o, "/// boss của 25 chương\npub const BOSS: [f64; 25] = [{}];", hang(&min_(&l, 0))).unwrap();
+    let mut a = vec![0.0; 225]; for s in 0..5u32 { let v: Vec<f64> = (1..=45u32).map(|c| tim(&|d| Battle::new_ai(c, s, d), c)).collect(); for (c, x) in min_(&v, 2).into_iter().enumerate() { a[c * 5 + s as usize] = x; } } for i in 1..225 { a[i] = a[i].max(a[i - 1] * 1.005); } writeln!(o, "/// 45 ải, mỗi ải năm cửa\npub const AI: [f64; 225] = [{}];", hang(&a)).unwrap();
+    let l: Vec<f64> = (0..tongbang::TONG.len()).map(|i| tim(&|d| danh_tong(i, d), tongbang::TONG[i].c.max(1))).collect(); writeln!(o, "/// các tông trên Vạn Tông Bảng\npub const TONG: [f64; {}] = [{}];", l.len(), hang(&min_(&l, 1))).unwrap();
+    for (ten, ta, ns) in [("THAP", "tầng tháp thường", [1u32, 5, 9, 15, 25, 35, 55, 75, 105, 145, 205, 295, 405, 555, 755, 1005, 1405, 2005, 3005]), ("TRUM", "tầng tháp có trùm, cứ mười tầng một lần", [10, 20, 30, 40, 50, 60, 80, 100, 130, 170, 220, 300, 400, 550, 750, 1000, 1400, 2000, 3000])] { let v: Vec<f64> = ns.iter().map(|&n| { let g: Vec<f64> = (0..3u32).map(|k| tim(&|d| Battle::new(if n % 10 == 0 { n } else { n + k }, d), (n / 12).clamp(1, 45))).collect(); (g.iter().map(|x| x.ln()).sum::<f64>() / 3.0).exp() }).collect(); let v = min_(&v, 0); writeln!(o, "/// {}: số tầng, chiến lực; giữa hai mốc thì nội suy\npub const {}: [(f64, f64); {}] = [{}];", ta, ten, v.len(), ns.iter().zip(&v).map(|(n, x)| format!("({}.0, {:.1})", n, tron(*x))).collect::<Vec<_>>().join(", ")).unwrap(); }
+    // bí cảnh: cả chuyến bảy tầng, đội mạnh yếu theo tư chất
+    let bi = |i: usize, d: usize| -> f64 { let cg = MP[i].b.max(1); let mk = |x: f64, m: usize| -> Vec<Fish> { let mut l = doi(cg, m); for f in l.iter_mut() { for k in [0usize, 1, 3] { f.s[k] = 60.0 * x; } } l }; let (mut lo, mut hi) = (0.05f64, 60.0f64); for _ in 0..8 { let x = (lo * hi).sqrt(); let mut w = 0; for h in 0..40u64 { let f = mk(x, h as usize); let mut b = crate::bicanh::Bi::moi(i, d, 25, h * 977 + 3, f.iter().map(|q| q.id.clone()).collect(), 0.0); if b.tu_di(&f, false) { w += 1; } } if w >= 20 { hi = x; } else { lo = x; } } let x = (lo * hi).sqrt(); (0..4).map(|m| mk(x, m).iter().map(|f| f.cp()).sum::<f64>()).sum::<f64>() / 4.0 };
+    let b: Vec<Vec<f64>> = (0..3).map(|d| min_(&(0..25).map(|i| bi(i, d)).collect::<Vec<_>>(), 1)).collect(); writeln!(o, "/// 25 bí cảnh, ba độ khó\npub const BI: [[f64; 25]; 3] = [{}];", b.iter().map(|v| format!("[{}]", hang(v))).collect::<Vec<_>>().join(", ")).unwrap();
+    print!("{}", o); if let Ok(p) = std::env::var("QD_RA") { std::fs::write(p, o).unwrap(); }
+}
+/// uy của phẩm và linh văn đáng giá bao nhiêu phần sức: đội có thì cần ít sức hơn mấy phần để thắng một nửa số trận. Dùng để cộng vào chiến lực (linhvan::cp_them)
+#[test]
+#[ignore]
+fn gia_uy() {
+    macroquad::rand::srand(17);
+    let doi = |cg: u32, m: usize| -> Vec<Fish> { let le = [["kim", "moc", "thuy"], ["hoa", "tho", "moc"], ["thuy", "hoa", "kim"], ["moc", "moc", "tho"]][m % 4]; ["koi", "rong", "map"].iter().enumerate().map(|(j, k)| { let mut f = Fish::new(k); f.id = format!("d{}", j); f.cg = cg; f.lv = cg * 10 + 5; f.hg = 90.0; f.pn = "hien".into(); f.s = vec![60.0; 6]; f.le = le[j].into(); f.g = Some(crate::fx::demo_gene(k, 2, "scale", "", 0.0)); f }).collect() };
+    let tim = |mk: &dyn Fn(Vec<Fish>) -> Battle, cg: u32, uy: usize, lv: [f64; 6]| -> f64 { let (mut lo, mut hi) = (0.1f64, 40.0f64); for _ in 0..11 { let x = (lo * hi).sqrt(); let mut w = 0; for i in 0..160 { let mut b = mk(doi(cg, i)); for u in b.u.iter_mut().filter(|u| !u.foe) { u.max *= x; u.hp = u.max; u.atk *= x; u.lin *= x; u.uy = uy; u.lv = lv; } b.uy_vao(); let mut k = 0; while b.end == 0 && k < 3000 { b.cut.0 = 0.0; b.step(0.05, true); k += 1; } if b.end == 1 { w += 1; } } if w >= 80 { hi = x; } else { lo = x; } } (lo * hi).sqrt() };
+    let tr: Vec<(String, u32, Box<dyn Fn(Vec<Fish>) -> Battle>)> = vec![("boss 6".into(), MP[5].b, Box::new(|d| tran_trum(5, d, 0.0))), ("boss 13".into(), MP[12].b, Box::new(|d| tran_trum(12, d, 0.0))), ("boss 21".into(), MP[20].b, Box::new(|d| tran_trum(20, d, 0.0))), ("ải 13".into(), 13, Box::new(|d| Battle::new_ai(13, 3, d))), ("ải 28".into(), 28, Box::new(|d| Battle::new_ai(28, 4, d)))];
+    let mut lv = vec![]; for i in 0..6 { let mut v = [0.0; 6]; v[i] = crate::linhvan::lv_so(i, 4, 0); lv.push(v); } lv.push(std::array::from_fn(|i| crate::linhvan::lv_so(i, 4, 0)));
+    for (ten, cg, mk) in &tr { let g = tim(mk, *cg, 0, [0.0; 6]); println!("GU {:<8} uy {} | linh văn Đế phẩm {}", ten, (3..7).map(|u| format!("{:.2}", g / tim(mk, *cg, u, [0.0; 6]))).collect::<Vec<_>>().join(" "), lv.iter().map(|v| format!("{:.2}", g / tim(mk, *cg, 0, *v))).collect::<Vec<_>>().join(" ")); }
+}
 /// Đội mẫu phải mạnh gấp mấy lần để thắng một nửa số trận với từng boss. Đây là mức khó mong muốn, đổi luật đánh thì chạy lại chinh_boss để boss khớp với bảng này.
-const SUC_BOSS: [f64; 25] = [0.18, 0.95, 1.5, 2.1, 2.35, 3.35, 3.8, 4.55, 5.7, 6.0, 5.5, 6.5, 8.4, 7.6, 8.8, 9.5, 8.6, 10.8, 10.2, 11.0, 12.3, 12.7, 14.0, 13.6, 17.2];
+const SUC_BOSS: [f64; 25] = [0.22, 0.87, 1.69, 2.58, 3.75, 4.64, 5.39, 6.0, 5.95, 5.7, 6.91, 6.77, 9.75, 11.65, 10.6, 14.46, 16.52, 22.82, 24.76, 22.3, 25.2, 27.0, 28.92, 31.32, 28.13];
 #[test]
 #[ignore]
 fn chinh_boss() {

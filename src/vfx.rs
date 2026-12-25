@@ -3,7 +3,7 @@ use crate::data::*;
 use crate::draw::{alpha, mix, Gfx};
 use macroquad::prelude::*;
 
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Vk { Hit, Heal, Shield, Buff, Rg, Rev, Ring, Noi, Pu(u8), Ne, Vo, Phan }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Vk { Hit, Heal, Shield, Buff, Rg, Rev, Ring, Noi, Pu(u8), Ne, Vo, Phan, /** kiếm khí của phi kiếm bay từ a tới b */ Kiem }
 /// một hiệu ứng: t < 0 là lúc chiêu đang bay tới, t = 0 là lúc trúng
 #[derive(Clone)] pub struct Vfx { pub k: Vk, pub el: u8, pub a: Vec2, pub b: Vec2, pub t: f32, pub d: f32, pub big: bool, pub sd: f32, pub pow: f32, /** đòn của tuyệt kỹ đã có màn diễn riêng: chỉ vẽ chỗ chạm, không vẽ đường bay */ pub nhe: bool }
 pub fn el_i(e: &str) -> u8 { match e { "kim" => 0, "moc" => 1, "thuy" => 2, "hoa" => 3, _ => 4 } }
@@ -64,6 +64,7 @@ pub fn draw(g: &Gfx, v: &Vfx, w: View, t: f32) {
         // băng vỡ: mảnh nhọn bắn ra
         Vk::Vo => { g.fx_star(b.x, b.y, 190.0 * k * (1.0 - q * 2.4).max(0.0), hex("#e0faff")); g.fx_ring(b.x, b.y, 150.0 * k, 150.0 * k, hex("#a8e8ff"), q); for i in 0..18 { let an = rn(sd, i) * 6.283; let r = (30.0 + 150.0 * out(q) * (0.4 + 0.6 * rn(sd, i + 5))) * k; let p = b + vec2(an.cos() * r, an.sin() * r + 90.0 * k * q * q); let z = (9.0 + 13.0 * rn(sd, i + 9)) * k * f; let d = vec2((an + q * 5.0).cos(), (an + q * 5.0).sin()); let n = vec2(-d.y, d.x); g.tri(p + d * z * 1.7, p + n * z * 0.55, p - n * z * 0.55, alpha(hex("#d8f8ff"), 0.95)); g.tri(p - d * z, p + n * z * 0.55, p - n * z * 0.55, alpha(hex("#7ac8f0"), 0.9)); } }
         // gai phản đòn: chùm tia nhọn chĩa về kẻ đánh
+        Vk::Kiem => { let d = b - a; let goc = d.y.atan2(d.x) - std::f32::consts::FRAC_PI_2; let p = a.lerp(b, out(q * 1.15)); for j in 0..3 { let u = j as f32 * 0.10; let p = a.lerp(b, out((q * 1.15 - u).max(0.0))); g.chieu("kiem", crate::hinh::Dat { g: goc, ..crate::hinh::Dat::moi(p, 128.0 * k, Color::new(1.0, 1.0, 1.0, f * (0.85 - 0.28 * j as f32)), hex("#ffe08a")) }); } g.fx_quang(p.x, p.y, 40.0 * k, alpha(hex("#ffd86a"), 0.5 * f)); }
         Vk::Phan => { let d = (b - a).normalize_or_zero(); for i in 0..5 { let an = (i as f32 - 2.0) * 0.30; let e = vec2(d.x * an.cos() - d.y * an.sin(), d.x * an.sin() + d.y * an.cos()); let o = a + e * (46.0 + 40.0 * out(q)) * k; g.fx_beam(o, o + e * 64.0 * k, 8.0 * k * f, hex("#ffc06a"), 0.0, 1.0); } g.fx_ring(a.x, a.y, 100.0 * k, 100.0 * k, hex("#ffb04a"), q); }
         Vk::Pu(j) => {
             let (c, core) = [(hex("#8af03a"), hex("#ffd24a")), (hex("#ff6a1e"), hex("#ffd08a")), (hex("#ffd84a"), hex("#ffffff")), (hex("#ff5a7a"), hex("#c8f4ff")), (hex("#5ac8ff"), hex("#e8ffd8"))][(j as usize).min(4)];
@@ -108,7 +109,7 @@ pub fn aff_front(g: &Gfx, p: Vec2, l: f32, t: f32, a: &Aff) {
     if a.bang { let d = crate::hinh::Dat { p: p - vec2(0.0, l * 0.10), z: vec2(l * 2.75, l * 2.75), ..crate::hinh::Dat::moi(p, l, Color::new(0.85, 0.95, 1.0, 0.72), WHITE) }; g.chieu("bang", d); g.fx_star(p.x - l * 0.3, p.y - l * 0.5, l * 0.6 * (0.6 + 0.4 * (t * 3.0).sin()), hex("#e8fbff")); }
     if a.cam { let y = p.y - l * 1.25 + (t * 2.5).sin() * l * 0.06; g.fx_quang(p.x, y, l * 0.62, alpha(hex("#ffd24a"), 0.7)); g.chieu("phu", crate::hinh::Dat::moi(vec2(p.x, y), l * 0.95, WHITE, WHITE)); }
     if a.an > 0.0 { let e = 0.5 + 0.5 * (t * (6.0 + 10.0 / (0.4 + a.an))).sin(); g.fx_circle(p.x, p.y, l * (1.15 + 0.10 * e), 1.0, alpha(hex("#ff5a1e"), 0.95)); g.fx_star(p.x, p.y, l * (0.7 + 0.5 * e), hex("#ffb04a")); }
-    if a.sh > 0.0 { g.fx_shield(p.x, p.y, l * 1.55, hex("#ffd98a"), a.sh); }
+    if a.sh > 0.0 { g.fx_shield(p.x, p.y, l * 1.55, hex("#ffd98a"), a.sh * 0.62); }
     if a.stun { for i in 0..4 { let an = t * 4.0 + i as f32 * 1.57; g.fx_star(p.x + an.cos() * l * 0.75, p.y - l * 1.05 + an.sin() * l * 0.2, l * 0.34, hex("#fff36a")); } }
 }
 

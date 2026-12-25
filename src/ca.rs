@@ -38,7 +38,7 @@ impl Gfx {
         let grad = |v: &Vec<Color>, q: f32| { let z = q * (v.len() - 1) as f32; let i = (z.floor() as usize).min(v.len() - 2); mix(v[i], v[i + 1], z - i as f32) };
         let (f0, f1) = if lk.fm.len() >= 2 { (*lk.fm.last().unwrap(), lk.fm[0]) } else { (mix(lk.f, lk.a, 0.35), mix(lk.f, WHITE, 0.25)) }; let (f0, f1) = (dv(mix(f0, lk.f, 0.45)), dv(f1));
         // mặc thiên y thì hoa văn và phẩm nhường chỗ cho số chất liệu
-        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); }
+        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; self.ph_sau(if lk.van { lk.r } else { 0 }, x, y, size, t, dim, ao == 0 || crate::skin::SY[ao - 1].v.0.is_empty()); if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); }
         let hoa = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
         let sau6 = if ao > 0 { crate::skin::SY[ao - 1].m } else { hoa + 8.0 * lk.r.min(7) as f32 }; let ma = sau6 + 64.0 * (am * 15.0).round() + 1024.0 * (b.mui / 16.0).round().clamp(0.0, 15.0) + 16384.0 * ((b.duoi - b.mui) / 16.0).round().clamp(1.0, 31.0);
         let nor = vec4(loai + 32.0 * ma, pack(dv(lk.k)), pack(f0), pack(f1)); let (cx0, cy0) = ((b.i % COT) as f32 * CW, (b.i / COT) as f32 * CH); let (aw, ah) = (COT as f32 * CW, HANG as f32 * CH); let [bx0, by0, bx1, by1] = b.bo;

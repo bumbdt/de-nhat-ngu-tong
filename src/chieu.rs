@@ -124,9 +124,9 @@ pub const HK: f64 = 100.0;
 impl Battle {
     pub fn chu_noi(&mut self, i: usize, s: &str, c: Color, z: f32) { if !self.nhin { return; } let (x, y) = (self.u[i].x, self.u[i].y); let dl = self.dl; let so = s.starts_with(|c: char| c == '+' || c == '-' || c.is_ascii_digit()); let mut y = y - if so { 62.0 } else { 88.0 } + dl * 40.0; for _ in 0..5 { if self.fx.iter().any(|f| f.t > 0.75 && (f.x - x).abs() < 34.0 && (f.y - y).abs() < 15.0) { y -= 17.0; } else { break; } } self.fx.push(Fx { x, y, s: s.into(), c, t: 1.0 + dl * 1.2, z }); }
     /// cộng nộ, trừ khi đang bị cấm chiêu
-    pub fn them_no(&mut self, i: usize, v: f64) { let u = &mut self.u[i]; if u.tt.cam > 0.0 && v > 0.0 { return; } u.rg = (u.rg + v).clamp(0.0, 100.0); }
+    pub fn them_no(&mut self, i: usize, v: f64) { let u = &mut self.u[i]; if u.tt.cam > 0.0 && v > 0.0 { return; } let v = if v > 0.0 { v * (1.0 + u.lv[2] / 100.0) } else { v }; u.rg = (u.rg + v).clamp(0.0, 100.0); }
     /// khống chế (choáng, băng, cấm chiêu): lần sau ngắn hơn lần trước, boss quen nhanh gấp rưỡi. Trả về số giây thật
-    fn khong(&mut self, i: usize, t: f64) -> f64 { let u = &mut self.u[i]; if u.tt.mien > 0.0 { return 0.0; } let r = t / (1.0 + 0.8 * u.tt.khang); u.tt.khang += if u.boss { 1.5 } else { 1.0 }; r }
+    fn khong(&mut self, i: usize, t: f64) -> f64 { let u = &mut self.u[i]; if u.tt.mien > 0.0 { return 0.0; } let r = t / (1.0 + 0.8 * u.tt.khang) * (1.0 - (u.lv[4] / 100.0).min(0.6)); u.tt.khang += if u.boss { 1.5 } else { 1.0 }; r }
     /// ai đang khiêu khích thì phải đánh nó trước
     pub fn muc_khieu(&self, foe_a: bool) -> Option<usize> { (0..self.u.len()).find(|&i| self.u[i].foe != foe_a && self.u[i].hp > 0.0 && self.u[i].tt.khieu.0 > 0.0 && self.u[i].nuot <= 0.0) }
     /// chiêu sắp tung của một con. Máy tự đánh thì bỏ qua chiêu chỉ hồi máu khi cả đội còn khỏe, chiêu hồi sinh khi chưa ai gục
@@ -246,7 +246,7 @@ impl Battle {
 impl Tt {
     fn tot(&self) -> bool { self.phan.0 > 0.0 || self.ne.0 > 0.0 || self.huyet.0 > 0.0 || self.nhanh.0 > 0.0 || self.hoi.0 > 0.0 || self.khieu.0 > 0.0 || self.bat > 0.0 || self.anh.0 > 0.0 || self.bao.0 > 0.0 }
     fn xoa_tot(&mut self) { self.phan.0 = 0.0; self.ne.0 = 0.0; self.huyet.0 = 0.0; self.nhanh.0 = 0.0; self.hoi.0 = 0.0; self.khieu.0 = 0.0; self.bat = 0.0; self.anh.0 = 0.0; self.bao.0 = 0.0; }
-    fn xoa_xau(&mut self) { self.doc = (0, 0.0, 0.0); self.mau = (0, 0.0); self.bang = 0.0; self.pha = (0.0, 0.0); self.yeu = (0.0, 0.0); self.cam = 0.0; self.an = None; }
+    pub fn xoa_xau(&mut self) { self.doc = (0, 0.0, 0.0); self.mau = (0, 0.0); self.bang = 0.0; self.pha = (0.0, 0.0); self.yeu = (0.0, 0.0); self.cam = 0.0; self.an = None; }
 }
 #[cfg(test)]
 mod thu {

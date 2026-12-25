@@ -278,3 +278,13 @@ Người chơi hỏi "bấm vào để xem skin, nhưng skin đã hiện ở dư
 - `State.kpc` = 1 thì `kiep_lang` giải quyết không diễn cảnh, trừ `kiep_nen_xem`. Bỏ qua ba lần liền thì nhắc chỗ tắt.
 - Nhật ký: dòng kết quả kiếp có tỉ lệ, số gieo, có bỏ qua cảnh không; phần đầu có đủ sáu ô đồ, skin, Thiên Ti, tiên duyên; ba giây nạp game không tính vào tốc độ.
 - Kịch bản bấm: `reg` ghi riêng nút bị cuộn khuất (`KHUAT`), `Kb` tự vuốt tới. `rt/kb.sh` bấm theo kịch bản rồi ghép ảnh.
+
+## 1.26.0 — uy của phẩm, linh văn của pháp bảo, chiến lực đối thủ
+Người chơi: "tôi nghĩ nên hiển thị chiến lực của boss", "cá cấp độ hoàng cấp trở lên không thấy khác biệt với tiên cấp", "ở ô trang bị khi bấm vào hiển thị chỉ số mà vật phẩm mang lại, hiệu ứng của trang bị cũng vậy".
+- `src/linhvan.rs`: `PHAM_X` sức từng phẩm (thay cho 1 + 0,14 mỗi phẩm), `UY` bốn uy cộng dồn từ Hoàng phẩm, `LV` linh văn sáu loại pháp bảo (từ Linh phẩm, mạnh theo phẩm và cường hóa). Chỉ đội mình có, địch để trống: `Unit.lv`, `Unit.uy`.
+- `src/phaptuong.rs`: `ph_sau` vẽ pháp tướng sau lưng (gọi trong `ca_ve` và `nguoi`, nên bể, trận, chân dung đều có; `Look.van` = false thì không vẽ), `do_bay` cho đồ đang đeo bay quanh cá. Skin có vòng riêng thì chỉ còn quầng và hạt của phẩm.
+- `src/sosuc.rs`: thẻ `the_so` đặt chiến lực hai bên cạnh nhau, dùng ở mọi trang có nút đánh; `Battle.cpd` là con số ghi ở đỉnh sàn đấu. Con số của đối thủ không phải cộng thô chỉ số mà là chiến lực đội cần có để đánh năm ăn năm thua, lấy từ bảng `src/can.rs`. Boss một mình dày máu, cộng thô ra to gấp 2 tới 6 lần sức thật nên người chơi so sẽ hiểu sai.
+- `src/can.rs` do `mophong::quy_doi` sinh ra. Đổi luật đánh, sức boss, sức ải thì chạy `chinh_boss` rồi `QD_RA=src/can.rs <bản thử> quy_doi --ignored` (khoảng hai phút).
+- Tranh hiệu ứng `assets/chieu.webp` nay rộng 4096 (`chieu_anh::RONG`), pháp tướng để cỡ 900 điểm ảnh. Lời tả ở `tools/tranh_ai/loi_ph.py`, phóng to bằng `phongto.py` rồi mới đóng gói.
+- Uy và linh văn đáng thêm bao nhiêu phần sức thì đo bằng `mophong::gia_uy`, cộng vào `Fish::cp` qua `linhvan::cp_them` (Tổ +32%, Tiên +42%, đủ sáu món Đế phẩm +15%), để chiến lực nói đúng sức thật.
+- Boss từ chương 5 khó thêm: `rt/chinhsuc.py` lấy đội yếu nhất trong các bản mô phỏng, `rt/canboss.sh` chỉnh boss rồi sinh lại `can.rs`. Mô phỏng: vừa 22 tới 25 ngày, chăm 20, ít 46; boss khó phải thử 3 tới 9 trận.

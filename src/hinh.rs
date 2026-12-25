@@ -2,7 +2,7 @@
 // Chỉ để nhìn: đòn trúng lúc nào do `nhip` quyết định, còn lại không đụng tới kết quả trận.
 use crate::battle::Battle;
 use crate::chieu::{Hq, Kieu, Sk};
-use crate::chieu_anh::{CAO, T};
+use crate::chieu_anh::{CAO, RONG, T};
 use crate::data::hex;
 use crate::draw::{alpha, mix, Gfx};
 use crate::fx::{grid, pack, vx, CHIEU};
@@ -52,19 +52,19 @@ impl Gfx {
         let Some(q) = o(ten) else { return }; if self.fx.is_none() || d.c.a <= 0.004 || d.tan >= 1.0 || d.z.y < 1.0 { return; }
         let s = self.s; let (w, h) = (d.z.x * q[2] / q[3], d.z.y); let (cs, sn) = (d.g.cos(), d.g.sin()); let n = vec4(CHIEU, pack(d.v), d.tan.clamp(0.0, 1.0), d.sang.clamp(0.0, 1.0)); let (v0, v1) = d.cat;
         let (nx, ny) = if d.uon.0 != 0.0 { (10usize, 2usize) } else { (1, 1) }; let mut l = Vec::with_capacity((nx + 1) * (ny + 1));
-        for i in 0..=ny { let v = v0 + (v1 - v0) * i as f32 / ny as f32; for j in 0..=nx { let u = j as f32 / nx as f32; let a = (u - 0.5) * w * d.lat; let b = (v - 0.5) * h + if d.uon.0 != 0.0 { d.uon.0 * (1.0 - u * 0.75) * (d.uon.1 - u * 5.5).sin() } else { 0.0 }; l.push(vx(vec2(d.p.x + a * cs - b * sn, d.p.y + a * sn + b * cs) * s, (q[0] + u * q[2]) / 2048.0, (q[1] + v * q[3]) / CAO, d.c, n)); } }
+        for i in 0..=ny { let v = v0 + (v1 - v0) * i as f32 / ny as f32; for j in 0..=nx { let u = j as f32 / nx as f32; let a = (u - 0.5) * w * d.lat; let b = (v - 0.5) * h + if d.uon.0 != 0.0 { d.uon.0 * (1.0 - u * 0.75) * (d.uon.1 - u * 5.5).sin() } else { 0.0 }; l.push(vx(vec2(d.p.x + a * cs - b * sn, d.p.y + a * sn + b * cs) * s, (q[0] + u * q[2]) / RONG, (q[1] + v * q[3]) / CAO, d.c, n)); } }
         grid(l, nx + 1);
     }
     /// tranh miệng thú há ra ngậm vào: dải giữa miệng giãn (mo > 0) hoặc ép lại (mo < 0), hai hàm vẫn liền nhau
     pub fn ngoam(&self, ten: &str, d: Dat, mo: f32) {
         let Some(q) = o(ten) else { return }; if self.fx.is_none() || d.c.a <= 0.004 || d.tan >= 1.0 || d.z.y < 1.0 { return; }
         let s = self.s; let (w, h) = (d.z.x * q[2] / q[3], d.z.y); let n = vec4(CHIEU, pack(d.v), d.tan.clamp(0.0, 1.0), d.sang.clamp(0.0, 1.0)); let mut l = Vec::with_capacity(22);
-        for v in [0.0f32, 0.30, 0.46, 0.49, 0.52, 0.55, 0.58, 0.61, 0.65, 0.80, 1.0] { let z = kep((v - 0.46) / 0.19); let y = (v - 0.5) * h + mo * (2.0 * z * z * (3.0 - 2.0 * z) - 1.0); for u in [0.0f32, 1.0] { l.push(vx(vec2(d.p.x + (u - 0.5) * w * d.lat, d.p.y + y) * s, (q[0] + u * q[2]) / 2048.0, (q[1] + v * q[3]) / CAO, d.c, n)); } }
+        for v in [0.0f32, 0.30, 0.46, 0.49, 0.52, 0.55, 0.58, 0.61, 0.65, 0.80, 1.0] { let z = kep((v - 0.46) / 0.19); let y = (v - 0.5) * h + mo * (2.0 * z * z * (3.0 - 2.0 * z) - 1.0); for u in [0.0f32, 1.0] { l.push(vx(vec2(d.p.x + (u - 0.5) * w * d.lat, d.p.y + y) * s, (q[0] + u * q[2]) / RONG, (q[1] + v * q[3]) / CAO, d.c, n)); } }
         grid(l, 2);
     }
     /// tranh tròn nằm dẹt trên một mặt phẳng nghiêng: xoay tranh rồi ép chiều cao còn `det` phần
     pub fn chieu_det(&self, ten: &str, p: Vec2, z: f32, det: f32, goc: f32, c: Color, vien: Color, tan: f32) {
-        let Some(q) = o(ten) else { return }; if self.fx.is_none() || tan >= 1.0 || c.a <= 0.004 { return; } let s = self.s; let n = vec4(CHIEU, pack(vien), tan, 0.35); let (cs, sn) = (goc.cos(), goc.sin()); let l = [(-0.5f32, -0.5f32), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)].iter().map(|&(a, b)| vx(vec2(p.x + (a * cs - b * sn) * z, p.y + (a * sn + b * cs) * z * det) * s, (q[0] + (a + 0.5) * q[2]) / 2048.0, (q[1] + (b + 0.5) * q[3]) / CAO, c, n)).collect(); grid(l, 2);
+        let Some(q) = o(ten) else { return }; if self.fx.is_none() || tan >= 1.0 || c.a <= 0.004 { return; } let s = self.s; let n = vec4(CHIEU, pack(vien), tan, 0.35); let (cs, sn) = (goc.cos(), goc.sin()); let l = [(-0.5f32, -0.5f32), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)].iter().map(|&(a, b)| vx(vec2(p.x + (a * cs - b * sn) * z, p.y + (a * sn + b * cs) * z * det) * s, (q[0] + (a + 0.5) * q[2]) / RONG, (q[1] + (b + 0.5) * q[3]) / CAO, c, n)).collect(); grid(l, 2);
     }
     /// tranh chiêu làm biểu tượng: vừa một ô vuông cạnh z, tâm (x, y)
     pub fn chieu_bt(&self, ten: &str, x: f32, y: f32, z: f32, c: Color) { let Some(q) = o(ten) else { return }; let h = z * (q[3] / q[2].max(q[3])); self.chieu(ten, Dat::moi(vec2(x, y), h, c, WHITE)); }

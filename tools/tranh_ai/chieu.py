@@ -5,12 +5,12 @@ Nền đen thì điểm ảnh tự nó đã là màu nhân alpha, chỉ cần l�
 import glob, os, sys
 import cv2, numpy as np
 from PIL import Image
-DAY = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.join(DAY, "..", ".."); RONG = 2048
+DAY = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.join(DAY, "..", ".."); RONG = 4096
 # vật đặc: ngưỡng sáng để coi là thân vật (vật tối màu thì ngưỡng thấp)
-DAC = {"nui": .20, "an": .34, "gai": .20, "chuongvang": .22, "lohong": .09, "riu": .22, "guong": .16, "bang": .40, "cay": .24, "dang": .16, "quy": .14, "tho": .26, "lan": .24, "chuong": .24, "phu": .20, "trongloi": .20, "thienthach": .22, "mieng": .10, "ho": .22, "xich": .18, "t_bat": .36, "thaicuc": .24, "con": .19, "rong": .14, "mat": .15, "tim": .22, "huyet": .15, "k_ma": .030, "k_dao": .085, "k_gio": .20}
-CO = {"nho": 260, "vua": 330, "to": 400}
+DAC = {"ph3": .22, "ph4": .20, "tientu": .30, "nui": .20, "an": .34, "gai": .20, "chuongvang": .22, "lohong": .09, "riu": .22, "guong": .16, "bang": .40, "cay": .24, "dang": .16, "quy": .14, "tho": .26, "lan": .24, "chuong": .24, "phu": .20, "trongloi": .20, "thienthach": .22, "mieng": .10, "ho": .22, "xich": .18, "t_bat": .36, "thaicuc": .24, "con": .19, "rong": .14, "mat": .15, "tim": .22, "huyet": .15, "k_ma": .030, "k_dao": .085, "k_gio": .20}
+CO = {"nho": 260, "vua": 330, "to": 400, "lon": 900, "nua": 620}
 # vật đặc nhưng có lỗ thật (vòng dây leo, vòng trống): lỗ đen tuyền thì để trống
-THUNG = {"dang", "trongloi", "cay", "lan", "dongho", "xich"}
+THUNG = {"ph3", "ph4", "ph6", "tientu", "dang", "trongloi", "cay", "lan", "dongho", "xich"}
 # vật hộ kiếp có thân bị khoét nhầm, cần lấp
 LAP = {"vk4"}
 NHO = {"tim", "k_nhan", "phu", "tho", "la", "docvu", "guong", "xich", "tuyet", "trongloi", "giap"}
@@ -54,7 +54,7 @@ def tach(p, ten):
 
 def cat(a, ten):
     m = a[..., 3] > .06; ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; a = a[y0:y1, x0:x1]
-    z = 72 if ten.startswith("t_") else 132 if la_vat(ten) else CO["nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    z = 72 if ten.startswith("t_") else 132 if la_vat(ten) else CO["lon" if ten.startswith("ph") and ten[2:].isdigit() or ten == "daitran" else "nua" if ten == "tientu" else "nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
 
 
 def doc(d): return {os.path.basename(p)[:-4]: cat(tach(p, os.path.basename(p)[:-4]), os.path.basename(p)[:-4]) for p in sorted(glob.glob(d + "/*.png"))}
@@ -70,7 +70,7 @@ def nuong(d):
     for t, (x, y, w, h) in o.items(): A[y:y + h, x:x + w] = M[t]
     p = GOC + "/assets/chieu.webp"; Image.fromarray((A * 255 + .5).clip(0, 255).astype(np.uint8), "RGBA").save(p, "WEBP", quality=84, alpha_quality=90, method=6, exact=True)
     with open(GOC + "/src/chieu_anh.rs", "w") as f:
-        f.write("// Sinh ra bởi tools/tranh_ai/chieu.py, đừng sửa tay.\n/// tên, ô trong ảnh (x, y, rộng, cao điểm ảnh)\npub const CAO: f32 = %d.0;\npub const T: [(&str, [f32; 4]); %d] = [\n" % (H, len(o)))
+        f.write("// Sinh ra bởi tools/tranh_ai/chieu.py, đừng sửa tay.\n/// tên, ô trong ảnh (x, y, rộng, cao điểm ảnh)\npub const RONG: f32 = %d.0;\npub const CAO: f32 = %d.0;\npub const T: [(&str, [f32; 4]); %d] = [\n" % (RONG, H, len(o)))
         for t in sorted(o): f.write('    ("%s", [%s]),\n' % (t, ", ".join("%d.0" % v for v in o[t])))
         f.write("];\n")
     print(len(o), "tranh", (RONG, H), os.path.getsize(p) // 1024, "KB")

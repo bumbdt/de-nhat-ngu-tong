@@ -89,7 +89,6 @@ impl State {
     /// còn bao nhiêu lượt thủ ngôi hôm nay
     pub fn thu_con(&self) -> u32 { if self.tbd.d == crate::extras::today() { THU.saturating_sub(self.tbd.n) } else { THU } }
     /// chiến lực của đối thủ kế tiếp
-    pub fn tb_doi_cp(&self) -> f64 { if self.nhat() { tb_cp(36) * (0.92 + 0.04 * self.tbn as f64) } else { tb_cp(self.tb as usize) } }
     /// đối thủ thủ ngôi: đổi theo số lần đã giữ
     pub fn thu_doi(&self) -> (usize, f64) { let i = 18 + ((self.tbn as usize * 7 + 5) % 18); (i, 1.0) }
     pub fn tb_doi(&self) -> Vec<Unit> {
@@ -110,7 +109,7 @@ impl State {
 impl App {
     pub fn tb_vao(&mut self) {
         self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() || (self.st.nhat() && self.st.thu_con() == 0) { return; } for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); }
-        let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); let i = if self.st.nhat() { self.st.thu_doi().0 } else { self.st.tb as usize }; let mut b = Battle::with_foes(0, fs, self.st.tb_doi(), None); b.tb = Some(i); b.hkd = true;
+        let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); let i = if self.st.nhat() { self.st.thu_doi().0 } else { self.st.tb as usize }; let mut b = Battle::with_foes(0, fs, self.st.tb_doi(), None); b.tb = Some(i); b.hkd = true; b.cpd = self.st.can_tb();
         b.ban = Some((TONG[i].n.into(), rgb(0xffe08a), 2.4, if self.st.nhat() { "đến thách ngôi".into() } else { format!("hạng {}", hang_chu(TONG[i].h)) })); nhatky::tin(format!("Vào trận tông bảng {}", TONG[i].n)); self.bt = Some(b); self.open(Panel::Fight);
     }
     pub fn e_tb(&mut self, ui: &mut eg::Ui) {
@@ -129,7 +128,7 @@ impl App {
         }))); }
         da::de_chu(cat, s.n, r.min.x + 12.0, r.min.y + 19.0, 17.0, mix(mau, WHITE, 0.5), 0.0, None); da::de_chu(cat, s.chu, r.min.x + 12.0, r.min.y + 39.0, 12.5, rgb(0xa9bfc4), 0.0, None); let mut vx = r.max.x - 10.0; if s.le.is_empty() { vx -= da::vien_phai(ui, vx, r.min.y + 19.0, "Ngũ hành", mau) + 5.0; } else { vx -= da::vien_phai(ui, vx, r.min.y + 19.0, &format!("Hệ {}", vs(&t_("LE")[s.le][0])), mau) + 5.0; } da::vien_phai(ui, vx, r.min.y + 19.0, DT[s.t].0, rgb(0xe0b870));
         ui.label(RichText::new(format!("“{}”", if nhat { "Ngôi cao gió lớn. Nhường ghế đi." } else { s.l })).size(14.0).italics().color(C_INK)); note(ui, &format!("{}: {}", DT[s.t].0, DT[s.t].1)); if !s.le.is_empty() { let k = khac_he(s.le); note(ui, &format!("Toàn môn hệ {}. Mang cá hệ {} sẽ đánh mạnh hơn 30%.", vs(&t_("LE")[s.le][0]), vs(&t_("LE")[k][0]))); }
-        let ta: f64 = team.iter().map(|&j| self.st.fish[j].cp()).sum(); let ho: f64 = fo.iter().map(cp_u).sum(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 40.0), eg::Sense::hover()); da::khoi(cat, r, da::THE, rgb(0x1f3f47), rgb(0x14292e)); da::hinh(cat, "f_lichluyen", r.center().x, r.center().y, 34.0, 1.0, 0.0); da::vua(ui, r.min.x + 12.0, r.min.y + 12.0, "Đội bạn", 11.0, C_DIM, 90.0, 0.0); da::vua(ui, r.min.x + 12.0, r.min.y + 27.0, &fmt_num(ta), 15.0, if ta >= ho { C_GREEN } else { C_RED }, w / 2.0 - 40.0, 0.0); da::vua(ui, r.max.x - 12.0, r.min.y + 12.0, "Đối thủ", 11.0, C_DIM, 90.0, 1.0); da::vua(ui, r.max.x - 12.0, r.min.y + 27.0, &fmt_num(ho), 15.0, C_INK, w / 2.0 - 40.0, 1.0);
+        let ta: f64 = team.iter().map(|&j| self.st.fish[j].cp()).sum(); let ho = self.st.can_tb(); sosuc::the_so(ui, "Đối thủ", ho, ta, Some(sosuc::muc(ta, ho)), &if ta < ho * 0.95 { format!("Nên có cá từ cấp {}", sosuc::cap_hop(ho)) } else { String::new() });
         let lab = if team.is_empty() { "Chọn cá ra trận bên dưới".to_string() } else if nhat { if con > 0 { format!("Thủ ngôi, còn {} lượt", con) } else { "Hôm nay không còn ai dám đến".into() } } else { "Khiêu chiến".into() }; if wide_i(ui, "f_tongbang", &lab, !team.is_empty() && (!nhat || con > 0), true) { self.tb_vao(); return; }
         // bảng
         h2(ui, "Bảng xếp hạng"); let me = self.st.tb as usize; let mut dong: Vec<Option<usize>> = vec![]; let tren: Vec<usize> = (me..TONG.len()).rev().collect(); for (j, &k) in tren.iter().enumerate() { if j < 5 || k < me + 4 { dong.push(Some(k)); } else if j == 5 { dong.push(None); } }
@@ -141,7 +140,7 @@ impl App {
     fn tb_dong(&self, ui: &mut eg::Ui, k: usize, thua: u8) {
         let s = &TONG[k]; let w = ui.available_width(); let cat = ui.clip_rect(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 36.0), eg::Sense::hover()); if !cat.intersects(r) { return; } let dau = s.h <= 3 && thua == 0; let m = [rgb(0xffd84a), rgb(0xd8e4ea), rgb(0xe0a068)][(s.h.max(1) as usize - 1).min(2)];
         da::khoi(cat, r, da::THE, if dau { mix(m, rgb(0x1a2a30), 0.78) } else { rgb(0x1b3940) }, rgb(0x122529)); da::vua(ui, r.min.x + 38.0, r.center().y, &if thua > 0 { "Bại".into() } else { hang_chu(s.h) }, 14.0, if thua > 0 { C_DIM } else if dau { da::e32(m) } else { C_INK }, 58.0, 0.5); if !s.le.is_empty() { da::hinh(cat, &format!("le_{}", s.le), r.min.x + 86.0, r.center().y, 21.0, if thua > 0 { 0.5 } else { 1.0 }, 0.0); } else { da::hinh(cat, "f_tongbang", r.min.x + 86.0, r.center().y, 24.0, 1.0, 0.0); }
-        da::vua(ui, r.min.x + 102.0, r.center().y, s.n, 14.0, if thua > 0 { C_DIM } else { C_INK }, w - 200.0, 0.0); da::vua(ui, r.max.x - 12.0, r.center().y, &if k as u32 > self.st.tb + 3 && self.st.adm == 0 { cg_name(s.c).to_string() } else { fmt_num(tb_cp(k)) }, 12.0, C_DIM, 96.0, 1.0);
+        da::vua(ui, r.min.x + 102.0, r.center().y, s.n, 14.0, if thua > 0 { C_DIM } else { C_INK }, w - 200.0, 0.0); da::vua(ui, r.max.x - 12.0, r.center().y, &if k as u32 > self.st.tb + 3 && self.st.adm == 0 { cg_name(s.c).to_string() } else { fmt_num(can::TONG[k]) }, 12.0, C_DIM, 96.0, 1.0);
     }
 }
 fn t_(k: &str) -> &'static serde_json::Value { crate::data::t(k) }

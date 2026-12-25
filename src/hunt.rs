@@ -44,6 +44,7 @@ impl State { /// đã hạ trong truyện thì đánh lại được, boss của
 pub fn tran_trum(i: usize, doi: Vec<Fish>, thuong: f64) -> Battle { let mut l = mb_foes(i); for u in l.iter_mut() { u.hp *= 1.0 - thuong; u.max = u.hp; u.hv = u.hp; } let mut b = Battle::with_foes(0, doi, l, None); b.mb = Some(i); b.luat = crate::luat::dang(crate::chuong::CH[i].l); b }
 /// boss của chương đang đi gặp đội quá mạnh: nó dốc toàn lực, hệ số (máu, công)
 pub fn trum_suc(i: usize, doi: &[Fish], thuong: f64) -> (f64, f64) { crate::suc::vua_suc(&|| tran_trum(i, doi.to_vec(), thuong), crate::suc::GIAY_TRUM, crate::suc::MAT_TRUM) }
+#[cfg(test)]
 pub fn boss_cp(i: usize) -> f64 { cp_u(&mb_foes(i)[0]) }
 pub const HON: [&str; 7] = ["Phàm phẩm Yêu Hồn", "Linh phẩm Yêu Hồn", "Thánh phẩm Yêu Hồn", "Hoàng phẩm Yêu Hồn", "Đế phẩm Yêu Hồn", "Tổ phẩm Yêu Hồn", "Tiên phẩm Yêu Hồn"];
 /// công thức rèn, theo thứ tự EQN

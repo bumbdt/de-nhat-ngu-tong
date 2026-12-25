@@ -33,10 +33,10 @@ impl Gfx {
         let g = tilt * 0.34 * ben + (t * 0.9).sin() * 0.016; let (cs, sn) = (g.cos(), g.sin()); let nhun = (t * 1.2).sin() * 5.0; let tp = |p: Vec2| -> Vec2 { let (px, py) = (p.x - h.tam[0], p.y - h.tam[1] + nhun); vec2(x + (px * cs - py * sn) * z * fc, y + (px * sn + py * cs) * z) };
         let (_, _, c2) = mau(lk); let br = 0.3 + 0.7 * dim; let to = z * self.s; let dep = !self.lq && dim > 0.6 && to > 0.10;
         // bản thể bơi quanh người: nửa vòng sau lưng, nửa vòng trước mặt
-        let a = t * 0.55 + lk.a.r * 9.0; let (ca, sa) = (a.cos(), a.sin()); let ban = |g: &Gfx| { let p = tp(vec2(h.tam[0] + ca * 215.0, h.tam[1] + 95.0 + sa * 46.0)); let to = size * (0.21 + 0.035 * sa); g.fx_quang(p.x, p.y, to * 2.6, alpha(mix(c2, WHITE, 0.4), 0.30)); g.fish(k, lk, p.x, p.y, to, if sa * ben > 0.0 { -1.0 } else { 1.0 }, t * 1.6, sa * ca * 0.25, dim); };
-        if lk.sk > 0 && dep { self.y_sau(lk.sk as usize - 1, x, y - size * 0.05, size, face, t, dim); }
+        let a = t * 0.55 + lk.a.r * 9.0; let (ca, sa) = (a.cos(), a.sin()); let ban = |g: &Gfx| { let p = tp(vec2(h.tam[0] + ca * 215.0, h.tam[1] + 95.0 + sa * 46.0)); let to = size * (0.21 + 0.035 * sa); g.fx_quang(p.x, p.y, to * 2.6, alpha(mix(c2, WHITE, 0.4), 0.30)); let mut nho = lk.clone(); nho.van = false; g.fish(k, &nho, p.x, p.y, to, if sa * ben > 0.0 { -1.0 } else { 1.0 }, t * 1.6, sa * ca * 0.25, dim); };
+        if dep { self.ph_sau(if lk.van { lk.r } else { 0 }, x, y - size * 0.30, size * 0.92, t, dim, lk.sk == 0 || crate::skin::SY[lk.sk as usize - 1].v.0.is_empty()); } if lk.sk > 0 && dep { self.y_sau(lk.sk as usize - 1, x, y - size * 0.05, size, face, t, dim); }
         if dep { self.fx_quang(x, y, size * 1.75, alpha(mix(c2, WHITE, 0.35), 0.20)); if sa < 0.0 { ban(self); } }
-        if d.sung && dep { let p = tp(vec2(h.dau[0], h.dau[1] - 6.0)); self.fx_circle(p.x, p.y, 92.0 * z, 1.0, alpha(mix(c2, Color::new(1.0, 0.86, 0.50, 1.0), 0.55), 0.62)); self.fx_quang(p.x, p.y, 120.0 * z, Color::new(1.0, 0.88, 0.55, 0.34)); }
+        if d.sung && dep && lk.r < 3 { let p = tp(vec2(h.dau[0], h.dau[1] - 6.0)); self.fx_circle(p.x, p.y, 92.0 * z, 1.0, alpha(mix(c2, Color::new(1.0, 0.86, 0.50, 1.0), 0.55), 0.62)); self.fx_quang(p.x, p.y, 120.0 * z, Color::new(1.0, 0.88, 0.55, 0.34)); }
         self.than_nguoi(h, lk, t, br, sang, &tp);
         if dep { self.thuat(&d.hh, c2, z, t, tp(vec2(h.sang[0], h.sang[1]))); if sa >= 0.0 { ban(self); } if lk.sk > 0 { self.y_truoc(lk.sk as usize - 1, x, y, size, t, dim); } }
     }

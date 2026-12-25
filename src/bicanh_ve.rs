@@ -38,7 +38,7 @@ impl App {
         // di vật của vùng và cơ hội
         let v = self.du_bi(i, d); let (dc, dm) = App::doan_chu(v); let s2 = (d as u8 + 1).max(sao); let l = da::the_hinh(ui, 56.0, 56.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(if sao > 0 { DV[i].t } else { "Di vật chưa rõ" }).size(14.5).color(C_GOLD)); note(ui, &if sao >= 3 { format!("{}. Đã đủ ba sao.", dv_mo(i, 3)) } else if sao > d as u8 { format!("{}. Qua độ khó cao hơn để thêm sao.", dv_mo(i, sao)) } else { format!("Qua độ khó này: {}", dv_mo(i, s2)) }); });
         let cat = ui.clip_rect(); let o = l.anh; let bong = if sao > 0 { 0.0 } else { 0.9 }; self.ov.push((cat, Box::new(move |g: &Gfx, t: f32| g.quai_o(&format!("dv{}", i), o.min.x, o.min.y, o.width(), o.height(), t, bong, WHITE))));
-        let (r, _) = ui.allocate_exact_size(eg::vec2(w, 22.0), eg::Sense::hover()); let x = r.min.x + 2.0 + da::vua(ui, r.min.x + 2.0, r.center().y, "Cơ hội đi hết:", 13.0, C_INK, 200.0, 0.0) + 8.0; da::vien_tai(ui, x, r.center().y, dc, dm);
+        sosuc::the_so(ui, &format!("{}, {}", MP[i].n, DK[d].0.to_lowercase()), sosuc::can_bi(i, d, self.bdu.he), self.st.cp_doi(), Some((dc, dm)), "Cơ hội đi hết bảy tầng");
         if v >= 0.0 && v <= 0.25 { note(ui, if i > 0 { "Đội còn yếu so với vùng này. Thử vùng trước, hoặc luyện thêm rồi quay lại." } else { "Đội còn non. Cho cá ăn, lên cấp thêm rồi hãy vào." }); }
         if v >= 0.0 && self.bdu.he.0 * self.bdu.he.1 > 1.6 { note(ui, "Đội bạn mạnh vượt xa vùng này nên quái trong bí cảnh cũng mạnh lên theo."); }
         let con = self.st.bi_con(); let co = con > 0 && self.st.bi.is_none(); let doi = !self.st.team_a().is_empty();
@@ -95,7 +95,7 @@ impl App {
         let tu = self.st.bi.as_ref().and_then(|b| b.di.len().checked_sub(1).map(|r| (r, b.di[r] as usize))); let Some(b) = self.st.bi.as_mut() else { return }; let s = b.toi(c); let tr = b.cho == TRAN; self.bdu.tu = tu; self.bdu.t0 = self.t; self.bdu.loi = s; self.bdu.rut = 0.0; self.bdu.ht = if tr { self.t + 0.85 } else { 0.0 }; sfx(match b.o_day() { Some(O::Ruong) => "coin", Some(O::Suoi) => "drop", Some(O::Bia) => "bloom", Some(O::La) => "tick", _ => "cast" }); self.st.save();
     }
     fn bd_danh(&mut self) {
-        let doi = self.st.bi_doi(); let Some(b) = self.st.bi.as_mut() else { return }; if b.cho != TRAN { return; } if b.bo > 0 { for h in b.hp.iter_mut().filter(|h| **h > 0.0) { *h = (*h - 0.10).max(0.05); } } b.bo += 1; let ten = b.o_day().unwrap_or(O::Quai).ten().1; let Some(t) = b.dung_tran(&doi) else { b.cho = GUC; self.st.save(); return };
+        let doi = self.st.bi_doi(); let Some(b) = self.st.bi.as_mut() else { return }; if b.cho != TRAN { return; } if b.bo > 0 { for h in b.hp.iter_mut().filter(|h| **h > 0.0) { *h = (*h - 0.10).max(0.05); } } b.bo += 1; let ten = b.o_day().unwrap_or(O::Quai).ten().1; let Some(mut t) = b.dung_tran(&doi) else { b.cho = GUC; self.st.save(); return }; t.cpd = sosuc::cp_dich(&t.u);
         nhatky::tin(format!("Bí cảnh tầng {}: {}", b.di.len(), ten)); self.st.save(); self.bt = Some(t); self.open(Panel::Fight); sfx("thunder");
     }
     /// ghi kết quả trận trong bí cảnh, gọi từ `fight_end`

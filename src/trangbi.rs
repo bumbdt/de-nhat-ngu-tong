@@ -14,8 +14,13 @@ pub const TEN_O: [&str; 8] = ["Phi kiếm", "Giáp vảy", "Linh châu", "Vân b
 /// biểu tượng chỉ số mà loại pháp bảo k cộng vào
 pub fn bt_cs(k: usize) -> String { format!("sn{}", EQS[k.min(5)]) }
 pub fn ten_cs(k: usize) -> &'static str { SN[EQS[k.min(5)]] }
-/// phần trăm ghi gọn, bỏ số lẻ thừa
-fn pt(v: f64) -> String { let s = format!("{:.1}", v); s.trim_end_matches('0').trim_end_matches('.').replace('.', ",") }
+use crate::linhvan::{self, pt};
+/// phần cộng khi ra trận ghi thành dòng có biểu tượng: công, máu, linh lực, tốc độ nào khác không thì ghi; món không cộng vào trận thì ghi việc nó làm được. Phần lẻ (dưới một phần năm chiến lực thêm được) thì bỏ cho đỡ rối
+fn cong_ds(i: usize, d: &[f64; 4], cp: f64, dv: f64) -> Vec<(&'static str, String)> {
+    let dau = |v: f64| format!("{}{}", if v > 0.0 { "+" } else { "" }, fmt_num(v.round())); let mut o = vec![]; for (k, bt, n) in [(1usize, "sn0", "Công"), (0, "sn1", "Máu"), (2, "sn3", "Linh lực"), (3, "sn2", "Tốc độ")] { let phan = d[k] * [0.25, 4.0, 3.0, 1.0][k]; if d[k].abs() >= 0.5 && phan.abs() >= cp.abs() * 0.2 { o.push((bt, format!("{} {}", n, dau(d[k])))); } }
+    if i == 4 && dv != 0.0 { o.push(("sn5", format!("Tu luyện {}{}%", if dv > 0.0 { "+" } else { "" }, pt(dv / 3.0)))); } if i == 5 && dv != 0.0 { o.push(("sn4", format!("Dễ kết đạo lữ {}{}%", if dv > 0.0 { "+" } else { "" }, pt(dv * 0.12)))); }
+    if cp.abs() >= 1.0 { o.push(("f_lichluyen", format!("Chiến lực {}", dau(cp)))); } o
+}
 fn mau_bac(b: usize) -> Color { Color::from_hex(BAC[b].2) }
 
 impl Gfx {
@@ -55,12 +60,12 @@ impl App {
         let kep = cat.intersect(eg::Rect::from_min_max(eg::pos2(r.min.x + 12.0 + z, r.min.y + 2.0), eg::pos2(r.max.x - 12.0 - z, r.max.y - 2.0))); if kep.is_positive() {
             let f = f.clone(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| {
                 let (cx, cy) = (r.center().x, r.min.y + 14.0 + 2.0 * (z + nhan) + if ng { 14.0 } else { -4.0 } * co); let day = r.min.y + 256.0 * co; let lk = look(&f); let n = sj.map_or(f.rk(), |j| SY[j].b + 1);
-                g.fx_circle(cx, day, 104.0 * co, 0.26, alpha(mix(nen, WHITE, 0.2), 0.7)); g.fx_aura(cx, cy, 118.0 * co, alpha(nen, 0.40), mix(nen, WHITE, 0.6), n.clamp(1, 6), 3.0); if n >= 4 { g.fx_pillar(cx, r.min.y - 10.0, day, 78.0 * co, alpha(nen, 0.16), WHITE); }
+                g.fx_circle(cx, day, 104.0 * co, 0.26, alpha(mix(nen, WHITE, 0.2), 0.7)); g.fx_aura(cx, cy, 118.0 * co, alpha(nen, if f.rk() >= 3 { 0.22 } else { 0.40 }), mix(nen, WHITE, 0.6), n.clamp(1, 6), 3.0); if n >= 4 { g.fx_pillar(cx, r.min.y - 10.0, day, 78.0 * co, alpha(nen, 0.16), WHITE); }
                 for j in 0..(8 + n * 3) { let q0 = j as f32; let q = (t * 0.16 * (0.7 + (q0 * 0.37).fract()) + q0 * 0.618).fract(); g.fx_star(kep.min.x + kep.width() * (q0 * 0.379 + 0.05).fract(), r.max.y - q * 250.0 * co, 5.0 + 8.0 * (q0 * 0.43).fract(), alpha(mix(nen, WHITE, 0.35), (q * 3.14).sin() * 0.8)); }
                 let sz = if ng { 86.0 } else { (vf(&sp(&f.k)["s"]) as f32 * 1.7).clamp(34.0, 50.0) * [0.82, 0.92, 1.0][f.stage()] } * co; let (x, y, ng_) = if ng { (cx, cy, 0.0) } else { (cx + sz * 0.40, cy + (t * 1.3).sin() * 4.0, (t * 0.7).sin() * 0.06) };
-                g.mac_sau(&f.o, x, y, sz, 1.0, ng_, t, 3.0);
+                let (bx, by, bs) = if ng { (cx, cy, 52.0 * co) } else { (x, y, sz) }; g.mac_sau(&f.o, x, y, sz, 1.0, ng_, t, 3.0); g.do_bay(&f, bx, by, bs, t, 1.0, true);
                 if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), x, y, 74.0 * co, 1.0, t, 0.0, 1.0, 0.0); } else { g.fish(&f.k, &lk, x, y, sz, 1.0, t * 0.9, ng_, 1.0); }
-                g.mac_truoc(&f, &lk, x, y, sz, 1.0, t * 0.9, ng_, t);
+                g.mac_truoc(&f, &lk, x, y, sz, 1.0, t * 0.9, ng_, t); g.do_bay(&f, bx, by, bs, t, 1.0, false);
             })));
         }
         // chiến lực ở trên cùng
@@ -81,7 +86,7 @@ impl App {
             }
             da::vua(ui, q.center().x, q.max.y + 9.0 * co, TEN_O[o], 11.0, if on { C_GOLD } else { C_INK }, z + 18.0, 0.5);
         } }
-        if let Some(o) = cham { self.tb_o = o; self.tb_da = false; self.tb_xem = None; }
+        if let Some(o) = cham { self.tb_o = o; self.tb_da = false; self.tb_xem = None; self.tb_mon = None; }
     }
     /// năm ngôi sao thêu, canh phải tại x
     fn sao(&self, ui: &mut eg::Ui, x: f32, y: f32, n: u8) { let cat = ui.clip_rect(); for j in 0..SAO { let on = j < n; da::hinh(cat, "u_sao", x - 7.0 - (SAO - 1 - j) as f32 * 14.0, y, 15.0, if on { 1.0 } else { 0.35 }, if on { 0.0 } else { 1.0 }); } }
@@ -96,27 +101,44 @@ impl App {
         let (pc, n, rr) = skin::du_bo(&f); let k6 = f.eq.len(); the_nho(ui, "f_kho", if pc > 0.0 { C_GOLD } else { C_DIM }, &if n >= 6 { format!("Đủ bộ sáu món từ {} trở lên: mọi chỉ số +{}%", rk_name(rr), pt(pc)) } else if n >= 3 && pc > 0.0 { format!("Ba món từ {} trở lên: mọi chỉ số +{}%. Đeo đủ sáu món thì cộng nhiều hơn ({}/6)", rk_name(rr), pt(pc), k6) } else { format!("Đeo từ ba món trở lên thì mọi chỉ số được cộng thêm ({}/3)", k6) });
         match self.tb_o { 6 => self.tb_kf(ui, i), 7 => self.tb_of(ui, i), o => self.tb_eq(ui, i, o.min(5)) }
     }
-    /// một ô pháp bảo: món đang đeo, rồi mọi món trong túi hợp ô này
+    /// một ô pháp bảo: món đang đeo cộng được gì khi ra trận, linh văn của nó, rồi mọi món trong túi hợp ô này. Chạm một món để so trước khi đeo
     fn tb_eq(&mut self, ui: &mut eg::Ui, i: usize, k: usize) {
-        let f = self.st.fish[i].clone(); h2(ui, EQN[k]);
-        match f.eq.get(&k.to_string()).cloned() {
+        let f = self.st.fish[i].clone(); let ok = k.to_string(); h2(ui, EQN[k]);
+        match f.eq.get(&ok).cloned() {
             Some(e) => {
-                let (c, p) = (en_x(&e), en_p(&e)); let lab = if e.p < 15 { format!("Cường hóa\n{}", fmt_num(c)) } else { "Tối đa".into() };
-                let l = da::the_hinh(ui, 66.0, 74.0, da::VANG, None, &[(&lab, e.p < 15 && self.st.xu >= c, K::Vang), ("Tháo", true, K::Xanh)], false, |ui| { ui.label(RichText::new(format!("{}{}", EQN[k], if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(15.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(&bt_cs(k), format!("{} +{}", ten_cs(k), e.val()))], 12.8, C_GREEN); if e.p < 15 { note(ui, &format!("Cường hóa thành công {}%", p)); } });
-                da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true);
+                let (c, p) = (en_x(&e), en_p(&e)); let lab = if e.p < 15 { format!("Cường hóa\n{}", fmt_num(c)) } else { "Tối đa".into() }; let (d, cp) = linhvan::eq_cong(&f, k);
+                let l = da::the_hinh(ui, 66.0, 74.0, da::VANG, None, &[(&lab, e.p < 15 && self.st.xu >= c, K::Vang), ("Tháo", true, K::Xanh)], false, |ui| {
+                    da::hang(ui, 19.0, true, |ui| { ui.spacing_mut().item_spacing.x = 7.0; ui.label(RichText::new(format!("{}{}", EQN[k], if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(15.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); });
+                    da::dong(ui, &[(&bt_cs(k), format!("{} +{}", ten_cs(k), e.val()))], 12.8, C_INK); da::dong(ui, &cong_ds(k, &d, cp, e.val()), 12.8, C_GREEN); if e.p < 15 { note(ui, &format!("Cường hóa thành công {}%", p)); }
+                });
+                da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true); self.the_lv(ui, k, e.r, e.p);
                 match l.nut {
                     Some(0) => { self.st.xu -= c; let ok = r() * 100.0 < p; let q = self.st.fish[i].eq.get_mut(&k.to_string()).unwrap(); if ok { q.p += 1; let p2 = q.p; sfx("magic"); self.say(format!("{} cường hóa thành công, lên +{}!", EQN[k], p2)); } else { self.say(format!("Cường hóa thất bại, {} vẫn giữ nguyên.", EQN[k].to_lowercase())); } self.st.save(); }
-                    Some(_) => { if let Some(e) = self.st.fish[i].eq.remove(&k.to_string()) { self.st.bag.push(e); } self.st.save(); return; }
+                    Some(_) => { if let Some(e) = self.st.fish[i].eq.remove(&ok) { self.st.bag.push(e); } self.st.save(); return; }
                     None => {}
                 }
             }
-            None => { let l = da::the_hinh(ui, 62.0, 62.0, da::THE, Some((rgb(0x182427), rgb(0x121c1f))), &[], false, |ui| { ui.label(RichText::new(format!("Chưa đeo {}", EQN[k].to_lowercase())).size(15.0).color(C_DIM)); da::dong(ui, &[(&bt_cs(k), format!("Tăng {}", ten_cs(k).to_lowercase()))], 12.8, C_DIM); }); da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}0", k), rgb(0x46606a), "", false); }
+            None => { let l = da::the_hinh(ui, 62.0, 62.0, da::THE, Some((rgb(0x182427), rgb(0x121c1f))), &[], false, |ui| { ui.label(RichText::new(format!("Chưa đeo {}", EQN[k].to_lowercase())).size(15.0).color(C_DIM)); da::dong(ui, &[(&bt_cs(k), format!("Tăng {}", ten_cs(k).to_lowercase()))], 12.8, C_DIM); note(ui, &format!("Linh văn {}: {}", linhvan::LV[k].0, linhvan::lv_ta(k, 1, 0))); }); da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}0", k), rgb(0x46606a), "", false); }
         }
-        let mut l: Vec<usize> = (0..self.st.bag.len()).filter(|&j| self.st.bag[j].i == k).collect(); l.sort_by(|a, b| self.st.bag[*b].val().partial_cmp(&self.st.bag[*a].val()).unwrap()); let cu = f.eqv(k); let mut deo = None;
+        let mut l: Vec<usize> = (0..self.st.bag.len()).filter(|&j| self.st.bag[j].i == k).collect(); l.sort_by(|a, b| self.st.bag[*b].val().partial_cmp(&self.st.bag[*a].val()).unwrap()); let cu = f.eqv(k);
         if l.is_empty() { note(ui, &format!("Trong túi chưa có {} nào. Rèn ở Cửa hàng, mục Rương, hoặc nhặt ở Thí Luyện Tháp, lịch luyện và bí cảnh.", EQN[k].to_lowercase())); if wide_i(ui, "f_kho", "Tới lò rèn", true, false) { self.go(Panel::Shop(3)); } return; }
-        h2(ui, &format!("Trong túi ({})", l.len())); note(ui, "Chạm một món để đeo ngay, món đang đeo tự về túi."); let bag = &self.st.bag;
-        da::luoi(ui, 5, l.len(), 82.0, |ui, n, r| { let j = l[n]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("tbk", n)), eg::Sense::click()); reg(&q, EQN[k], true); if q.clicked() { deo = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(60.0); let o = eg::Rect::from_center_size(eg::pos2(r.center().x, r.min.y + z / 2.0 + 2.0), eg::vec2(z, z)); da::o_tai(cat, o, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 2.0, o.min.y + 6.0, 10.5, rgb(0xffe08a), 0.0, Some(rgb(0x4a3410))); } let d = e.val() - cu; da::vua(ui, r.center().x, o.max.y + 11.0, &if cu <= 0.0 { format!("+{}", e.val()) } else if d == 0.0 { "bằng".into() } else { format!("{}{}", if d > 0.0 { "+" } else { "" }, d) }, 13.0, if d > 0.0 { C_GREEN } else if d < 0.0 { C_RED } else { C_DIM }, r.width(), 0.5); });
-        if let Some(j) = deo { sfx("magic"); let e = self.st.bag.remove(j); let s = format!("{} đeo {} {} +{}.", f.n, EQN[k].to_lowercase(), rk_name(e.r), e.val()); if let Some(cu) = self.st.fish[i].eq.insert(k.to_string(), e) { self.st.bag.push(cu); } self.say(s); self.st.save(); }
+        h2(ui, &format!("Trong túi ({})", l.len())); let mut deo = None;
+        // món đang xem: đeo vào thì hơn kém bao nhiêu
+        match self.tb_mon.filter(|j| l.contains(j)) {
+            Some(j) => { let e = self.st.bag[j].clone(); let mut g = f.clone(); g.eq.insert(ok.clone(), e.clone()); let (d, cp) = linhvan::eq_hon(&f, &g); let dv = e.val() - cu;
+                let l = da::the_hinh(ui, 62.0, 62.0, da::VANG, Some((rgb(0x2a3324), rgb(0x161d16))), &[("Đeo", true, K::Vang)], false, |ui| { da::hang(ui, 19.0, true, |ui| { ui.spacing_mut().item_spacing.x = 7.0; ui.label(RichText::new(format!("{}{}", EQN[k], if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(15.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); }); let mut v = vec![]; let bt = bt_cs(k); v.push((bt.as_str(), format!("{} +{}", ten_cs(k), e.val()))); da::dong(ui, &v, 12.8, C_INK); note(ui, if cu > 0.0 { "So với món đang đeo:" } else { "Đeo vào thì được:" }); let c = cong_ds(k, &d, cp, dv); if c.is_empty() { note(ui, "ngang nhau"); } else { da::dong(ui, &c, 12.8, if cp > 0.0 || cp == 0.0 && dv >= 0.0 { C_GREEN } else { C_RED }); } note(ui, &format!("{}: {}", linhvan::LV[k].0, linhvan::lv_ta(k, e.r, e.p))); });
+                da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true); if l.nut.is_some() { deo = Some(j); } }
+            None => note(ui, "Chạm một món để xem nó cộng được gì, rồi bấm Đeo."),
+        }
+        let bag = &self.st.bag; let dang = self.tb_mon; let mut xem = None;
+        da::luoi(ui, 5, l.len(), 82.0, |ui, n, r| { let j = l[n]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("tbk", n)), eg::Sense::click()); reg(&q, EQN[k], true); if q.clicked() { sfx("tap"); xem = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(60.0); let o = eg::Rect::from_center_size(eg::pos2(r.center().x, r.min.y + z / 2.0 + 2.0), eg::vec2(z, z)); if dang == Some(j) { da::khoi(cat, o.expand(3.0), da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); } da::o_tai(cat, o, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 2.0, o.min.y + 6.0, 10.5, rgb(0xffe08a), 0.0, Some(rgb(0x4a3410))); } let d = e.val() - cu; da::vua(ui, r.center().x, o.max.y + 11.0, &if cu <= 0.0 { format!("+{}", e.val()) } else if d == 0.0 { "bằng".into() } else { format!("{}{}", if d > 0.0 { "+" } else { "" }, d) }, 13.0, if d > 0.0 { C_GREEN } else if d < 0.0 { C_RED } else { C_DIM }, r.width(), 0.5); });
+        if let Some(j) = xem { self.tb_mon = Some(j); }
+        if let Some(j) = deo { sfx("magic"); let e = self.st.bag.remove(j); let s = format!("{} đeo {} {} +{}.", f.n, EQN[k].to_lowercase(), rk_name(e.r), e.val()); if let Some(cu) = self.st.fish[i].eq.insert(ok, e) { self.st.bag.push(cu); } self.tb_mon = None; self.say(s); self.st.save(); }
+    }
+    /// thẻ linh văn: tên, tác dụng khi đánh, phẩm sau thì được bao nhiêu
+    pub fn the_lv(&mut self, ui: &mut eg::Ui, k: usize, r: usize, p: u32) {
+        let c = if r > 0 { rk_color(r) } else { rgb(0x46606a) }; let l = da::the_hinh(ui, 34.0, 34.0, da::THE, Some((mix(rgb(0x1c2c30), c, 0.14), rgb(0x121d21))), &[], false, |ui| { ui.label(RichText::new(format!("Linh văn {}", linhvan::LV[k].0)).size(13.5).color(if r > 0 { da::e32(mix(c, WHITE, 0.35)) } else { C_DIM })); note(ui, &format!("Khi đánh: {}.", linhvan::lv_ta(k, r, p))); if r > 0 && r < 6 { note(ui, &format!("{} thì {}%.", rk_name(r + 1), pt(linhvan::lv_so(k, r + 1, p)))); } });
+        da::hinh_ch(ui.clip_rect(), ["kiem", "t_phan", "t_nhanh", "t_ne", "t_bat", "t_khieu"][k], l.anh.center().x, l.anh.center().y, 32.0, if r > 0 { WHITE } else { Color::new(0.5, 0.56, 0.6, 0.7) }, false);
     }
     fn tb_kf(&mut self, ui: &mut eg::Ui, i: usize) {
         let f = self.st.fish[i].clone(); h2(ui, "Công pháp"); let mut kf: Vec<String> = self.st.kf.keys().cloned().collect(); kf.sort_by_key(|k| crate::extras::kft(k)); if kf.is_empty() { if row_i(ui, "kf_ngu", "Chưa có công pháp", "Mua một lần, con nào cũng học được", "Khu chợ", true) { self.go(Panel::Market(2)); } return; }
