@@ -6,5 +6,8 @@ Tranh đã tách nền, trước khi đóng gói vào game. Vẽ bằng FLUX.2 k
 - `boss/`: 25 boss, Lão Rùa (`rua`), Tiểu Hà (`ha`), sư phụ (`su`), cổng Vũ Môn (`mon`), Đế Bá Điện (`dien`), lá cờ lụa (`phuon`).
 - `phong/`: phông cảnh 576x1024, `be0`..`be4` kiểu bể, `v01`..`v25` vùng của từng chương. Khi đóng gói mới phóng to bằng Real-ESRGAN (BSD-3-Clause).
 - `do/`: đồ trang trí trong bể, đạo cụ lò đan, đèn thần, ngai, đá mỏ, nhím biển.
+- `nguoi/`: mười hình người khi cá hóa hình, `_0` nam, `_1` nữ. Áo đỏ ngọc nhuộm theo màu thân cá, lụa xanh lam nhuộm theo màu vây.
+- `map/`: núi của bản đồ tông môn (`nui`) và mười lăm tòa nhà.
+- Rồng vàng 25 vảy nằm trong `boss/`: `daurong`, `duoirong`, `thanrong`, `lan`.
 
-Đóng gói lại: đổi sang PNG rồi chạy `python3 tools/tranh_ai/ca.py nuong <thư mục ca>` hoặc `python3 tools/tranh_ai/boss.py nuong <thư mục boss>`. `phong/` dùng `phong.py`, `do/` dùng `do.py` trong cùng thư mục.
+Đóng gói lại: đổi sang PNG rồi chạy `python3 tools/tranh_ai/ca.py nuong <thư mục ca>` hoặc `python3 tools/tranh_ai/boss.py nuong <thư mục boss>`. `phong/` dùng `phong.py`, `do/` dùng `do.py`, `nguoi/` dùng `nguoi.py`, `map/` dùng `map.py` trong cùng thư mục.
