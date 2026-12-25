@@ -68,6 +68,7 @@ impl App {
         // cá đứng dưới vẽ sau
         let trum = b.u.iter().find(|u| !u.sp.is_empty()).map(|u| vec2(u.x, u.y)); let mut tt: Vec<usize> = (0..b.u.len()).collect(); tt.sort_by(|p, q| b.u[*p].y.partial_cmp(&b.u[*q].y).unwrap_or(std::cmp::Ordering::Equal));
         let san_ = Rect::new(x, y, aw, ah); for v in &b.dv { hinh::ve(g, v, vw, san_, tm, true); }
+        let mut thanh: Vec<(usize, f32)> = vec![];
         for &ui in &tt { let u = &b.u[ui];
             if u.hp <= 0.0 && u.die > 0.55 { continue; }
             if !u.sp.is_empty() && g.fx.is_some() { self.trum_ve(ui, vw, aw, y + ah); continue; }
@@ -81,10 +82,13 @@ impl App {
             if u.tt.anh.0 > 0.0 && fd == 1.0 { for m in 0..u.tt.anh.1.min(3) { let s = if m % 2 == 0 { -1.0 } else { 1.0 }; let e = (u.tt.anh.0 as f32 * 2.0).min(1.0); let q = p + vec2(-d * l * 0.55 + (tm * 2.0 + m as f32).sin() * 3.0, s * l * 0.95); let mut lk = look(&u.f); for c in [&mut lk.a, &mut lk.b, &mut lk.f, &mut lk.k] { *c = mix(*c, hex("#8ac8ff"), 0.6); } if ng { g.nguoi(&u.f.k, &lk, &nguoi::dang(&u.f), q.x, q.y - l * 0.45, l * 1.0, d, toc + 1.0, 0.0, 0.5 * e, 0.0); } else { g.fish(&u.f.k, &lk, q.x, q.y, l * 0.85, d, toc + 1.0, 0.0, 0.5 * e); } } }
             if ng { g.nguoi(&u.f.k, &look(&u.f), &nguoi::dang(&u.f), p.x, p.y - l * 0.52, l * 1.20 * (1.0 - u.die * 0.4), d, toc, ng_ * 0.7, mo, 0.0); } else { g.fish(&u.f.k, &look(&u.f), p.x, p.y, l * (1.0 - u.die * 0.5), d, toc, ng_, mo); }
             if hit { g.fx_star(p.x, p.y, l * 2.1, alpha(WHITE, hq * 0.6)); } vfx::aff_front(g, p, l, tm, &af);
-            // thanh máu: phần trắng tụt chậm theo sau; thanh nộ mảnh bên dưới
-            if fd == 1.0 { let bw = if u.boss { 156.0 } else { 108.0 } * k; let (bx, by) = (vw.o.x + u.x * k - bw / 2.0, vw.o.y + u.y * k + l + 12.0 * k); let q = |v: f64| (v / u.max).clamp(0.0, 1.0) as f32; let c = if u.foe { hex("#ff5a4a") } else { hex("#4fe0a0") };
+            if fd == 1.0 { thanh.push((ui, l)); }
+        }
+        // thanh máu vẽ sau cả đàn để không bị con đứng dưới che: phần trắng tụt chậm theo sau, thanh nộ mảnh bên dưới
+        for (ui, l) in thanh { let u = &b.u[ui];
+            let bw = if u.boss { 156.0 } else { 108.0 } * k; let (bx, by) = (vw.o.x + u.x * k - bw / 2.0, vw.o.y + u.y * k + l + 12.0 * k); let q = |v: f64| (v / u.max).clamp(0.0, 1.0) as f32; let c = if u.foe { hex("#ff5a4a") } else { hex("#4fe0a0") };
                 g.hop(bx - 2.5, by - 2.5, bw + 5.0, 13.5, da::RANH, rgb(0x080f12), rgb(0x18282e)); let hv = (bw * q(u.hv)).max(0.0); if hv > 5.0 { g.hop(bx, by, hv, 8.5, da::DAY, rgb(0xfffbe0), rgb(0xe8e0b8)); } let hp = bw * q(u.hp.max(0.0).min(u.hv).max(if u.hit > 0.25 { u.hv } else { 0.0 })); if hp > 5.0 { g.hop(bx, by, hp, 8.5, da::DAY, mix(c, WHITE, 0.25), mix(c, BLACK, 0.2)); }
-                let nw = bw * (u.rg / 100.0).min(1.0) as f32; g.rect(bx + 3.0, by + 12.5, bw - 6.0, 3.2, Color::new(0.02, 0.04, 0.06, 0.8)); g.rect(bx + 3.0, by + 12.5, (nw - 6.0).max(0.0), 3.2, if u.rg >= 100.0 { mix(hex("#ffd84a"), WHITE, 0.5 + 0.5 * (tm * 9.0).sin()) } else { hex("#ffc23a") }); g.bt(&format!("le_{}", u.f.le), bx - 8.0, by + 5.0, 21.0, 1.0, 0.0); self.tt_ve(u, bx + 1.0, by + 26.0, bw + 6.0); }
+                let nw = bw * (u.rg / 100.0).min(1.0) as f32; g.rect(bx + 3.0, by + 12.5, bw - 6.0, 3.2, Color::new(0.02, 0.04, 0.06, 0.8)); g.rect(bx + 3.0, by + 12.5, (nw - 6.0).max(0.0), 3.2, if u.rg >= 100.0 { mix(hex("#ffd84a"), WHITE, 0.5 + 0.5 * (tm * 9.0).sin()) } else { hex("#ffc23a") }); g.bt(&format!("le_{}", u.f.le), bx - 8.0, by + 5.0, 21.0, 1.0, 0.0); self.tt_ve(u, bx + 1.0, by + 26.0, bw + 6.0);
         }
         if let Some(q) = &b.quan { self.quan_ve(q, x, y, aw, ah); } for v in &b.dv { hinh::ve(g, v, vw, san_, tm, false); } for v in &b.v { vfx::draw(g, v, vw, tm); } vfx::arena_front(g, x, y, aw, ah, tm, th);
         for e in &b.fx { if e.t > 1.0 { continue; } let pop = 1.0 + 0.55 * ((e.t - 0.82) * 5.5).max(0.0) * if e.z > 1.0 { 1.0 } else { 0.4 }; let sz = if e.z > 2.0 { 23.0 } else if e.z > 1.0 { 18.0 } else { 15.0 } * pop; let p = vw.p(vec2(e.x, e.y)); let a = (e.t * 2.2).min(1.0); let hw = g.ttw_zoom(&e.s, sz) / 2.0; g.chu_noi(&e.s, p.x.clamp(x + 3.0 + hw, (x + aw - 3.0 - hw).max(x + 3.0 + hw)), p.y, sz, alpha(e.c, a)); }

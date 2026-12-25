@@ -100,9 +100,9 @@ impl State {
     /// thắng một trận trên bảng; trả về lời mô tả phần thưởng
     pub fn tb_thang(&mut self) -> String {
         self.st_add("tb", 1.0);
-        if self.nhat() { if self.tbd.d != crate::extras::today() { self.tbd = crate::final_::Evd { d: crate::extras::today(), n: 0 }; } self.tbd.n += 1; self.tbn += 1; let ng = (8 + self.tbn.min(32)) as f64; self.ngoc += ng; let t = 6; let v = (RT[t] * 30.0 * self.gain_x()).round(); self.add_l(v, GT[t]); return format!("{} ngọc, {} {}", ng, fmt_num(v), CU[GT[t]]); }
+        if self.nhat() { if self.tbd.d != crate::extras::today() { self.tbd = crate::final_::Evd { d: crate::extras::today(), n: 0 }; } self.tbd.n += 1; self.tbn += 1; let ng = (8 + self.tbn.min(32)) as f64; self.ngoc += ng; let t = 6; let v = (RT[t] * 30.0 * self.gain_x()).round(); self.add_l(v, GT[t]); self.ti += 1.0; return format!("{} ngọc, {} {}, 1 Thiên Ti", ng, fmt_num(v), CU[GT[t]]); }
         let i = self.tb as usize; let c = TONG[i].c; let t = ai_t(c); let g = GT[t]; let v = (RT[t] * 40.0 * self.gain_x()).round().max(1.0); self.add_l(v, g); self.tb += 1; let ng = if self.nhat() { 200.0 } else { 5.0 + (i / 2) as f64 }; self.ngoc += ng;
-        let mut o = vec![format!("{} ngọc", ng), format!("{} {}", fmt_num(v), CU[g])]; if i % 3 == 2 && !self.nhat() { let e = mk_eq((t + 1).min(6)); o.push(format!("{} {}", EQN[e.i], rk_name(e.r))); self.bag.push(e); } if self.nhat() { self.de.insert("ngai".into(), 1); o.push("Ngai Đệ Nhất bày trong bể".into()); }
+        self.ti += 2.0; let mut o = vec![format!("{} ngọc", ng), format!("{} {}", fmt_num(v), CU[g]), "2 Thiên Ti".to_string()]; if i % 3 == 2 && !self.nhat() { let e = mk_eq((t + 1).min(6)); o.push(format!("{} {}", EQN[e.i], rk_name(e.r))); self.bag.push(e); } if self.nhat() { self.de.insert("ngai".into(), 1); o.push("Ngai Đệ Nhất bày trong bể".into()); }
         for j in self.team_a() { let f = &mut self.fish[j]; let v = f.need() * 0.10; State::add_exp(f, v); f.tm += 2.0; } o.join(", ")
     }
 }

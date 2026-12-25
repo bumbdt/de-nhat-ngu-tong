@@ -17,8 +17,11 @@ NHO = {"tim", "k_nhan", "phu", "tho", "la", "docvu", "guong", "xich", "tuyet", "
 TO = {"k_ma", "k_de1", "k_de2", "k_de3", "k_dao", "k_hon", "song", "thuylong", "hoalong", "loilong", "phuong", "rong", "con", "mieng", "kiem", "cay", "mat", "hoalien", "lua", "nui"}
 
 
+def la_vat(t): return t.startswith(("vk", "eq")) or t in ("ti", "ao")
+
+
 def vat(p):
-    """vật đã tách nền sẵn (vật hộ kiếp): giữ độ trong của tranh, lấp lỗ mà máy tách nền khoét nhầm bên trong"""
+    """vật đã tách nền sẵn (vật hộ kiếp vk, pháp bảo eq, Thiên Ti, thiên y): giữ độ trong của tranh, lấp lỗ mà máy tách nền khoét nhầm bên trong"""
     a = np.asarray(Image.open(p)).astype(np.float32) / 255; al = a[..., 3].copy(); n, lb, st, _ = cv2.connectedComponentsWithStats((al < .5).astype(np.uint8)); vien = set(lb[0]) | set(lb[-1]) | set(lb[:, 0]) | set(lb[:, -1]); g = os.path.join(os.path.dirname(p), "goc", os.path.basename(p)); ho = np.zeros_like(al)
     for i in range(1, n):
         if i not in vien and st[i, 4] > 60 and os.path.basename(p)[:-4] in LAP: ho[lb == i] = 1
@@ -27,7 +30,7 @@ def vat(p):
 
 
 def tach(p, ten):
-    if ten.startswith("vk"): return vat(p)
+    if la_vat(ten): return vat(p)
     a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255
     nen = np.percentile(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]), 60, axis=0)
     a = np.clip((a - nen - 0.012) / (1 - nen - 0.012), 0, 1); s = a.max(2)
@@ -51,7 +54,7 @@ def tach(p, ten):
 
 def cat(a, ten):
     m = a[..., 3] > .06; ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; a = a[y0:y1, x0:x1]
-    z = 72 if ten.startswith("t_") else 132 if ten.startswith("vk") else CO["nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    z = 72 if ten.startswith("t_") else 132 if la_vat(ten) else CO["nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
 
 
 def doc(d): return {os.path.basename(p)[:-4]: cat(tach(p, os.path.basename(p)[:-4]), os.path.basename(p)[:-4]) for p in sorted(glob.glob(d + "/*.png"))}

@@ -46,8 +46,8 @@ pub fn tran_trum(i: usize, doi: Vec<Fish>, thuong: f64) -> Battle { let mut l = 
 pub fn trum_suc(i: usize, doi: &[Fish], thuong: f64) -> (f64, f64) { crate::suc::vua_suc(&|| tran_trum(i, doi.to_vec(), thuong), crate::suc::GIAY_TRUM, crate::suc::MAT_TRUM) }
 pub fn boss_cp(i: usize) -> f64 { cp_u(&mb_foes(i)[0]) }
 pub const HON: [&str; 7] = ["Phàm phẩm Yêu Hồn", "Linh phẩm Yêu Hồn", "Thánh phẩm Yêu Hồn", "Hoàng phẩm Yêu Hồn", "Đế phẩm Yêu Hồn", "Tổ phẩm Yêu Hồn", "Tiên phẩm Yêu Hồn"];
-/// công thức rèn: [kiếm, giáp, châu]
-pub const CR: [[(&str, i64); 2]; 3] = [[("khoang", 8), ("yd", 2)], [("khoang", 6), ("thao", 4)], [("khoang", 4), ("yd", 4)]];
+/// công thức rèn, theo thứ tự EQN
+pub const CR: [[(&str, i64); 2]; 6] = [[("khoang", 8), ("yd", 2)], [("khoang", 6), ("thao", 4)], [("khoang", 4), ("yd", 4)], [("thao", 6), ("yd", 3)], [("khoang", 5), ("yd", 3)], [("khoang", 4), ("thao", 6)]];
 
 // ---- động phủ ----
 pub struct Dl { pub k: &'static str, pub n: &'static str, pub d: &'static str, pub c: f64 }
@@ -134,6 +134,7 @@ impl State {
         for id in team { if let Some(fi) = self.find(id) { let f = &mut self.fish[fi]; let x = f.need() * 0.08; State::add_exp(f, x); f.tm += 1.0; } }
         let mut ex = if lua > 0 { ", 1 Niết Bàn Hỏa".to_string() } else { String::new() };
         if r() < 0.30 { ex += &format!(", {}", self.vk_roi(t)); }
+        if self.ti_boss() { ex += ", 1 Thiên Ti"; }
         if !self.bk.contains_key(&i.to_string()) { self.bk.insert(i.to_string(), 1); self.ngoc += 10.0; ex += ", 10 ngọc lần đầu hạ boss"; }
         self.bcd.insert(i.to_string(), now_ms() + 20.0 * 60000.0); self.st_add("boss", 1.0);
         self.hlog(format!("Hạ {}: {}", MP[i].boss, d));

@@ -3,12 +3,23 @@
 use super::*;
 use crate::ca_bang::{Cb, CH, COT, CW, HANG, T};
 use crate::fish::Look;
-use crate::fx::{grid, pack, vx, CA};
+use crate::fx::{grid, pack, vx, CA, CAY};
 use macroquad::prelude::Vertex;
 
 pub fn o(k: &str) -> Option<&'static Cb> { T.binary_search_by(|p| p.0.cmp(k)).ok().map(|i| &T[i].1) }
 /// giá trị ở vị trí u (0 gốc đuôi, 1 mũi) của một dãy trạm
 fn tram(v: &[f32], u: f32) -> f32 { let z = u.clamp(0.0, 1.0) * (v.len() - 1) as f32; let i = (z as usize).min(v.len() - 2); let q = z - i as f32; let q = q * q * (3.0 - 2.0 * q); v[i] + (v[i + 1] - v[i]) * q }
+
+/// chỗ gắn đồ trên đầu cá: mắt, đỉnh đầu ngay trên mắt, hướng về phía mũi men theo trán, và bề dày của đầu
+pub struct Dau { pub mat: Vec2, pub dinh: Vec2, pub mui: Vec2, pub day: f32 }
+/// tính theo đúng cái lưới trong `ca_ve` (cùng cách uốn thân), nên mũ và kính nhúc nhích cùng con cá
+pub fn dau(k: &str, lk: &Look, x: f32, y: f32, size: f32, face: f32, t: f32, tilt: f32) -> Option<Dau> {
+    let b = o(k)?; let len = size * 2.3 * b.co * (shape(k)["len"].as_f64().unwrap_or(1.0) as f32).powf(0.6); let py = len / (b.duoi - b.mui) * (1.0 + (lk.h.clamp(0.7, 1.4) - 1.0) * 0.6);
+    let fc = if face.abs() < 0.16 { 0.16 * if face < 0.0 { -1.0 } else { 1.0 } } else { face }; let (cs, sn) = (tilt.cos(), tilt.sin());
+    let cho = |u: f32, ly: f32| { let q = 1.0 - u; let (lx, ly) = ((u - 0.5) * len * fc, ly + (t * 6.0 + u * 4.2).sin() * size * (0.012 + 0.085 * q * q)); vec2(x + lx * cs - ly * sn, y + lx * sn + ly * cs) };
+    let u = ((b.duoi - b.mat[0]) / (b.duoi - b.mui)).clamp(0.4, 1.0); let v = (u - 0.05).min(0.93); let l = |u: f32| -tram(&b.tr, u) * py;
+    Some(Dau { mat: cho(u, (b.mat[1] - b.truc) * py), dinh: cho(v, l(v)), mui: (cho(v + 0.07, l(v + 0.07)) - cho(v - 0.10, l(v - 0.10))).normalize_or_zero(), day: (tram(&b.tr, v) + tram(&b.du, v)) * py })
+}
 
 impl Gfx {
     /// vẽ cá bằng tranh; false nếu máy không chạy được shader. (x, y) giữa thân, size nửa thân, face 1 quay phải, -1 quay trái, ở giữa là đang quay đầu
@@ -26,9 +37,11 @@ impl Gfx {
         // màu
         let grad = |v: &Vec<Color>, q: f32| { let z = q * (v.len() - 1) as f32; let i = (z.floor() as usize).min(v.len() - 2); mix(v[i], v[i + 1], z - i as f32) };
         let (f0, f1) = if lk.fm.len() >= 2 { (*lk.fm.last().unwrap(), lk.fm[0]) } else { (mix(lk.f, lk.a, 0.35), mix(lk.f, WHITE, 0.25)) }; let (f0, f1) = (dv(mix(f0, lk.f, 0.45)), dv(f1));
+        // mặc thiên y thì hoa văn và phẩm nhường chỗ cho số chất liệu
+        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); }
         let hoa = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
-        let ma = hoa + 8.0 * lk.r.min(7) as f32 + 64.0 * (am * 15.0).round() + 1024.0 * (b.mui / 16.0).round().clamp(0.0, 15.0) + 16384.0 * ((b.duoi - b.mui) / 16.0).round().clamp(1.0, 31.0);
-        let nor = vec4(CA + 32.0 * ma, pack(dv(lk.k)), pack(f0), pack(f1)); let (cx0, cy0) = ((b.i % COT) as f32 * CW, (b.i / COT) as f32 * CH); let (aw, ah) = (COT as f32 * CW, HANG as f32 * CH); let [bx0, by0, bx1, by1] = b.bo;
+        let sau6 = if ao > 0 { crate::skin::SY[ao - 1].m } else { hoa + 8.0 * lk.r.min(7) as f32 }; let ma = sau6 + 64.0 * (am * 15.0).round() + 1024.0 * (b.mui / 16.0).round().clamp(0.0, 15.0) + 16384.0 * ((b.duoi - b.mui) / 16.0).round().clamp(1.0, 31.0);
+        let nor = vec4(loai + 32.0 * ma, pack(dv(lk.k)), pack(f0), pack(f1)); let (cx0, cy0) = ((b.i % COT) as f32 * CW, (b.i / COT) as f32 * CH); let (aw, ah) = (COT as f32 * CW, HANG as f32 * CH); let [bx0, by0, bx1, by1] = b.bo;
         // một mảng lưới từ cột c0 tới c1 (điểm ảnh trong ô); xo: góc xoay thêm quanh gốc đuôi
         let mang = |c0: f32, c1: f32, n: usize, xo: f32| { let mut v: Vec<Vertex> = Vec::with_capacity((n + 1) * 7); let (xs, xc) = xo.sin_cos();
             for i in 0..=n { let cx = c0 + (c1 - c0) * i as f32 / n as f32; let u = (b.duoi - cx) / (b.duoi - b.mui); let (l, d) = (len_(u), bung(u)); let (yt, yb) = ((b.truc - l).max(by0 + 2.0), (b.truc + d).min(by1 - 2.0)); let so = song(u); let lx = ngang(u);
@@ -44,7 +57,7 @@ impl Gfx {
             grid(v, 8); };
         if lk.x.contains('k') { mang(b.duoi - 6.0, bx1, 6, -0.42); mang(b.duoi - 6.0, bx1, 6, 0.42); }
         // mảnh rời gắn vào thân (tên bắt đầu bằng _): g gốc gắn, rong bề ngang, goc góc xoay, uon độ uốn ở ngọn, than màu cho phần kênh R
-        let manh = |ten: &str, g: Vec2, rong: f32, ep: f32, goc: f32, uon: f32, than: Color, sau: f32| { let Some(m) = o(ten) else { return }; let [x0, y0, x1, y1] = m.bo; let k = rong / (x1 - x0); let (mx, my) = ((m.i % COT) as f32 * CW, (m.i / COT) as f32 * CH); let nn = vec4(CA + 32.0 * (8.0 * lk.r.min(7) as f32 + 64.0 * (am * 15.0).round() + 16384.0 * 31.0), pack(than), pack(mix(f0, BLACK, sau)), pack(mix(f1, BLACK, sau * 0.7))); let mut v = Vec::with_capacity(9 * 7);
+        let manh = |ten: &str, g: Vec2, rong: f32, ep: f32, goc: f32, uon: f32, than: Color, sau: f32| { let Some(m) = o(ten) else { return }; let [x0, y0, x1, y1] = m.bo; let k = rong / (x1 - x0); let (mx, my) = ((m.i % COT) as f32 * CW, (m.i / COT) as f32 * CH); let nn = vec4(loai + 32.0 * (if ao > 0 { sau6 } else { 8.0 * lk.r.min(7) as f32 } + 64.0 * (am * 15.0).round() + 16384.0 * 31.0), pack(than), pack(mix(f0, BLACK, sau)), pack(mix(f1, BLACK, sau * 0.7))); let mut v = Vec::with_capacity(9 * 7);
             for i in 0..=8 { for j in 0..=6 { let (cx, cy) = (x0 + (x1 - x0) * i as f32 / 8.0, y0 + (y1 - y0) * j as f32 / 6.0); let d = vec2((cx - m.mat[0]) * ep, cy - m.mat[1]) * k; let q = d.length() / rong; let a = goc + uon * q * q; let (c, e) = (a.cos(), a.sin()); v.push(vx(tp(g.x - d.x * c - d.y * e, g.y + d.y * c - d.x * e), (mx + cx) / aw, (my + cy) / ah, Color::new(than.r, than.g, than.b, 0.35), nn)); } } grid(v, 7); };
         // vây bướm: hai cánh vây lớn, cánh xa vẽ trước thân
         let canh = |sau: bool| { let (l, d) = (len_(0.68) * px * sy, bung(0.68) * px * sy); let fl = (t * 3.0 + if sau { 1.4 } else { 0.0 }).sin(); let g = vec2(ngang(if sau { 0.70 } else { 0.66 }), song(0.68) + (d - l) * 0.3 + d * if sau { 0.25 } else { 0.12 }); manh("_canh", g, size * 1.24, 1.0, -0.10 + fl * 0.20 + if sau { -0.24 } else { 0.0 }, (t * 3.0 - 1.1 + if sau { 1.4 } else { 0.0 }).sin() * 0.30, f0, if sau { 0.40 } else { 0.0 }); };
@@ -62,6 +75,7 @@ impl Gfx {
         let cho = |cx: f32, cy: f32| { let u = (b.duoi - cx) / (b.duoi - b.mui); let ly = if cy < b.truc - len_(u) { -len_(u) * px * sy + (cy - b.truc + len_(u)) * px * dk } else { (cy - b.truc) * px * sy }; tp(ngang(u), ly + song(u)) / s };
         if lk.r >= 3 && dim > 0.5 { let ic = match lk.r { 3 => hex("#ff8a3a"), 4 => hex("#ffe27a"), 5 => hex("#d07aff"), _ => hex("#8af0ff") }; let p = cho(b.mat[0], b.mat[1]); let r = (b.mat[2] * px).max(size * 0.05); self.fx_quang(p.x, p.y, r * 2.8, alpha(ic, 0.22 + 0.08 * (t * 1.3).sin())); self.fx_star(p.x + r * 0.3 * fc, p.y - r * 0.35, r * 0.9, alpha(ic, 0.22)); }
         if b.den[0] > 0.0 { let p = cho(b.den[0], b.den[1]); let q = 0.8 + 0.2 * (t * 2.3).sin(); self.fx_quang(p.x, p.y, size * 0.75, Color::new(0.55, 0.95, 1.0, 0.45 * q)); self.fx_star(p.x, p.y, size * 0.42 * q, Color::new(0.9, 1.0, 1.0, 1.0)); }
+        if ao > 0 { self.y_truoc(ao - 1, x, y, size, t, dim); }
         true
     }
 }

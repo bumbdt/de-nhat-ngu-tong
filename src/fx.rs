@@ -153,18 +153,49 @@ float hoav(float pat, float u, float v, float cv, float seed, float t) {
   else { vec2 g = vec2(u * 11.0, cv * 4.0); vec2 id = floor(g); vec2 f = fract(g) - 0.5; float tw = 0.5 + 0.5 * sin(t * 2.5 + h1(id + seed) * 40.0); float s = max(0.0, 1.0 - length(f) * 3.2) + max(0.0, 0.12 - abs(f.x) * abs(f.y) * 22.0) * step(length(f), 0.42); m = clamp(s * tw * 1.7, 0.0, 1.0) * step(0.5, h1(id + seed + 2.0)); }
   return m;
 }
+// thien y: chat lieu m phu len than va vay. b mau than, k mau hoa van, l do sang cua tranh, u 0 duoi 1 mui, cv -1 lung 1 bung; w la phan alpha giu lai
+float vet(vec2 p, float w) { return smoothstep(w, 0.0, abs(ns(p) - 0.5)); }
+float hoan(vec2 q, float sd) { vec2 id = floor(q); vec2 f = fract(q) - 0.5 + (vec2(h1(id + sd), h1(id + sd + 3.0)) - 0.5) * 0.35; float a = atan(f.y, f.x) + h1(id + 7.0) * 6.0; return smoothstep(0.03, -0.02, length(f) - 0.30 * (0.62 + 0.38 * cos(5.0 * a))) * step(0.42, h1(id + sd + 11.0)); }
+vec4 yk(float m, vec3 b, vec3 k, float l, float u, float cv, float t) {
+  vec2 p = vec2(u * 6.0, cv * 2.0); vec3 c = b * (0.50 + 0.95 * l); float w = 1.0;
+  if (m < 1.5) { float q = l * 1.15 + 0.10 * sin(cv * 7.0 + u * 5.0); c = b * (0.30 + 0.85 * smoothstep(0.15, 0.85, q)) + k * smoothstep(0.62, 0.80, q) * 0.45; c += k * smoothstep(0.05, 0.0, abs(fract(u * 0.6 + cv * 0.10 - t * 0.16) - 0.5)) * 0.7; }
+  else if (m < 2.5) { float e = vet(p * 1.7, 0.045) + vet(p * 3.4 + 5.0, 0.03) * 0.6; c = b * (0.50 + 0.75 * l) + k * (e * 0.55 + pow(l, 4.0) * 0.55); w = 0.86; }
+  else if (m < 3.5) { float n = fb(p * 1.5 + vec2(0.0, t * 0.05)); float e = smoothstep(0.085, 0.0, abs(n - 0.48)); c = b * (0.35 + 0.8 * l) + mix(vec3(1.0, 0.20, 0.02), k, e) * e * (1.05 + 0.35 * sin(t * 2.2 + n * 25.0)) + vec3(0.5, 0.08, 0.0) * smoothstep(0.22, 0.0, abs(n - 0.48)) * 0.6; }
+  else if (m < 4.5) { float n = fb(p * 1.1 + vec2(t * 0.05, 0.0)); float n2 = fb(p * 2.0 + 4.0 - vec2(0.0, t * 0.04)); c = mix(b * 0.55, k, smoothstep(0.42, 0.78, n) * 0.75); c = mix(c, vec3(0.95, 0.35, 0.85), smoothstep(0.50, 0.80, n2) * 0.45); c *= 0.45 + 0.75 * l; vec2 g = vec2(u * 24.0, cv * 8.0); vec2 id = floor(g); float s = smoothstep(0.24, 0.0, length(fract(g) - 0.5 + (vec2(h1(id), h1(id + 2.0)) - 0.5) * 0.5)) * step(0.62, h1(id + 9.0)); c += s * (0.55 + 0.9 * pow(0.5 + 0.5 * sin(t * 2.4 + h1(id) * 50.0), 3.0)); }
+  else if (m < 5.5) { float n = fb(p * 0.8 + fb(p * 1.3) * 1.4); c = b * (0.62 + 0.50 * l) + b * (1.0 - l) * 0.18; c = mix(c, c * 1.25 + k * 0.12, smoothstep(0.42, 0.66, n)); c += k * pow(l, 7.0) * 0.75; }
+  else if (m < 6.5) { float n = ns(vec2(u * 5.0 - t * 0.7, cv * 2.2 + sin(t * 0.8 + u * 4.0))); c = b * (0.40 + 0.7 * l) + k * (pow(1.0 - l, 2.0) * 0.55 + smoothstep(0.55, 0.9, n) * 0.55); w = 0.42 + 0.34 * n; }
+  else if (m < 7.5) { float e = abs(ns(vec2(u * 7.0 + t * 1.4, cv * 3.0 - t * 0.7)) - 0.5); float g = step(0.30, ns(vec2(t * 3.0, u * 2.0))); c = b * (0.40 + 0.85 * l) + k * (smoothstep(0.035, 0.0, e) * 1.5 * g + smoothstep(0.17, 0.0, e) * 0.35); }
+  else if (m < 8.5) { float n = fb(p * 1.3 + 3.0) + cv * 0.20; c = mix(b * (0.5 + 0.8 * l), vec3(0.95, 0.93, 0.87) * (0.55 + 0.55 * l), smoothstep(0.40, 0.62, n)); c = mix(c, b * 0.6, vet(p * vec2(0.7, 2.2), 0.05) * 0.5); }
+  else if (m < 9.5) { vec2 g = vec2(u * 20.0, cv * 6.5); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g) - vec2(0.5, 0.85); float d = length(f * vec2(1.0, 0.9)); float e = smoothstep(0.10, 0.0, abs(d - 0.52)); c = b * (0.42 + 0.95 * l) * (1.05 - 0.5 * smoothstep(0.25, 0.75, d)); c += k * e * (0.30 + 0.6 * l) + k * smoothstep(0.05, 0.0, abs(fract(u * 0.55 + cv * 0.14 - t * 0.14) - 0.5)) * 0.55; }
+  else if (m < 10.5) { float e = max(hoan(p * 1.15, 1.0), hoan(p * 1.9 + 4.0, 5.0)); c = mix(b * (0.60 + 0.60 * l), k * (0.72 + 0.40 * l), e * 0.9); }
+  else if (m < 11.5) { vec2 q = p * 0.7 + vec2(fb(p * 0.9 + t * 0.12), fb(p * 0.9 + 9.0 - t * 0.10)) * 2.4; float n = fb(q); c = mix(b, rain(n * 1.7 + t * 0.07), 0.78) * (0.28 + 1.05 * l); c += k * vet(q * 1.4, 0.05) * 0.55; }
+  else if (m < 12.5) { vec2 s = vec2(1.0, 1.732); vec2 q = p * 1.15 + (vec2(ns(p * 2.0), ns(p * 2.0 + 8.0)) - 0.5) * 0.5; vec2 a = mod(q, s) - s * 0.5, e = mod(q - s * 0.5, s) - s * 0.5; vec2 h = dot(a, a) < dot(e, e) ? a : e; vec2 ah = abs(h); float x = max(ah.x, dot(ah, vec2(0.5, 0.866))); vec2 id = q - h; c = mix(b, rain(h1(floor(id * 4.0 + 0.5)) + 0.05 * sin(t + id.x)), 0.62) * (0.45 + 0.95 * l); c += k * pow(l, 5.0) * 0.6; c *= 1.0 - 0.75 * smoothstep(0.42, 0.49, x); w = 0.93; }
+  else if (m < 13.5) { float n = fb(p * 1.5); float e = smoothstep(0.055, 0.0, abs(n - 0.5)) + smoothstep(0.04, 0.0, abs(fb(p * 2.6 + 3.0) - 0.5)) * 0.5; c = b * (0.50 + 0.90 * l) + k * e * (0.45 + 0.40 * sin(t * 2.6 - u * 7.0)); }
+  else if (m < 14.5) { float q = smoothstep(0.42, 0.58, u + (ns(p * 1.4) - 0.5) * 0.30); float n = fb(p * 1.5 + vec2(0.0, t * 0.05)); float e = smoothstep(0.085, 0.0, abs(n - 0.48)); vec3 h = vec3(0.30, 0.07, 0.04) * (0.6 + l) + mix(vec3(1.0, 0.22, 0.02), k, e) * e * 1.2; vec3 i = b * (0.55 + 0.75 * l) + vec3(1.0) * (vet(p * 1.7, 0.045) * 0.5 + pow(l, 4.0) * 0.5); c = mix(i, h, q); c += vec3(1.0, 0.9, 0.8) * smoothstep(0.10, 0.0, abs(q - 0.5)) * 0.5; }
+  else if (m < 15.5) { float q = smoothstep(-0.10, 0.10, cv * 0.9 + 0.34 * sin(u * 6.2832 + 0.6) + (fb(p + t * 0.06) - 0.5) * 0.35); vec3 am = vec3(0.07, 0.07, 0.10) * (0.7 + 1.6 * l), du = vec3(0.96, 0.96, 0.93) * (0.50 + 0.62 * l); c = mix(am, du, q); c += k * smoothstep(0.35, 0.0, abs(q - 0.5)) * 0.18; }
+  else if (m < 16.5) { float x = sin(u * 8.0 + fb(vec2(u * 3.0, t * 0.25)) * 7.0 + t * 0.7); float g = pow(0.5 + 0.5 * x, 3.0) * smoothstep(1.1, -0.7, cv); c = b * (0.45 + 0.9 * l) + mix(vec3(0.10, 1.0, 0.62), k, 0.5 + 0.5 * sin(u * 5.0 + t * 0.5)) * g * (0.55 + 0.5 * l); }
+  else if (m < 17.5) { float e = max(hoan(p * 1.05, 2.0), vet(p * vec2(0.8, 1.8) + 3.0, 0.035)); e = max(e, smoothstep(0.03, 0.0, abs(abs(cv) - 0.78)) * 0.9); c = b * (0.62 + 0.45 * l) + vec3(pow(l, 6.0) * 0.45); c = mix(c, k * (0.55 + 0.65 * l), e * 0.88); }
+  else if (m < 18.5) { float x = sin((cv * 2.6 + fb(vec2(u * 1.6, cv * 3.4)) * 2.6) * 7.0); c = mix(b, k, 0.35 + 0.30 * x) * (0.52 + 0.90 * l) + vec3(pow(l, 8.0) * 0.18); }
+  else if (m < 19.5) { float n = fb(vec2(u * 5.0 + t * 0.9, cv * 2.6 + sin(u * 6.0 + t) * 0.2)); c = mix(b, k, smoothstep(0.38, 0.74, n)) * (0.52 + 0.85 * l) + vec3(1.0, 0.75, 0.30) * pow(n, 4.0) * 0.9; }
+  else if (m < 20.5) { float x = sin(cv * 8.0 + sin(u * 9.0 + t * 1.1) * 1.5 - t * 1.3 + u * 4.0); c = b * (0.48 + 0.85 * l); c = mix(c, k, smoothstep(0.72, 1.0, x) * 0.62); c += k * pow(l, 6.0) * 0.35; }
+  else if (m < 21.5) { c = mix(b, vec3(1.0), 0.35 * l) * (0.66 + 0.55 * l) + k * smoothstep(0.07, 0.0, abs(fract(u * 0.5 - cv * 0.12 - t * 0.20) - 0.5)) * 0.8; c += vec3(1.0, 0.80, 0.42) * pow(1.0 - l, 3.0) * 0.45; }
+  else { c = b * (0.55 + 0.80 * l) + k * smoothstep(0.80, 1.0, sin(u * 26.0 + cv * 3.0)) * 0.10; c = mix(c, k * (0.6 + 0.5 * l), smoothstep(0.035, 0.015, abs(abs(cv) - 0.62)) * step(0.4, fract(u * 18.0)) * 0.8); }
+  return vec4(c, w);
+}
 vec4 ca(float t) {
   vec4 a = texture2D(Ca, uv); if (a.a < 0.008) return vec4(0.0);
   float n = floor(inf.y + 0.5); float xl = floor(n / 16384.0); n -= xl * 16384.0; float x0 = floor(n / 1024.0); n -= x0 * 1024.0; float ap = floor(n / 64.0); n -= ap * 64.0; float rk = floor(n / 8.0), pat = n - rk * 8.0;
   float u = 1.0 - (fract(uv.x * 8.0) * 32.0 - x0) / xl, v = col.a * 2.0 - 1.0; float cv = asin(clamp(v, -0.999, 0.999)) * 0.6366; vec3 f0 = mo(inf.z), f1 = mo(inf.w), b = col.rgb;
+  float yy = inf.x > 30.5 ? n : 0.0, wy = 1.0; if (yy > 0.5) { rk = 0.0; pat = 0.0; }
   float l = a.r / max(a.a, 0.01), m = 0.0; if (pat > 0.5 && a.r > 0.02) { m = hoav(pat, u, v, cv, floor(fract(dot(col2, vec3(12.99, 78.23, 37.72))) * 64.0), t); m = clamp(m * (0.72 + 0.55 * l), 0.0, 1.0); }
   b = mix(b, col2, m); float q = clamp((1.0 - a.a) * 2.38, 0.0, 1.0), g1 = a.g / max(a.a, 0.01); vec3 f = mix(f0, f1, q * q * (3.0 - 2.0 * q));
-  vec3 c = a.r * b * (0.52 + 1.02 * l) + a.g * f * (0.46 + 0.92 * g1) + a.b * mix(vec3(1.0), b, 0.50) * (0.80 + 0.20 * v) * (ap < 14.5 ? 0.05 + 0.047 * ap : 1.0);
+  vec3 cb = b * (0.52 + 1.02 * l), cf = f * (0.46 + 0.92 * g1); if (yy > 0.5) { vec4 y1 = yk(yy, b, col2, l, u, cv, t), y2 = yk(yy, f, col2, g1, u, cv, t); cb = y1.rgb; cf = mix(cf, y2.rgb, 0.60); wy = y1.a; }
+  vec3 c = a.r * cb + a.g * cf + a.b * mix(vec3(1.0), b, 0.50) * (0.80 + 0.20 * v) * (ap < 14.5 ? 0.05 + 0.047 * ap : 1.0);
   c = max(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 1.28), vec3(0.0));
   float w = clamp(0.04 + rk * 0.065, 0.0, 0.42); c = mix(c, c * (0.58 + 0.86 * rain(u * 1.3 + v * 0.55 + l * 0.35 + t * 0.05)), w * (0.40 + 0.60 * l));
   c += (a.r * b + a.b * 0.15) * caus(pos * 0.028, t) * 0.36 * clamp(0.45 - v, 0.0, 1.0);
   if (rk > 1.5) { vec2 g = vec2(u * 17.0, cv * 5.0); vec2 id = floor(g); float tw = pow(0.5 + 0.5 * sin(t * 1.7 + h1(id) * 60.0), 18.0); c += a.r * tw * smoothstep(0.30, 0.0, length(fract(g) - 0.5)) * step(0.62, h1(id + 5.0)) * (0.20 + 0.14 * rk); }
-  return vec4(min(c, vec3(a.a * 1.25)), a.a) * (ap / 15.0);
+  return vec4(min(c, vec3(a.a * 1.25)), a.a) * (ap / 15.0) * mix(1.0, wy, step(0.5, yy) * a.r / max(a.r + a.b, 0.01));
 }
 void main() {
   float t = _Time.x, k = inf.x; vec4 o;
@@ -174,7 +205,7 @@ void main() {
   else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
   else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
   else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
-  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else if (k < 29.5) o = ca(t); else o = chieu();
+  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else if (k < 29.5 || k > 30.5) o = ca(t); else o = chieu();
   gl_FragColor = o;
 }"#;
 
@@ -188,6 +219,7 @@ pub const NUI: f32 = 27.0;
 pub const QUAI: f32 = 28.0;
 pub const CA: f32 = 29.0;
 pub const CHIEU: f32 = 30.0;
+pub const CAY: f32 = 31.0; // cá mặc thiên y: như CA, 6 bit hoa văn và phẩm thành số chất liệu
 pub fn load() -> Option<Material> {
     if std::env::var("NGU_NOFX").is_ok() { return None; }
     use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation};

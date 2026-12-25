@@ -50,6 +50,7 @@ pub struct State {
     pub th: u32,            // tầng tháp đã vượt
     pub team: Vec<String>,  // đội ra trận
     pub bag: Vec<Equip>,    // kho pháp bảo
+    pub ti: f64, pub sy: BTreeMap<String, u8>, pub tid: crate::final_::Evd, // Thiên Ti, thiên y đã may (số sao), Thiên Ti nhận từ trùm lịch luyện hôm nay
     pub sp2: u8,            // tốc độ trận x2
     pub kocat: u8,          // 1: bỏ màn xuất chiêu
     pub tb: u32, pub tbn: u32, pub tbd: crate::final_::Evd, pub quet: crate::final_::Evd, pub tong: String, /* bản đã xem trang có gì mới; bản lưu cũ không có thì để trống, không lấy theo Default */ #[serde(default = "String::new")] pub bv: String, pub dau: u8, // vạn tông bảng: số tông đã thắng, số lần giữ ngôi, lượt thủ ngôi hôm nay, tên tông môn; dau 1: đã xem mở đầu
@@ -71,7 +72,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         let mut s = State { xu: 200.0, ngoc: 5.0, fish: vec![Fish::new("bay"), Fish::new("vang"), Fish::new("bay")], eggs: vec![], alb: BTreeMap::new(),
-            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 5, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), dv: BTreeMap::new(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), cof: 0, slng: 0, slok: 0, slt: 0, th: 0, team: vec![], bag: vec![], sp2: 0, kocat: 0, ch: 0, chx: 0, chm: vec![], bi: None, bis: (String::new(), 0), dvt: vec![], chq: 0, cht: 0, nbh: 0, tgd: Default::default(), ngd: 0, tb: 0, tbn: 0, tbd: Default::default(), quet: Default::default(), tong: String::new(), bv: env!("CARGO_PKG_VERSION").into(), dau: 0, adm: 0, fpsv: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, xt_moi: None, extra: Map::new() };
+            med: vec![1, 0, 0, 0, 0, 0, 0], cap: 6, st: BTreeMap::new(), goal: 0, fk: "cam".into(), t: now_ms(), ver: 5, lv: 1, xp: 0.0, mup: 0.0, hdp: 0.0, tk_off: 0, lt: vec![0.0; 4], kho: BTreeMap::new(), mo: crate::economy::Mine { ts: now_ms(), ..Default::default() }, vuon: vec![Default::default(); 4], ai: 0, day: Default::default(), streak: 0, ach: BTreeMap::new(), bf: BTreeMap::new(), tr_o: BTreeMap::new(), tr_a: String::new(), kf: BTreeMap::new(), of: BTreeMap::new(), de: [("rong".to_string(), 1u8)].into_iter().collect(), dv: BTreeMap::new(), cho: Default::default(), bcd: BTreeMap::new(), bk: BTreeMap::new(), hlog: vec![], dl: BTreeMap::new(), tui: 0, tit: 0, thb: BTreeMap::new(), tanks: BTreeMap::new(), tut: None, gc: BTreeMap::new(), feeder: 0, unk: vec![], unk_init: false, mute: 0, od: vec![], rs: BTreeMap::new(), pity: 0, pets: BTreeMap::new(), bg: String::new(), bgs: BTreeMap::new(), pt: vec![], tdu: 0, evp: 100.0, evd: Default::default(), db: None, ao: 0, bn: 0.0, qd: vec![Default::default(); 4], wd: vec![Default::default(); 10], cong: 0.0, tde: None, tdr: Default::default(), cof: 0, slng: 0, slok: 0, slt: 0, th: 0, team: vec![], bag: vec![], sp2: 0, kocat: 0, ch: 0, chx: 0, chm: vec![], bi: None, bis: (String::new(), 0), dvt: vec![], chq: 0, cht: 0, nbh: 0, tgd: Default::default(), ngd: 0, tb: 0, tbn: 0, tbd: Default::default(), quet: Default::default(), tong: String::new(), bv: env!("CARGO_PKG_VERSION").into(), dau: 0, adm: 0, fpsv: 0, nhac: 0, chop: 0, a_sk: 0, last_st: None, xt_moi: None, ti: 0.0, sy: BTreeMap::new(), tid: Default::default(), extra: Map::new() };
         for f in s.fish.clone() { s.alb.insert(format!("{}{}", f.k, f.rk()), 1); }
         s
     }
@@ -101,9 +102,9 @@ impl State {
     pub fn team_fish(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| crate::battle::fit(&self.fish[i])).take(3).collect() }
     /// trang bị đồ tốt nhất trong kho
     pub fn equip_best(&mut self, fi: usize) {
-        for i in 0..3usize {
-            let best = (0..self.bag.len()).filter(|&j| self.bag[j].i == i).max_by(|a, b| self.bag[*a].v.partial_cmp(&self.bag[*b].v).unwrap());
-            if let Some(j) = best { if self.bag[j].v > self.fish[fi].eqv(i) {
+        for i in 0..EQN.len() {
+            let best = (0..self.bag.len()).filter(|&j| self.bag[j].i == i).max_by(|a, b| self.bag[*a].val().partial_cmp(&self.bag[*b].val()).unwrap());
+            if let Some(j) = best { if self.bag[j].val() > self.fish[fi].eqv(i) {
                 let e = self.bag.remove(j);
                 if let Some(old) = self.fish[fi].eq.insert(i.to_string(), e) { self.bag.push(old); }
             } }
@@ -318,7 +319,7 @@ impl State {
         if self.med.len() < 7 { self.med.resize(7, 0); }
         if self.fish.is_empty() { self.fish.push(Fish::new("bay")); }
         if self.cap < 6 { self.cap = 6; }
-        self.qd_fix();
+        self.qd_fix(); self.sy_chuan();
     }
     pub fn load() -> (State, bool) {
         let p = State::save_path(); let bak = p.with_extension("bak.json");

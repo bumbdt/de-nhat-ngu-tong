@@ -21,6 +21,8 @@ mod kiep;
 mod loaikiep;
 mod thuyquai;
 mod xuatthe;
+mod skin;
+mod trangbi;
 mod nhac;
 mod nhatky;
 mod chu;
@@ -184,7 +186,7 @@ struct App {
     pick: Vec<String>,  // cá chọn để kết đạo lữ
     itab: u8,
     /// thẻ Tuyệt kỹ: ngăn đang xem, có mở sổ tay không
-    ky_ng: u8, ky_st: bool, so_k: bool, vk_nh: std::collections::BTreeSet<String>,
+    ky_ng: u8, ky_st: bool, so_k: bool, /* ô đang chọn ở màn trang bị, thiên y đang mặc thử */ tb_o: usize, tb_xem: Option<usize>, vk_nh: std::collections::BTreeSet<String>,
     ft: usize,          // tab giai đoạn mồi
     bmsg: String,
     upd: Upd,
@@ -604,13 +606,11 @@ impl App {
                 for j in 0..n { let a = -self.t * 0.8 + j as f32 * 6.283 / n as f32; if fx { g.fx_star(p.x + a.cos() * s * 1.3, p.y + a.sin() * s * 0.8, 6.0 + 2.0 * (self.t * 3.0 + j as f32).sin(), alpha(c, 0.9 * sg.max(0.4))); } else { g.circ(p.x + a.cos() * s * 1.25, p.y + a.sin() * s * 0.8, 1.8, alpha(c, 0.8)); } }
             } }
             if f.hl == 1 { g.ring(p.x, p.y, s * 1.6, 2.0, Color::new(1.0, 0.85, 0.54, 0.5)); } else if f.hl > 1 { g.fx_circle(p.x, p.y, s * 1.9, 0.9, Color::new(1.0, 0.84, 0.45, 0.55 * sg)); for j in 0..5 { let a = self.t * 0.8 + j as f32 * 1.2566; g.lan(true, p.x + a.cos() * s * 1.7, p.y + a.sin() * s * 0.75, s * 0.014, a.sin() * 0.4, 0.0, 0.95); } }
-            match f.o.as_str() { "lua" => g.fx_aura(p.x, p.y, s * 1.9, alpha(hex("#ff6a1e"), 0.75), hex("#ffe27a"), 3, i as f32), "canh" => g.bt_xoay("of_canh", p.x - face * s * 0.12, p.y - s * 0.78, s * 2.1, 0.95, tilt + (self.t * 3.0).sin() * 0.05, face), "may" => g.bt_xoay("of_may", p.x, p.y + s * 1.0 + (self.t * 1.6).sin() * 1.5, s * 2.0, 0.92, 0.0, 1.0), _ => {} }
+            g.mac_sau(&f.o, p.x, p.y, s, face, tilt, self.t, i as f32);
             let lk = look(f); let dim = if f.ill.is_empty() && f.hg >= 5.0 { 1.0 } else { 0.72 };
             let ngd = !f.hh.is_empty() && f.ng == 0; let cao = if ngd { nguoi::DINH * 0.86 } else { 1.05 };
             if ngd { g.nguoi(&f.k, &lk, &nguoi::dang(f), p.x, p.y, s * 0.86, face, f.ph, tilt * face.signum(), dim, 0.0); } else { g.fish(&f.k, &lk, p.x, p.y, s, face, f.ph, tilt, dim); }
-            if !ngd || f.o == "kiem" { let (dx, dy, z) = match f.o.as_str() { "no" => (0.58, -0.70, 0.95), "non" => (0.70, -0.82, 1.35), "kinh" => (0.92, -0.14, 0.85), "hoa" => (0.62, -0.66, 1.10), "mien" => (0.66, -0.88, 1.00), _ => (0.0, 0.0, 0.0) };
-                if z > 0.0 { let (c, sn) = (tilt.cos(), tilt.sin()); let (x, y) = (dx * face * s, dy * s); g.bt_xoay(&format!("of_{}", f.o), p.x + x * c - y * sn, p.y + x * sn + y * c, s * z, 1.0, tilt, face); }
-                else if f.o == "kiem" { let a = self.t * 1.6; g.bt_xoay("of_kiem", p.x + a.cos() * s * 1.45, p.y + a.sin() * s * 0.55, s * 0.95, 1.0, a.sin() * 0.5, 1.0); } }
+            g.mac_truoc(f, &lk, p.x, p.y, s, face, f.ph, tilt, self.t);
             let tag = if !f.ill.is_empty() { "nd_benh" } else if f.hg < 25.0 { "nd_no" } else if f.full9() && f.cg < CG_MAX { if self.st.vk_du(i) { "u_set" } else { loaikiep::VK_BT[loaikiep::loai(f)] } } else if f.zz > 0.0 { "Zzz" } else { "" };
             if !tag.is_empty() { nhan.push((p.x, p.y - s * cao - 16.0 + (self.t * 2.4 + i as f32).sin() * 1.6, tag)); }
             if f.ex > 0.0 { let a = f.ex.min(1.0); g.bt("nd_than", p.x + (self.t * 3.0).sin() * 2.0, p.y - s * (cao + 0.05) - (1.5 - f.ex.min(1.5)) * 18.0, 19.0, a, 0.0); }
@@ -1034,7 +1034,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng, chop: false }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, food: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        ky_ng: 0, ky_st: false, so_k: false, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        ky_ng: 0, ky_st: false, so_k: false, tb_o: 0, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -1071,7 +1071,7 @@ async fn main() {
     let tour: Vec<String> = std::env::var("NGU_BOT_TRANG").map(|v| v.split(',').map(String::from).collect()).unwrap_or_default();
     let mut bot = thu::Bot::new(std::env::var("NGU_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(1)); let mut kb = thu::Kb::moi();
     if bot_n > 0 {
-        if std::env::var("NGU_RICH").is_ok() { app.st.xu = 5e6; app.st.ngoc = 5000.0; app.st.lt = vec![0.0, 5e4, 5e4, 5e4]; app.st.bn = 5000.0; app.st.evp = 5e4; for f in app.st.fish.iter_mut() { f.lv = 120 + gen_range(0, 100); f.cg = f.lv / 10; } app.st.tut = Some(99); }
+        if std::env::var("NGU_RICH").is_ok() { app.st.xu = 5e6; app.st.ngoc = 5000.0; app.st.lt = vec![0.0, 5e4, 5e4, 5e4]; app.st.bn = 5000.0; app.st.evp = 5e4; app.st.ti = 900.0; for f in app.st.fish.iter_mut() { f.lv = 120 + gen_range(0, 100); f.cg = f.lv / 10; } app.st.tut = Some(99); }
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |p| { println!("BUG: PANIC {}", p); hook(p); }));
     }
@@ -1104,12 +1104,21 @@ async fn main() {
         // thử độ kiếp chạy thật: NGU_LIVE=0 thiên kiếp, 1 hóa hình, 2 phi thăng, 3 nở trứng
         if frames_live == 5 { if let Some(m) = std::env::var("NGU_LIVE").ok().and_then(|v| v.parse::<u8>().ok()) { app.st.tut = Some(99); app.st.xu = 1e9; app.st.ngoc = 1e5; { let f = &mut app.st.fish[0]; f.cg = if m == 2 { 20 } else { 6 }; f.lv = f.cg * 10 + 9; } match m { 7 => { app.itab = 1; let id = app.st.fish[0].id.clone(); app.st.fish[0].hb = 8; app.open(Panel::Info(id)); } 8 => app.open(Panel::Log), 10 => { for f in app.st.fish.iter_mut() { f.lv = 260; f.cg = 26; } app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); app.leo = true; app.st.sp2 = 1; if std::env::var("NGU_AI").is_ok() { let n = app.st.ai; app.start_ai(ai_c(n).min(45), n % 5); } else { app.start_fight(); } } 9 => { app.panel = Panel::List; let v: Vec<u8> = vec![]; nhatky::bam("Nút gây văng thử"); let i = app.st.fish.len(); let _ = v[i]; } 3 => { let mut e = kid(&app.st.fish[2], &app.st.fish[5]); e.t = 0.0; app.st.eggs = vec![e]; app.hatch(0); } 1 => app.kiep_hh(0, HH[0].0), 2 => { app.kiep_pt(0); } _ => { app.kiep(0); if let Some(k) = app.kp.as_mut() { k.ok = true; } } } } }
         if frames_live == 1 && std::env::var("NGU_HH").is_ok() { for (i, f) in app.st.fish.iter_mut().enumerate() { f.cg = f.cg.max(6); f.lv = f.lv.max(65); f.hh = if std::env::var("NGU_HH").unwrap() == "0" { String::new() } else { HH[i % 5].0.into() }; } } // thử: cho cả bể hóa hình
+        if frames_live == 1 { if let Some(n) = std::env::var("NGU_Y").ok().and_then(|v| v.parse::<usize>().ok()) { for (i, f) in app.st.fish.iter_mut().enumerate() { let y = &skin::SY[(n + i * 5) % 24]; f.ao = y.k.into(); f.aos = 3; } } } // thử: cho cả bể mặc thiên y
         frames_live += 1;
         app.eg_frame();
         if std::env::var("NGU_PANEL").map_or(false, |p| p == "ngu") { // trưng bày: loài theo hàng, phẩm theo cột
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#10363c"));
             let ds = std::env::var("NGU_LOAI").unwrap_or("koi,vang,xiem,tien,rong,bay,he,map".into()); let ks: Vec<&str> = ds.split(',').collect(); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(21.0); let cot = if co > 30.0 { 2 } else { 4 }; let pt = ["patch", "scale", "flame", "tiger", "dot", "star", "band"]; let xs = ["", "", "b", "r", "k", "rs", "rsm"]; let (bw, bh) = (420.0 / cot as f32, if co > 30.0 { 172.0 } else { 104.0 });
             for (i, k) in ks.iter().enumerate() { for j in 0..cot { let r = [0, 2, 4, 6, 1, 3, 5, 4][(j + i * cot) % 8]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, pt[(i + j * 2) % 7], if std::env::var("NGU_TRON").is_ok() { "" } else { xs[r] }, (i * 47 + j * 80) as f64)); let lk = look(&f); let (x, y) = (bw * (j as f32 + 0.5), 66.0 + i as f32 * bh); if r >= 5 { g.fx_circle(x, y, bh * 0.48, 0.92, alpha(rk_color(r), 0.34)); } if r >= 2 { g.fx_aura(x, y, bh * 0.44, alpha(rk_color(r), 0.16 + 0.07 * r as f32), WHITE, r, 0.0); } g.fish(k, &lk, x + co * 0.3, y, co, 1.0, app.t * 1.3 + i as f32 + j as f32, 0.0, 1.0); } }
+        }
+        if std::env::var("NGU_PANEL").map_or(false, |p| p == "mu") { // trưng bày: mọi loài đội trang phục, NGU_DO chọn một món, bỏ trống thì lần lượt
+            let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#0f3a46")); let ks: Vec<&str> = ca_bang::T.iter().map(|x| x.0).filter(|k| !k.starts_with('_')).collect(); let d = std::env::var("NGU_DO").ok();
+            for (i, k) in ks.iter().enumerate() { let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, 2, "scale", "", i as f64 * 37.0)); f.o = d.clone().unwrap_or(["mien", "non", "no", "kinh", "hoa"][i % 5].into()); let l = look(&f); let (x, y) = (42.0 + (i % 6) as f32 * 68.0, 50.0 + (i / 6) as f32 * 76.0); let face = if i / 6 % 2 == 0 { 1.0 } else { -1.0 }; let ph = app.t * 1.3 + i as f32; g.fish(k, &l, x, y, 25.0, face, ph, 0.12 * (i as f32).sin(), 1.0); g.mac_truoc(&f, &l, x, y, 25.0, face, ph, 0.12 * (i as f32).sin(), app.t); }
+        }
+        if let Some(n) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("ao").and_then(|v| v.parse::<usize>().ok())) { // trưng bày thiên y: ao0 mười hai bộ đầu, ao1 mười hai bộ sau, ao2 mặc lên người
+            let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#0f3a46")); let ks: Vec<String> = std::env::var("NGU_LOAI").unwrap_or("koi".into()).split(',').map(|x| x.to_string()).collect(); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(46.0);
+            for i in 0..12 { let j = if n == 2 { i * 2 + 1 } else { n * 12 + i }; let k = &ks[i % ks.len()]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, 2, "scale", "", 0.0)); f.ao = skin::SY[j].k.into(); if n == 2 { f.hh = HH[i % 5].0.into(); f.cg = 12; f.gt = 1 + (i % 2) as u8; } let (x, y) = (72.0 + (i % 3) as f32 * 138.0, 100.0 + (i / 3) as f32 * 205.0); let l = look(&f); if n == 2 { g.nguoi(k, &l, &nguoi::dang(&f), x, y, 58.0, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } else { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } g.text_c(skin::SY[j].n, x, y + 88.0, 13.0, Color::from_hex(skin::BAC[skin::SY[j].b].2)); }
         }
         if let Some(j) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("nguoi").map(|v| v.parse::<usize>().unwrap_or(0))) { // trưng bày nhân dạng: nguoi0, nguoi1 (sáu dáng mỗi trang), nguoi2 là cỡ trong bể
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#10303e")); let ks = ["koi", "rong", "xiem", "tien", "vang", "he", "bay", "map", "dia", "long"]; let pt = ["patch", "scale", "flame", "tiger", "dot", "star", "band"];

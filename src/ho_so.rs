@@ -19,9 +19,14 @@ pub fn cong_tac(ui: &mut eg::Ui, bieu: &str, ten: &str, sub: &str, bat: bool) ->
 }
 
 impl App {
+    /// chấm đỏ trên các thẻ: Tu luyện khi độ kiếp được ngay; Trang bị khi con trong đội còn đồ tốt hơn trong túi hay có thiên y đáng mặc
+    pub fn hs_bao(&self, id: &str) -> u32 {
+        let Some(i) = self.st.find(id) else { return 0 }; let f = &self.st.fish[i]; let kiep = f.full9() && f.cg < CG_MAX && f.ill.is_empty() && self.st.vk_du(i);
+        let do_ = self.st.team.iter().any(|t| t == id) && (self.st.sy_bao(i) || (0..EQN.len()).any(|k| self.st.bag.iter().any(|e| e.i == k && e.val() > f.eqv(k)))); (kiep as u32) << 2 | (do_ as u32) << 3
+    }
     pub fn e_info(&mut self, ui: &mut eg::Ui, id: &str) {
         let Some(i) = self.st.find(id) else { self.panel = Panel::None; return };
-        self.hs_dau(ui, i);
+        if self.itab == 3 { self.tb_san(ui, i); } else { self.tb_xem = None; self.hs_dau(ui, i); }
         match self.itab { 1 => self.hs_chi_so(ui, i), 2 => self.hs_tu(ui, i), 3 => self.hs_do(ui, i), 4 => self.hs_mach(ui, i), 5 => self.hs_ky(ui, i), _ => self.hs_cham(ui, i) }
     }
     /// sân khấu: cá (hoặc nhân dạng) giữa vầng sáng màu phẩm, cảnh giới và kinh nghiệm
@@ -125,28 +130,6 @@ impl App {
             h2(ui, "Phi thăng"); let why = self.st.pt_why(i); let cf = self.sell_confirm.as_ref().map_or(false, |(c, _)| *c == format!("pt{}", f.id)); note(ui, "Đệ tử rời tông môn bay lên thượng giới, tên khắc lên Phi Thăng Bảng. Mỗi điểm tiên duyên cho mọi đệ tử kinh nghiệm +3%, sức mạnh, máu, linh lực +2% vĩnh viễn.");
             if row_i(ui, "f_phithang", &format!("Nhận {} tiên duyên", State::pt_td(&f)), &why, if cf { "Bấm lần nữa" } else { "Phi thăng" }, why.is_empty()) { if cf { if self.kp.is_none() && self.kiep_pt(i) { self.sell_confirm = None; return; } } else { self.sell_confirm = Some((format!("pt{}", f.id), 5.0)); } }
         }
-    }
-    fn hs_do(&mut self, ui: &mut eg::Ui, i: usize) {
-        let f = self.st.fish[i].clone(); h2(ui, "Pháp bảo");
-        for k in 0..3usize {
-            let e = f.eq.get(&k.to_string()).cloned(); let ten = ["Sức mạnh", "Thể lực", "Linh lực"][k];
-            match e {
-                Some(e) => {
-                    let (c, p) = (en_x(&e), en_p(&e)); let lab = if e.p < 15 { format!("Cường hóa\n{}", fmt_num(c)) } else { "Tối đa".into() };
-                    let l = da::the_hinh(ui, 62.0, 62.0, da::THE, None, &[(&lab, e.p < 15 && self.st.xu >= c, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{}{}", EQN[k], if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(15.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(["sn0", "sn1", "sn3"][k], format!("+{}", e.val())), ("", if e.p < 15 { format!("thành công {}%", p) } else { String::new() })], 12.5, C_GREEN); });
-                    da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", k, e.r), rk_color(e.r), "", true);
-                    if l.nut.is_some() { self.st.xu -= c; let ok = r() * 100.0 < p; let q = self.st.fish[i].eq.get_mut(&k.to_string()).unwrap(); if ok { q.p += 1; let p2 = q.p; sfx("magic"); self.say(format!("{} cường hóa thành công, lên +{}!", EQN[k], p2)); } else { self.say(format!("Cường hóa thất bại, {} vẫn giữ nguyên.", EQN[k].to_lowercase())); } self.st.save(); }
-                }
-                None => { let l = da::the_hinh(ui, 62.0, 62.0, da::THE, Some((rgb(0x182427), rgb(0x121c1f))), &[], false, |ui| { ui.label(RichText::new(EQN[k]).size(15.0).color(C_DIM)); note(ui, &format!("Chưa đeo, tăng {}", ten.to_lowercase())); }); da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}0", k), rgb(0x46606a), "", false); }
-            }
-        }
-        let bw = (ui.available_width() - 7.0) / 2.0; let (mut a, mut b) = (false, false); let nk = self.st.bag.len();
-        ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; a = da::nut(ui, "Đeo đồ tốt nhất", K::Vang, eg::vec2(bw, 40.0), nk > 0, None); b = da::nut(ui, &format!("Mở kho ({})", nk), K::Xanh, eg::vec2(bw, 40.0), true, Some("f_kho")); });
-        if a { self.st.equip_best(i); self.say(format!("{} đã trang bị pháp bảo tốt nhất.", f.n)); self.st.save(); } if b { self.go(Panel::Tui(0)); return; }
-        h2(ui, "Công pháp"); let mut kf: Vec<String> = self.st.kf.keys().cloned().collect(); kf.sort_by_key(|k| crate::extras::kft(k)); if kf.is_empty() { if row_i(ui, "kf_ngu", "Chưa có công pháp", "Mua một lần, con nào cũng học được", "Khu chợ", true) { self.go(Panel::Market(2)); return; } }
-        for k in kf { let on = f.kf == k; let q = &t("KF")[&k]; if row_c(ui, &format!("kf_{}", k), rk_color(crate::extras::kft(&k)), vs(&q[0]), vs(&q[1]), if on { "Đang học" } else { "Học" }, !on) { self.st.fish[i].kf = k.clone(); self.st.save(); } }
-        let mut ofs: Vec<String> = self.st.of.keys().cloned().collect(); ofs.sort_by_key(|k| crate::extras::oft(k)); if !ofs.is_empty() { h2(ui, "Trang phục"); }
-        for k in ofs { let on = f.o == k; if row_c(ui, &format!("of_{}", k), rk_color(crate::extras::oft(&k)), vs(&t("OF")[&k][0]), if on { "Đang mặc" } else { "" }, if on { "Cởi ra" } else { "Mặc" }, true) { self.st.fish[i].o = if on { String::new() } else { k.clone() }; self.st.save(); } }
     }
     fn hs_mach(&mut self, ui: &mut eg::Ui, i: usize) {
         let f = self.st.fish[i].clone(); let w = ui.available_width();

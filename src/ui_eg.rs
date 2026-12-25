@@ -196,7 +196,7 @@ impl App {
                     Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade => Some((TN.map(giai).to_vec(), self.stg as u8)),
                     _ => None,
                 };
-                if let Panel::Info(_) = &self.panel { if let Some(i) = da::the_hai_dong(ui, &crate::ho_so::THE_HS, self.itab as usize) { self.itab = i as u8; } }
+                if let Panel::Info(id) = &self.panel { let bao = self.hs_bao(id); if let Some(i) = da::the_hai_dong(ui, &crate::ho_so::THE_HS, self.itab as usize, bao) { self.itab = i as u8; } }
                 if let Some((names, cur)) = tabs {
                     let theo = matches!(self.panel, Panel::Food | Panel::Mine | Panel::Garden | Panel::Alchemy | Panel::Trade); let mt = self.st.max_tier();
                     if let Some(i) = da::the_dau(ui, &names, cur as usize, &|i| !theo || i <= mt) {
@@ -228,7 +228,7 @@ impl App {
                 });
                 let max = (out.content_size.y - out.inner_rect.height()).max(0.0);
                 let (down, pressed, origin, dy, dt, dragging) = ui.input(|i| (i.pointer.primary_down(), i.pointer.any_pressed(), i.pointer.press_origin(), i.pointer.delta().y, i.stable_dt.clamp(0.001, 0.1), i.pointer.is_decidedly_dragging()));
-                let mut off = out.state.offset.y;
+                let mut off = match self.sv.get(&key) { Some(&v) if v != off0 => v, _ => out.state.offset.y }; // trang vừa tự đặt chỗ cuộn (về đầu trang) thì theo trang
                 if pressed { self.svel = 0.0; self.sdrag = false; }
                 if down && origin.map_or(false, |p| out.inner_rect.contains(p)) {
                     if dragging { self.sdrag = true; }
@@ -286,7 +286,7 @@ impl App {
         let g = GT[tt]; h2(ui, "Luyện khí"); note(ui, &format!("Rèn từ khoáng thạch, yêu đan, thảo dược. Mỗi lần rèn tốn {} {}.", fmt_num(U[tt] * 10.0), CU[g]));
         let co = self.st.has("hon", tt); if row_c(ui, &format!("hon{}", tt), rk_color(tt), &format!("Thêm {} (có {})", HON[tt], co), "Chắc chắn lên một phẩm và mạnh hơn 25%", if self.lkh { "Đang thêm" } else { "Thêm vào" }, true) { self.lkh = !self.lkh; }
         let hon = self.lkh; let rr = (tt + if hon { 1 } else { 0 }).min(6); let m = if hon { 1.25 } else { 1.0 };
-        for i in 0..3 {
+        for i in 0..EQN.len() {
             let can: Vec<(String, i64, i64)> = CR[i].iter().map(|(k, v)| (format!("{}{}", k, tt), self.st.has(k, tt), *v as i64)).collect(); let ok = self.st.lk_ok(i, tt, hon);
             let l = da::the_hinh(ui, 58.0, 58.0, da::THE, None, &[("Rèn", ok, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{} +{} đến {}", EQN[i], ((4 + rr * 7) as f64 * m).round(), ((10 + rr * 7) as f64 * m).round())).size(14.5)); da::vien(ui, rk_name(rr), rk_color(rr)); can_do(ui, &can); });
             da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", i, rr), rk_color(rr), "", true);
@@ -464,8 +464,8 @@ impl App {
                 if idx.is_empty() { trong(ui, "f_kho", "Chưa có pháp bảo nào. Pháp bảo rơi từ tháp, trùm và lịch luyện, hoặc tự rèn ở Luyện Khí Các."); return; }
                 note(ui, &format!("{} pháp bảo. Chạm vào một món để xem, trang bị cho cá hoặc bán.", self.st.bag.len()));
                 if let Some(j) = self.tc.filter(|&j| j < self.st.bag.len()) {
-                    let e = self.st.bag[j].clone(); let gia = format!("Bán {} {}", fmt_num(eq_x(&e)), CU[GT[e.r]]); let (d0, d1) = (EQN[e.i], ["Sức mạnh", "Thể lực", "Linh lực"][e.i]);
-                    let l = da::the_hinh(ui, 64.0, 64.0, da::VANG, Some((rgb(0x3a4a34), rgb(0x1c2c26))), &[(if self.tmac { "Đang chọn cá" } else { "Trang bị" }, !self.tmac, K::Vang), (&gia, true, K::Xanh)], false, |ui| { ui.label(RichText::new(format!("{}{}", d0, if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(16.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(["sn0", "sn1", "sn3"][e.i], format!("{} +{}", d1, e.val()))], 13.0, C_GREEN); });
+                    let e = self.st.bag[j].clone(); let gia = format!("Bán {} {}", fmt_num(eq_x(&e)), CU[GT[e.r]]); let (d0, d1) = (EQN[e.i], crate::trangbi::ten_cs(e.i));
+                    let l = da::the_hinh(ui, 64.0, 64.0, da::VANG, Some((rgb(0x3a4a34), rgb(0x1c2c26))), &[(if self.tmac { "Đang chọn cá" } else { "Trang bị" }, !self.tmac, K::Vang), (&gia, true, K::Xanh)], false, |ui| { ui.label(RichText::new(format!("{}{}", d0, if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(16.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(&crate::trangbi::bt_cs(e.i), format!("{} +{}", d1, e.val()))], 13.0, C_GREEN); });
                     da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", e.i, e.r), rk_color(e.r), "", true);
                     match l.nut { Some(0) => self.tmac = true, Some(1) => { let e = self.st.bag.remove(j); self.st.add_l(eq_x(&e), GT[e.r]); self.st.st_add("ban", 1.0); self.tc = None; self.tmac = false; self.st.save(); return; } _ => {} }
                     if self.tmac {
@@ -602,14 +602,14 @@ impl App {
                 }
             }
             2 => {
-                note(ui, "Mua một lần, con nào cũng học được. Vào Đệ tử, mục Chỉ số để học."); let mut ks: Vec<String> = t("KF").as_object().unwrap().keys().cloned().collect(); ks.sort_by_key(|k| kft(k));
+                note(ui, "Mua một lần, con nào cũng học được. Vào Đệ tử, mục Trang bị để học."); let mut ks: Vec<String> = t("KF").as_object().unwrap().keys().cloned().collect(); ks.sort_by_key(|k| kft(k));
                 for k in ks {
                     let tt = kft(&k); let q = &t("KF")[&k]; let has = self.st.kf.contains_key(&k); let c = kf_x(&k); let g = GT[tt]; let (l, ok) = if has { ("Đã có".to_string(), false) } else { pr(&self.st, c, g, tt > mt, tt) };
                     if row_c(ui, &format!("kf_{}", k), rk_color(tt), vs(&q[0]), vs(&q[1]), &l, ok) { self.st.pay_l(c, g); self.st.kf.insert(k.clone(), 1); self.st.save(); }
                 }
             }
             3 => {
-                note(ui, "Trang phục cho cá. Vào Đệ tử, mục Chỉ số để mặc."); let mut ks: Vec<String> = t("OF").as_object().unwrap().keys().cloned().collect(); ks.sort_by_key(|k| oft(k));
+                note(ui, "Trang phục đeo cho vui. Vào Đệ tử, mục Trang bị để mặc."); let mut ks: Vec<String> = t("OF").as_object().unwrap().keys().cloned().collect(); ks.sort_by_key(|k| oft(k));
                 for k in ks {
                     let tt = oft(&k); let has = self.st.of.contains_key(&k); let c = of_x(&k); let g = GT[tt]; let (l, ok) = if has { ("Đã có".to_string(), false) } else { pr(&self.st, c, g, tt > mt, tt) };
                     if row_c(ui, &format!("of_{}", k), rk_color(tt), vs(&t("OF")[&k][0]), rk_name(tt), &l, ok) { self.st.pay_l(c, g); self.st.of.insert(k.clone(), 1); self.st.save(); }

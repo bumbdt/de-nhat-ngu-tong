@@ -255,3 +255,17 @@ Người chơi xin "thêm đa dạng các loại độ kiếp", rồi "nên thê
 - `src/thuyquai.rs`: thủy quái là hắc ảnh của một trong sáu boss vừa gặp. Luật chạy ở `Mon::buoc` (thử được không cần màn hình), đội hình ở `Mon::cho`, sức đánh ở `DAM`.
 - Tranh: thêm 10 tranh cảnh kiếp (`k_`) và 15 vật hộ kiếp (`vk`, đã tách nền sẵn) vào `chieu.webp`. Tên `vk3_4` là loại 3 phẩm 4, `da::hinh` tự bỏ phần phẩm.
 - Thử: `NGU_PANEL=kiep` (`NGU_LK`, `NGU_DOT`, `NGU_KT`...), `xt` (`NGU_HM=tolong`, `NGU_KOK=0`), `mon` (`NGU_CH`, `NGU_CHAM`), `trung`, `vk0`..`vk5`. `rt/kiep.sh`, `rt/xt.sh` ghép nhiều thời điểm vào một ảnh.
+
+## 1.25.0 — thiên y (skin) và màn trang bị
+Người chơi xin "thêm skin cho cá, skin tùy đẳng cấp, thêm chỉ số cho cá theo độ hiếm của skin, thêm màn hình ô trang bị giống trong các game".
+- `src/skin.rs`: bảng `SY` 24 bộ, `BAC` sáu bậc và phần cộng, `GIA` giá Thiên Ti, `sy_dk` điều kiện từng bộ. `mac` đổi màu và chất liệu của `Look`, `y_sau`/`y_truoc` vẽ vòng sáng, cánh, hạt quanh cá. Chất liệu vẽ bằng shader: hàm `yk()` trong `fx.rs`, loại 31 (`CAY`), 6 bit cuối của số đóng gói là mã chất liệu. Mỗi bộ chỉ có một (`State.sy`: khóa, số sao); `Fish.ao`, `Fish.aos` là bộ đang mặc.
+- `he_so(f)` là hệ số chung của thiên y và bộ pháp bảo (`du_bo`), nhân thẳng trong `Fish::bst`.
+- Pháp bảo có sáu loại (`EQN`), loại k cộng vào chỉ số `EQS[k]`. Bản lưu cũ có ba loại đầu, đọc như thường. `mk_eq` ra ba loại đầu nhiều hơn.
+- `src/trangbi.rs`: màn trang bị thay `hs_do` cũ. `tb_san` là sân khấu (cá giữa, tám ô hai bên, thanh thiên y), `tb_eq`, `tb_kf`, `tb_of`, `tb_y` là phần dưới theo ô đang chọn (`App.tb_o`). `App.tb_xem` là bộ đang mặc thử, chưa mua cũng xem được. Trang phục cũ (`State.of`, `Fish.o`) vẫn còn, là đồ đeo cho vui.
+- Thiên Ti (`State.ti`): chương `ti_chuong`, rương boss thế giới, `bi_ket`, `tb_thang`, vượt kiếp hoàn mỹ, Xuất Thế Kiếp, trùm lịch luyện (`ti_boss`, tối đa 5 mỗi ngày). Bản lưu từ trước được bù phần của những chương đã qua.
+- Biểu tượng pháp bảo (`eq<loại><phẩm>`), `ti`, `ao` nằm trong `chieu.webp`, `da::tranh_vk` chuyển tên sang bộ tranh ấy; các ô `eq` cũ trong `bieu_tuong.png` không dùng nữa.
+- Cân bằng: `SUC_BOSS` tăng dần theo chương vì đội có thêm thiên y và ba ô đồ. `MP_KSK=1` mô phỏng không dùng thiên y.
+- Thử: `NGU_PANEL=tbi` (`NGU_TBO` ô chọn, `NGU_AO` bộ đang mặc, `NGU_XEM` bộ mặc thử, `NGU_KI` con thứ mấy, `NGU_HH` hình người), `ao0`..`ao2` xem cả tủ. `mu` là mọi loài đội trang phục (`NGU_DO`), `NGU_Y=<số>` cho cả bể mặc thiên y ở trang nào cũng được.
+- Trang phục đeo cho vui vẽ ở `Gfx::mac_sau`, `mac_truoc` (trangbi.rs), dùng chung cho bể và màn trang bị. `ca::dau` tính chỗ mắt, đỉnh đầu và độ dốc của trán theo đúng lưới uốn thân, nên mũ và kính vừa mọi loài.
+- Chấm đỏ: `App::hs_bao` cho các thẻ trong hồ sơ (độ kiếp được ngay, con trong đội còn đồ tốt hơn), `State::sy_bao` cho thanh thiên y.
+- Trong trận, thanh máu vẽ sau cả đàn để không bị nhân dạng đứng dưới che mất.

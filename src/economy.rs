@@ -172,7 +172,8 @@ impl State {
     }
 }
 
-pub fn mk_eq(rr: usize) -> Equip { Equip { i: macroquad::rand::gen_range(0, 3), r: rr, v: (4.0 + rr as f64 * 7.0 + r() * 6.0).round(), p: 0 } }
+/// ba loại chính (công, máu, linh lực) dễ rơi hơn ba loại phụ
+pub fn mk_eq(rr: usize) -> Equip { Equip { i: if r() < 0.70 { macroquad::rand::gen_range(0, 3) } else { macroquad::rand::gen_range(3, 6) }, r: rr, v: (4.0 + rr as f64 * 7.0 + r() * 6.0).round(), p: 0 } }
 pub fn hsh(a: f64, b: f64) -> f64 { let x = (a * 127.1 + b * 311.7).sin() * 43758.5453; x - x.floor() }
 pub fn ai_c(n: u32) -> u32 { n / 5 + 1 }
 pub fn t_of_c(c: u32) -> usize { let mut t = 0; while t < 6 && c * 10 >= TL5[t + 1] { t += 1; } t }

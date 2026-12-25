@@ -50,6 +50,7 @@ impl Gfx {
     }
     /// biểu tượng xoay một góc (và lật ngang nếu lat = -1)
     pub fn bt_xoay(&self, ten: &str, x: f32, y: f32, z: f32, a: f32, g: f32, lat: f32) {
+        if let Some(k) = tranh_vk(ten) { return self.chieu(k, crate::hinh::Dat { g, lat, ..crate::hinh::Dat::moi(vec2(x, y), z, Color::new(1.0, 1.0, 1.0, a), WHITE) }); }
         let Some(i) = o_bt(ten) else { return }; if self.fx.is_none() { return; }
         let (u, v) = ((i % 16) as f32 / 16.0, (i / 16) as f32 / 16.0); let e = 1.0 / 16.0; let s = self.s; let r = z / 2.0; let (cs, sn) = (g.cos(), g.sin()); let c = Color::new(1.0, 1.0, 1.0, a); let n = vec4(BT, 0.0, 0.0, 0.0); let p = |a: f32, b: f32| vec2(x + (a * lat * cs - b * sn) * r, y + (a * lat * sn + b * cs) * r) * s;
         draw_mesh(&Mesh { vertices: vec![vx(p(-1.0, -1.0), u, v, c, n), vx(p(1.0, -1.0), u + e, v, c, n), vx(p(1.0, 1.0), u + e, v + e, c, n), vx(p(-1.0, 1.0), u, v + e, c, n)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
@@ -74,7 +75,7 @@ fn la_so(s: &str) -> bool { let c = s.chars().next(); c.map_or(false, |c| c.is_a
 fn tach1(l: &str) -> Vec<M> {
     let b = |t: &str| M::Bt(t.into()); let c = |t: &str| M::Chu(t.trim_end_matches(',').trim().into());
     if la_so(l) { return vec![b("xu0"), c(l)]; }
-    for (duoi, bt) in [(" ngọc", "ngoc"), (" hạ thạch", "xu0"), (" trung thạch", "xu1"), (" thượng thạch", "xu2"), (" tiên thạch", "xu3"), (" bản nguyên", "bn"), (" tiên duyên", "td"), (" điểm", "evp")] {
+    for (duoi, bt) in [(" ngọc", "ngoc"), (" hạ thạch", "xu0"), (" trung thạch", "xu1"), (" thượng thạch", "xu2"), (" tiên thạch", "xu3"), (" bản nguyên", "bn"), (" tiên duyên", "td"), (" điểm", "evp"), (" Thiên Ti", "ti")] {
         let Some(a) = l.strip_suffix(duoi) else { continue };
         if la_so(a) { return vec![b(bt), c(a)]; }
         if let Some((x, n)) = a.rsplit_once(' ') { if la_so(n) { let mut v = if let Some(p) = x.strip_suffix(" +") { tach1(p) } else { vec![c(x)] }; v.push(b(bt)); v.push(c(n)); return v; } }
@@ -97,8 +98,10 @@ pub fn giu() -> usize { DUOI.with(|v| { let mut v = v.borrow_mut(); v.push(Khoi 
 pub fn dat(i: usize, cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { DUOI.with(|v| { if let Some(k) = v.borrow_mut().get_mut(i) { *k = Khoi { cat, r, st, c, c2 }; } }); }
 pub fn khoi(cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { if cat.intersects(r) { DUOI.with(|v| v.borrow_mut().push(Khoi { cat, r, st, c, c2 })); } }
 fn o_vuong(x: f32, y: f32, z: f32) -> eg::Rect { eg::Rect::from_center_size(eg::pos2(x, y), eg::vec2(z, z)) }
-/// tên biểu tượng vật hộ kiếp (vk3_4: loại 3 phẩm 4) nằm ở bộ tranh chiêu, bỏ phần phẩm đi
-fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else { None } }
+/// biểu tượng nằm ở bộ tranh chiêu: vật hộ kiếp (vk3_4: loại 3 phẩm 4, bỏ phần phẩm đi), pháp bảo (eq03: phi kiếm phẩm 3), Thiên Ti, thiên y
+fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else if bt == "ti" || bt == "ao" || bt.len() == 4 && bt.starts_with("eq") { Some(bt) } else { None } }
+#[cfg(test)]
+fn co_bt(k: &str) -> bool { tranh_vk(k).map_or_else(|| o_bt(k).is_some(), |v| crate::hinh::o(v).is_some()) }
 pub fn hinh(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32, a: f32, xam: f32) { if let Some(k) = tranh_vk(bt) { return hinh_ch(cat, k, x, y, z, if xam > 0.0 { Color::new(0.42, 0.50, 0.54, a) } else { Color::new(1.0, 1.0, 1.0, a) }, false); } if !bt.is_empty() && cat.intersects(o_vuong(x, y, z)) { TREN.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a, xam }))); } }
 /// biểu tượng đè lên trên cùng (khóa, dấu xong, chấm than)
 pub fn de(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32) { if let Some(k) = tranh_vk(bt) { return hinh_ch(cat, k, x, y, z, WHITE, true); } if cat.intersects(o_vuong(x, y, z)) { CUOI.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a: 1.0, xam: 0.0 }))); } }
@@ -166,7 +169,7 @@ pub fn cham(ui: &mut eg::Ui, n: usize, tong: usize, c: Color) {
 /// Mọi phần canh giữa theo chiều cao; chiều cao nội dung lấy từ khung hình trước.
 pub struct The { pub anh: eg::Rect, pub nut: Option<usize>, pub cham: eg::Response }
 pub fn the_hinh(ui: &mut eg::Ui, wa: f32, ha: f32, st: f32, nen: Option<(Color, Color)>, nut: &[(&str, bool, K)], bam: bool, f: impl FnOnce(&mut eg::Ui)) -> The {
-    let id = ui.next_auto_id().with("cao"); let cu = ui.ctx().data(|d| d.get_temp::<f32>(id)).unwrap_or(ha.max(34.0)); let i = giu(); let w = ui.available_width(); let m = 9.0; let bw = if nut.is_empty() { 0.0 } else { (w * 0.31).clamp(86.0, 124.0) }; let o = ui.cursor().min; let bh = if nut.len() > 1 { 32.0 } else { 36.0 };
+    let id = ui.next_auto_id().with("cao"); let cu = ui.ctx().data(|d| d.get_temp::<f32>(id)).unwrap_or(ha.max(34.0)); let i = giu(); let w = ui.available_width(); let m = 9.0; let bw = if nut.is_empty() { 0.0 } else { (w * 0.31).clamp(86.0, 124.0) }; let o = ui.cursor().min; let bh = if nut.iter().any(|n| n.0.contains('\n')) { 41.0 } else if nut.len() > 1 { 32.0 } else { 36.0 };
     let cx = if wa > 0.0 { wa + 9.0 } else { 0.0 }; let cw = (w - 2.0 * m - cx - if bw > 0.0 { bw + 8.0 } else { 0.0 }).max(40.0); let cao = cu.max(ha).max(nut.len() as f32 * (bh + 5.0) - 5.0); let r = eg::Rect::from_min_size(o, eg::vec2(w, cao + 2.0 * 8.0)); let cat = ui.clip_rect(); let giua = r.center().y;
     let q = ui.interact(r, id.with("cham"), if bam { eg::Sense::click() } else { eg::Sense::hover() }); let an = bam && q.is_pointer_button_down_on();
     let mut c = ui.new_child(eg::UiBuilder::new().max_rect(eg::Rect::from_min_size(eg::pos2(r.min.x + m + cx, giua - cu / 2.0), eg::vec2(cw, 4000.0))).layout(eg::Layout::top_down(eg::Align::Min))); c.spacing_mut().item_spacing.y = 3.0; f(&mut c); let h = c.min_rect().height(); if (h - cu).abs() > 0.5 { ui.ctx().data_mut(|d| d.insert_temp(id, h)); }
@@ -236,12 +239,12 @@ pub fn the_dau(ui: &mut eg::Ui, ten: &[(String, Option<String>)], cur: usize, mo
     kq
 }
 /// thẻ đầu trang kiểu hai dòng: biểu tượng trên, chữ nhỏ dưới (dùng khi có nhiều thẻ)
-pub fn the_hai_dong(ui: &mut eg::Ui, ten: &[(&str, &str)], cur: usize) -> Option<usize> {
+pub fn the_hai_dong(ui: &mut eg::Ui, ten: &[(&str, &str)], cur: usize, bao: u32) -> Option<usize> {
     let mut kq = None; let w = ui.available_width(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 50.0), eg::Sense::hover()); let cat = ui.clip_rect(); khoi(cat, r, THE, rgb(0x0c1b1f), rgb(0x102428)); let tw = (w - 6.0) / ten.len() as f32;
     for (i, (t, b)) in ten.iter().enumerate() {
         let q = eg::Rect::from_min_size(eg::pos2(r.min.x + 3.0 + tw * i as f32, r.min.y + 3.0), eg::vec2(tw - if i + 1 < ten.len() { 2.0 } else { 0.0 }, 44.0)); let resp = ui.interact(q, ui.id().with(("the2", i)), eg::Sense::click()); reg(&resp, t, true); let on = i == cur;
         if on { let (a, b) = K::Vang.mau(); khoi(cat, q, NUT, a, b); } else if resp.is_pointer_button_down_on() { khoi(cat, q, THE, rgb(0x24474d), rgb(0x1a343a)); }
-        hinh(cat, b, q.center().x, q.min.y + 15.0, 25.0, if on { 1.0 } else { 0.85 }, 0.0); vua(ui, q.center().x, q.max.y - 9.5, t, 11.0, if on { e32(rgb(0x35200a)) } else { C_INK }, q.width() - 3.0, 0.5); if resp.clicked() { crate::sfx("tap"); kq = Some(i); }
+        hinh(cat, b, q.center().x, q.min.y + 15.0, 25.0, if on { 1.0 } else { 0.85 }, 0.0); vua(ui, q.center().x, q.max.y - 9.5, t, 11.0, if on { e32(rgb(0x35200a)) } else { C_INK }, q.width() - 3.0, 0.5); if bao >> i & 1 == 1 && !on { de(cat, "u_canh", q.max.x - 11.0, q.min.y + 9.0, 15.0); } if resp.clicked() { crate::sfx("tap"); kq = Some(i); }
     }
     kq
 }
@@ -259,16 +262,16 @@ mod thu {
         assert_eq!(tach("Tiễn xuống núi, nhận 2.210 hạ thạch"), vec![vec![c("Tiễn xuống núi, nhận"), b("xu0"), c("2.210")]]); assert_eq!(tach("Lên tầng 14"), vec![vec![c("Lên tầng 14")]]);
     }
     #[test]
-    fn bang_bieu_tuong() { for i in 1..O.len() { assert!(O[i - 1].0 < O[i].0, "bảng tên biểu tượng chưa xếp: {}", O[i].0); } for k in ["xu0", "ngoc", "t_map", "u_dong", "f_thap", "eq06", "med0"] { assert!(o_bt(k).is_some(), "thiếu {}", k); } }
+    fn bang_bieu_tuong() { for i in 1..O.len() { assert!(O[i - 1].0 < O[i].0, "bảng tên biểu tượng chưa xếp: {}", O[i].0); } for k in ["xu0", "ngoc", "t_map", "u_dong", "f_thap", "eq06", "med0"] { assert!(co_bt(k), "thiếu {}", k); } }
     /// mọi vật phẩm và tính năng đều phải có biểu tượng
     #[test]
     fn du_bieu_tuong() {
         use crate::data::*; let mut l: Vec<String> = vec![];
         for (k, b) in [("FO", "fo"), ("BF", "bf"), ("TRN", "tr"), ("KF", "kf"), ("OF", "of"), ("LE", "le"), ("ACT", "ac")] { for q in t(k).as_object().unwrap().keys() { l.push(format!("{}_{}", b, q)); } }
-        for i in 0..7 { for k in ["med", "tu", "pha", "the", "thao", "khoang", "yd", "hon", "eq0", "eq1", "eq2"] { l.push(format!("{}{}", k, i)); } } for i in 1..7 { l.push(format!("dan{}", i)); } for i in 0..6 { l.push(format!("sn{}", i)); }
+        for i in 0..7 { for k in ["med", "tu", "pha", "the", "thao", "khoang", "yd", "hon", "eq0", "eq1", "eq2", "eq3", "eq4", "eq5"] { l.push(format!("{}{}", k, i)); } } for k in ["ti", "ao"] { l.push(k.into()); } for i in 1..7 { l.push(format!("dan{}", i)); } for i in 0..6 { l.push(format!("sn{}", i)); }
         for p in crate::more::PT { l.push(format!("pt_{}", p.0)); } for p in crate::more::RS { l.push(format!("rs_{}", p.0)); } for p in crate::hunt::DL { l.push(format!("dl_{}", p.k)); }
         for (_, g) in crate::act_all() { for (n, _) in g { l.push(crate::ui_eg::bt_ten(n).to_string()); } } for c in crate::bando::LAU.iter() { for n in c.it { l.push(crate::ui_eg::bt_ten(n).to_string()); } }
         for a in t("ACH").as_array().unwrap() { l.push(crate::ui_eg::bt_viec(vs(&a[0])).into()); } for a in t("DQ").as_array().unwrap() { l.push(crate::ui_eg::bt_viec(vs(&a[0])).into()); } for (_, b) in crate::ho_so::THE_HS { l.push(b.into()); }
-        let thieu: Vec<&String> = l.iter().filter(|k| o_bt(k).is_none()).collect(); assert!(thieu.is_empty(), "thiếu biểu tượng: {:?}", thieu);
+        let thieu: Vec<&String> = l.iter().filter(|k| !co_bt(k)).collect(); assert!(thieu.is_empty(), "thiếu biểu tượng: {:?}", thieu);
     }
 }

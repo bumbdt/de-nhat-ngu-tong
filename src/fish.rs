@@ -84,7 +84,7 @@ pub struct Fish {
     pub mo: String,                  // loài gốc trước khi dị biến hóa loài
     pub sk: BTreeMap<String, String>, // tuyệt kỹ chọn theo ô L/R/B
     #[serde(rename = "skI")] pub sk_i: String, // tuyệt kỹ kế thừa
-    pub eq: BTreeMap<String, Equip>, // pháp bảo: "0" phi kiếm, "1" giáp vảy, "2" linh châu
+    pub eq: BTreeMap<String, Equip>, // pháp bảo theo loại trong EQN: "0" phi kiếm tới "5" ngọc bội
     pub kf: String,                  // công pháp đã học
     pub o: String,
     pub mp: u32, pub hq: f64, pub kq: f64, pub ah: Option<u8>, pub aht: f64, // lịch luyện
@@ -92,6 +92,7 @@ pub struct Fish {
     pub nbt: f64,                    // thua tâm ma: tới lúc nào mới niết bàn lại được (ms)
     pub gt: u8,                      // dáng nhân dạng: 0 theo mã cá, 1 nam, 2 nữ
     pub xt: u8, pub xan: u32, // vượt Xuất Thế Kiếp lúc nở (1 kiếp nhỏ, 2 kiếp lớn), cảnh giới mà phong ấn của trời vỡ (0 là không bị)
+    pub ao: String, pub aos: u8,     // thiên y đang mặc, số sao của nó
     pub ka: u32, pub kt: u8, pub kb: u8, // kiếp ấn đã có (mỗi loại kiếp một bit), đã bày trận cho kiếp tới, đã bói lại mấy lần
     pub xa: u32, pub back: f64, pub home: String, // thám hiểm                   // trang phục đang mặc
     /// các trường của bản web chưa dùng tới, giữ nguyên khi lưu
@@ -114,7 +115,9 @@ pub struct Fish {
 #[serde(default)]
 pub struct Equip { pub i: usize, pub r: usize, pub v: f64, pub p: u32 }
 impl Equip { pub fn val(&self) -> f64 { (self.v * (1.0 + 0.12 * self.p as f64)).round() } }
-pub const EQN: [&str; 3] = ["Phi kiếm", "Giáp vảy", "Linh châu"];
+pub const EQN: [&str; 6] = ["Phi kiếm", "Giáp vảy", "Linh châu", "Vân bào", "Ngọc quan", "Ngọc bội"];
+/// mỗi loại pháp bảo cộng vào chỉ số thứ mấy của SN
+pub const EQS: [usize; 6] = [0, 1, 3, 2, 5, 4];
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
@@ -255,7 +258,7 @@ impl Fish {
         self.mu_e("s") * if i == 2 { self.mu_e("v") } else { 1.0 } * if i == 4 { self.mu_e("f") } else { 1.0 }
     }
     pub fn eqv(&self, i: usize) -> f64 { self.eq.get(&i.to_string()).map_or(0.0, |e| e.val()) }
-    pub fn sv(&self, i: usize) -> f64 { (self.s.get(i).copied().unwrap_or(20.0) * self.mu_s(i)).round() + match i { 0 => self.eqv(0), 1 => self.eqv(1), 3 => self.eqv(2), _ => 0.0 } }
+    pub fn sv(&self, i: usize) -> f64 { (self.s.get(i).copied().unwrap_or(20.0) * self.mu_s(i)).round() + EQS.iter().position(|&k| k == i).map_or(0.0, |k| self.eqv(k)) }
     pub fn bl(&self) -> usize { let bl = [0.0, 30.0, 100.0, 250.0, 500.0]; let mut n = 0; while n < 4 && self.tm as f64 >= bl[n + 1] { n += 1; } n }
     pub fn worth(&self) -> f64 {
         let bdg = self.bd_v().map_or(1.0, |v| vf(&v["g"]));
@@ -286,7 +289,7 @@ impl Fish {
         let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk() * (1.0 + 0.22 * self.hb as f64);
         let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
-        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat(); [hp * k[0] * x, atk * k[1] * x, lin * k[2] * x, spd * k[3] * x]
+        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat() * crate::skin::he_so(self); [hp * k[0] * x, atk * k[1] * x, lin * k[2] * x, spd * k[3] * x]
     }
     pub fn cp(&self) -> f64 { let b = self.bst(); (b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0 + b[3]).round() }
 
@@ -356,13 +359,14 @@ pub struct Look {
     pub x: String,
     pub r: usize,
     pub bd: String,
+    pub sk: u8, // bộ thiên y đang mặc: 0 không, còn lại là số thứ tự trong skin::SY cộng 1
 }
 
 pub fn look(f: &Fish) -> Look {
     let s = sp(&f.k);
     let base = Look { a: hex(vs(&s["a"])), b: hex(vs(&s["b"])), f: hex(vs(&s["f"])), k: hex(vs(&s["k"])), m: vec![], fm: vec![],
-        h: 1.0, t: 1.0, d: 1.0, p: vs(&s["p"]).into(), x: String::new(), r: 0, bd: String::new() };
-    let Some(o) = &f.g else { return base };
+        h: 1.0, t: 1.0, d: 1.0, p: vs(&s["p"]).into(), x: String::new(), r: 0, bd: String::new(), sk: 0 };
+    let Some(o) = &f.g else { return look_y(base, f) };
     let (h0, t0, d0) = (vf(&s["h0"]).max(0.05), vf(&s["t0"]).max(0.05), vf(&s["d0"]).max(0.05));
     let rr = o.r as f64;
     let mut q = Look { h: (o.h / h0) as f32, t: (o.t * (1.0 + 0.07 * rr) / t0) as f32, d: (o.d * (1.0 + 0.1 * rr) / d0) as f32, p: o.p.clone(), x: o.x.clone(), r: o.r, ..base };
@@ -389,8 +393,10 @@ pub fn look(f: &Fish) -> Look {
         q.f = fm[0]; q.k = k; q.a = m[0]; q.b = m[1]; q.m = m; q.fm = fm; q.bd = o.bd.clone();
     }
     if vs(&s["src"]) == "mu" { q.a = hex(vs(&s["a"])); q.b = hex(vs(&s["b"])); q.f = hex(vs(&s["f"])); q.k = hex(vs(&s["k"])); }
-    q
+    look_y(q, f)
 }
+/// phủ màu và chất liệu của thiên y đang mặc
+fn look_y(mut l: Look, f: &Fish) -> Look { if let Some(j) = crate::skin::tim(&f.ao) { crate::skin::mac(&mut l, j); } l }
 
 // ---------------- kết đạo lữ ----------------
 pub fn kin(a: &Fish, b: &Fish) -> bool {
