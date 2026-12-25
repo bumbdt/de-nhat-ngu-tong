@@ -21,6 +21,8 @@ pub const VD: [Vd; 10] = [
 ];
 /// nền của một đoạn chuyện Đế Bá
 pub fn nen(i: usize) -> (&'static str, f32, f32) { if i >= CO0 && i < DU { VD[i - CO0].nen } else { ("tien", 0.55, 0.45) } }
+/// phông cảnh của một đoạn chuyện Đế Bá: tranh của vùng nào, nhân màu gì
+pub fn phong(i: usize) -> (usize, Color) { let v = |c: usize| phong::VUNG + c - 1; if i < CO0 || i >= DU { return (v(19), Color::new(0.86, 0.80, 0.98, 1.0)); } let (c, m) = [(1, 0xffffff), (4, 0xffffff), (18, 0xe8dcff), (7, 0xffffff), (14, 0xffffff), (16, 0xffffff), (22, 0xffffff), (11, 0xffe8d0), (24, 0xffffff), (25, 0xffffff)][i - CO0]; (v(c), rgb(m)) }
 /// chủ vị diện j: dáng cá theo loài, màu theo sắc riêng của vị diện, viền vàng
 pub fn chu(j: usize) -> (Fish, Look) {
     let mut f = Fish::new(WD[j].3); f.g = Some(crate::fx::demo_gene(WD[j].3, 5, VD[j].hoa, "", VD[j].hue)); f.id = format!("chu{}", j); let mut l = look(&f); let h = VD[j].hue; let vang = hex("#f4dc98");

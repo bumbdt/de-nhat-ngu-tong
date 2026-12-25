@@ -52,30 +52,29 @@ impl App {
             _ => { let q = self.st.ch_nhan(); self.st.save(); if !q.is_empty() { self.man = Some(Man { k: Canh::Vay { i }, t: 0.0, ra: 0.0 }); self.qua = q; } } }
     }
     /// nền của một chương, dùng cho màn thoại và trang hành trình
-    pub fn nen_chuong(&self, i: usize, x: f32, y: f32, w: f32, h: f32) { let (bg, d, r) = nen_cua(i); self.g.nen(x, y, w, h, self.t, bg, d, r); }
-    /// đồ bày riêng của từng vùng, vẽ sau nền; day: chỗ chân cảnh
+    pub fn nen_chuong(&self, i: usize, x: f32, y: f32, w: f32, h: f32) { self.nen_dat(i, x, y, w, h, y + h - 14.0); }
+    /// như trên, mặt đất của tranh nằm ngang chỗ day
+    pub fn nen_dat(&self, i: usize, x: f32, y: f32, w: f32, h: f32, day: f32) { let (j, c) = if i < SO { (phong::VUNG + i, WHITE) } else { muoico::phong(i) }; self.g.phong(j, x, y, w, h, day, self.t, c); }
+    /// phần chuyển động riêng của từng vùng, vẽ sau phông (sương, tuyết, sét, vòng nước); day: chỗ chân cảnh
     pub fn canh_chuong(&self, i: usize, x: f32, y: f32, w: f32, h: f32, day: f32, k: f32) {
         if i >= SO { self.canh_co(i, x, y, w, h, day, k); return; } let g = &self.g; let t = self.t; let c = |r: f32, gg: f32, b: f32, a: f32| Color::new(r, gg, b, a); let cx = x + w / 2.0;
         match i {
             1 => { for j in 0..5 { let z = j as f32; g.fx_suong(x + w * (0.1 + 0.2 * z), day - 30.0 * k + (t * 0.6 + z).sin() * 8.0, 90.0 * k, 46.0 * k, c(0.05, 0.07, 0.05, 0.55)); } }
-            2 => { for j in 0..9 { let z = j as f32; g.fx_kelp(x + w * (0.05 + 0.115 * z), day + 16.0 * k, (120.0 + 50.0 * (z * 1.7).sin()) * k, 12.0 * k, t + z, rgb(0x1f6a4a), rgb(0x9af0a0)); } }
-            3 | 19 => { for j in 0..6 { let z = j as f32; g.fx_suong(x + w * (z * 0.19 + 0.04), day - (20.0 + 30.0 * (z * 2.1).sin().abs()) * k, 100.0 * k, 60.0 * k, c(0.62, 0.05, 0.10, 0.30)); } }
-            4 => { g.tranh("d_cung", x + w * 0.70, day - 60.0 * k, 0.85 * k, 0.0, 1.0, c(0.85, 0.78, 1.0, 0.75)); for j in 0..7 { let z = j as f32; g.fx_suong(x + w * ((z * 0.17 + t * 0.008).fract() * 1.2 - 0.1), day - (20.0 + 26.0 * z) * k, 130.0 * k, 40.0 * k, c(0.86, 0.84, 0.96, 0.30)); } }
-            5 => { for j in 0..8 { let z = j as f32; let p = x + w * (0.03 + 0.135 * z); let hh = (60.0 + 46.0 * (z * 1.9).sin().abs()) * k; let b = 15.0 * k; let yy = day + 14.0 * k; g.tri(vec2(p - b, yy), vec2(p + 4.0, yy - hh), vec2(p + b, yy), c(0.62, 0.86, 1.0, 0.85)); g.tri(vec2(p + 2.0, yy), vec2(p + 4.0, yy - hh), vec2(p + b, yy), c(0.30, 0.55, 0.85, 0.85)); } for j in 0..14 { let z = j as f32; g.fx_star(x + w * (z * 0.618).fract(), y + h * ((z * 0.37 + t * 0.04).fract()), 7.0, c(0.9, 1.0, 1.0, 0.8)); } }
-            6 => { for j in 0..6 { let z = j as f32; let (p, yy) = (x + w * (0.07 + 0.172 * z), day - 6.0 * k + 12.0 * k * (z * 1.3).sin()); g.fx_rock(p, yy - 16.0 * k, 15.0 * k, 25.0 * k, rgb(0x6a7680), rgb(0x5a8a6a), z * 3.1); g.fx_quang(p, yy - 46.0 * k, 26.0 * k, c(0.35, 1.0, 0.8, 0.30 + 0.12 * (t * 2.0 + z).sin())); } }
-            7 => { let n = (t * 1.3).floor(); let q = (t * 1.3).fract(); if q < 0.35 { let a = x + w * (n * 0.618).fract(); g.fx_bolt(vec2(a, y), vec2(a + 30.0 * (n * 2.3).sin(), day), 22.0 * k, c(0.8, 0.85, 1.0, 1.0), n % 40.0, 1.0 - q / 0.35); if self.st.chop == 0 { g.rect(x, y, w, h, c(0.8, 0.85, 1.0, 0.10 * (1.0 - q / 0.35))); } } for j in 0..5 { let z = j as f32; g.fx_cloud(x + w * (0.1 + 0.2 * z), y + 40.0 * k, 90.0 * k, 34.0 * k, rgb(0x2a3050), rgb(0x8a9ad0), if q < 0.2 { 0.8 } else { 0.1 }, z * 3.0); } }
-            8 => { g.fx_quang(cx, y + h * 0.3, 190.0 * k, c(1.0, 0.75, 0.3, 0.35)); g.tranh("d_ruong", x + w * 0.16, day + 8.0 * k, 0.8 * k, 0.0, 1.0, WHITE); g.tranh("d_ruong", x + w * 0.88, day + 14.0 * k, 0.7 * k, 0.0, -1.0, WHITE); }
-            9 | 24 => { let q = if i == 24 { c(1.0, 0.86, 0.55, 0.9) } else { WHITE }; g.quai("mon", cx, day + 4.0 * k, 1.05 * k, 1.0, 0.0, 0.0, 0.0, 0.0, q); g.fx_quang(cx, day - 250.0 * k, 90.0 * k, c(1.0, 0.92, 0.6, 0.5)); if i == 24 { g.fx_vortex(cx, day - 6.0 * k, 190.0 * k, 0.34, c(1.0, 0.45, 0.25, 0.9), c(1.0, 0.9, 0.7, 1.0), 0.8); } }
+            3 | 19 => { for j in 0..6 { let z = j as f32; g.fx_suong(x + w * (z * 0.19 + 0.04), day - (20.0 + 30.0 * (z * 2.1).sin().abs()) * k, 100.0 * k, 60.0 * k, c(0.62, 0.05, 0.10, 0.22)); } }
+            4 => { for j in 0..7 { let z = j as f32; g.fx_suong(x + w * ((z * 0.17 + t * 0.008).fract() * 1.2 - 0.1), day - (20.0 + 26.0 * z) * k, 130.0 * k, 40.0 * k, c(0.86, 0.84, 0.96, 0.22)); } }
+            5 => { for j in 0..14 { let z = j as f32; g.fx_star(x + w * (z * 0.618).fract(), y + h * ((z * 0.37 + t * 0.04).fract()), 7.0, c(0.9, 1.0, 1.0, 0.8)); } }
+            6 => { for j in 0..6 { let z = j as f32; g.fx_quang(x + w * (0.07 + 0.172 * z) + (t * 0.5 + z * 2.0).sin() * 10.0 * k, day - (40.0 + 50.0 * (z * 1.3).sin().abs()) * k + (t * 0.8 + z).sin() * 6.0, 24.0 * k, c(0.35, 1.0, 0.8, 0.26 + 0.12 * (t * 2.0 + z).sin())); } }
+            7 => { let n = (t * 1.3).floor(); let q = (t * 1.3).fract(); if q < 0.35 { let a = x + w * (n * 0.618).fract(); g.fx_bolt(vec2(a, y), vec2(a + 30.0 * (n * 2.3).sin(), day), 22.0 * k, c(0.8, 0.85, 1.0, 1.0), n % 40.0, 1.0 - q / 0.35); if self.st.chop == 0 { g.rect(x, y, w, h, c(0.8, 0.85, 1.0, 0.10 * (1.0 - q / 0.35))); } } }
+            8 => g.fx_quang(cx, y + h * 0.3, 190.0 * k, c(1.0, 0.75, 0.3, 0.20)),
+            9 => { for j in 0..16 { let z = j as f32; let q = (z * 0.618 + t * 0.10 * (1.0 + (z * 0.37).fract())).fract(); g.fx_star(cx + ((z * 0.417).fract() - 0.5) * 210.0 * k * (0.7 + 0.5 * q) + (t * 1.1 + z).sin() * 5.0, day - 200.0 * k * q, (4.0 + 5.0 * (z * 0.77).fract()) * k, c(0.85, 0.97, 1.0, 0.8 * (q * 3.14).sin())); } } // bọt nước dưới chân thác, cổng Vũ Môn có sẵn trong tranh
+            24 => { g.quai("mon", cx, day + 4.0 * k, 1.05 * k, 1.0, 0.0, 0.0, 0.0, 0.0, c(1.0, 0.86, 0.55, 0.9)); g.fx_quang(cx, day - 250.0 * k, 90.0 * k, c(1.0, 0.92, 0.6, 0.5)); g.fx_vortex(cx, day - 6.0 * k, 190.0 * k, 0.34, c(1.0, 0.45, 0.25, 0.9), c(1.0, 0.9, 0.7, 1.0), 0.8); }
             10 => { for j in 0..4 { let z = j as f32; g.ring(cx, day - 80.0 * k, (40.0 + 60.0 * ((t * 0.18 + z * 0.25).fract() * 4.0)) * k, 2.0, c(0.7, 0.85, 1.0, 0.30 * (1.0 - (t * 0.18 + z * 0.25).fract()))); } }
-            12 => { g.tranh("d_tau", x + w * 0.20, day + 6.0 * k, 0.9 * k, (t * 0.7).sin() * 0.03, 1.0, WHITE); g.tranh("d_ruong", x + w * 0.86, day + 12.0 * k, 0.8 * k, 0.0, 1.0, WHITE); }
-            14 => { for j in 0..5 { let z = j as f32; g.ell(x + w * (0.05 + 0.24 * z), day + 26.0 * k, 90.0 * k, 32.0 * k, 0.0, mix(rgb(0xe8b868), rgb(0xa8703a), (z * 0.37).fract())); } for j in 0..10 { let z = j as f32; g.fx_star(x + w * ((z * 0.31 + t * 0.09).fract()), day - 60.0 * k * (z * 0.61).fract(), 5.0, c(1.0, 0.85, 0.5, 0.7)); } }
-            15 => { for j in 0..6 { let z = j as f32; g.fx_rock(x + w * (0.08 + 0.17 * z), day - 10.0 * k * z + (t + z).sin() * 4.0, 34.0 * k, 12.0 * k, rgb(0xb8b0c8), rgb(0x8ab08a), z * 2.0); } for j in 0..5 { let z = j as f32; g.fx_suong(x + w * (z * 0.24), day + 26.0 * k, 110.0 * k, 34.0 * k, c(1.0, 1.0, 1.0, 0.5)); } }
-            17 => { g.nui_giua("m_dem", x + w * 0.24, y + h * 0.16, 1.2 * k, c(0.30, 0.34, 0.5, 0.6)); for j in 0..12 { let z = j as f32; g.fx_star(x + w * (z * 0.618).fract(), y + h * 0.4 * (z * 0.37).fract(), 9.0, c(0.8, 0.9, 1.0, 0.5 + 0.4 * (t * 1.4 + z).sin())); } }
-            18 => { g.tranh("d_cung", x + w * 0.5, day - 26.0 * k, 0.95 * k, 0.0, 1.0, c(0.70, 0.66, 0.72, 0.9)); }
-            20 => { for j in 0..5 { let z = j as f32; g.tranh("d_cay", x + w * (0.02 + 0.25 * z), day + 6.0 * k, (0.7 + 0.2 * (z * 1.7).sin()) * k, 0.0, if j % 2 == 0 { 1.0 } else { -1.0 }, WHITE); } }
-            21 => { for j in 0..6 { let z = j as f32; g.fx_cloud(x + w * ((z * 0.21 + t * 0.012).fract() * 1.3 - 0.15), day - 10.0 * k + 12.0 * k * (z * 2.0).sin(), 110.0 * k, 40.0 * k, c(1.0, 0.97, 0.92, 0.95), WHITE, 0.0, z * 2.3); } }
-            22 => { for j in 0..3 { let q = (t * 0.22 + j as f32 * 0.333).fract(); g.fx_ring(cx, day - 60.0 * k, 200.0 * k, 90.0 * k, c(0.6, 0.75, 1.0, 0.8), q); } }
-            23 => { for j in 0..9 { let z = j as f32; let nh = ((t * 0.35 + z * 0.37).fract() * 14.0 - 13.0).max(0.0); let r = (13.0 + 7.0 * (z * 1.7).sin()) * k * (1.0 - nh).max(0.06); let (p, q) = (x + w * (0.08 + 0.84 * (z * 0.618).fract()), y + h * (0.10 + 0.42 * (z * 0.37).fract())); g.fx_quang(p, q, r * 3.0, c(1.0, 0.3, 0.8, 0.30)); g.fx_mat(p, q, r, rgb(0xff4ad0)); } }
+            14 => { for j in 0..10 { let z = j as f32; g.fx_star(x + w * ((z * 0.31 + t * 0.09).fract()), day - 60.0 * k * (z * 0.61).fract(), 5.0, c(1.0, 0.85, 0.5, 0.7)); } }
+            15 => { for j in 0..5 { let z = j as f32; g.fx_suong(x + w * (z * 0.24), day + 26.0 * k, 110.0 * k, 34.0 * k, c(1.0, 1.0, 1.0, 0.4)); } }
+            17 => { for j in 0..12 { let z = j as f32; g.fx_star(x + w * (z * 0.618).fract(), y + h * 0.4 * (z * 0.37).fract(), 9.0, c(0.8, 0.9, 1.0, 0.5 + 0.4 * (t * 1.4 + z).sin())); } }
+            21 => { for j in 0..5 { let z = j as f32; g.fx_suong(x + w * ((z * 0.21 + t * 0.012).fract() * 1.3 - 0.15), day + (6.0 + 10.0 * (z * 2.0).sin()) * k, 130.0 * k, 36.0 * k, c(1.0, 0.95, 0.86, 0.5)); } }
+            22 => { for j in 0..3 { let q = (t * 0.22 + j as f32 * 0.333).fract(); g.fx_ring(cx, day - 40.0 * k, 200.0 * k, 74.0 * k, c(0.45, 0.85, 1.0, 0.32), q); } }
+            23 => { for j in 0..9 { let z = j as f32; let nh = ((t * 0.35 + z * 0.37).fract() * 14.0 - 13.0).max(0.0); let r = (13.0 + 7.0 * (z * 1.7).sin()) * k * (1.0 - nh).max(0.06); let (p, q) = (x + w * (0.07 + 0.86 * (0.5 + z * 0.7549).fract()), y + h * (0.08 + 0.46 * (0.5 + z * 0.5698).fract())); g.fx_quang(p, q, r * 3.0, c(1.0, 0.3, 0.8, 0.30)); g.fx_mat(p, q, r, rgb(0xff4ad0)); } }
             _ => {}
         }
     }
@@ -93,7 +92,7 @@ impl App {
     }
     pub fn tr_ve(&self, i: usize, phan: usize, cau: usize, t0: f32, ra: f32) {
         let g = &self.g; let (w, h) = (g.lw, g.lh); let tt = self.t; let d = doan(i, phan); let Some(l) = d.get(cau) else { return }; let tua = phan == 0; let t = t0 - if tua && cau == 0 { TIT } else { 0.0 };
-        let hop = 178.0; let day = h - hop - 46.0; self.nen_chuong(i, 0.0, 0.0, w, h); self.canh_chuong(i, 0.0, 0.0, w, h, day, 1.0);
+        let hop = 178.0; let day = h - hop - 46.0; self.nen_dat(i, 0.0, 0.0, w, h, day + 14.0); self.canh_chuong(i, 0.0, 0.0, w, h, day, 1.0);
         // ai đang đứng ở hai bên: người nói gần nhất của mỗi phe tính tới câu này
         let mut tr = ""; let mut ph = if phan == 0 { "" } else { "boss" }; for q in &d[..=cau] { if q.ai == "ke" { continue; } if doi_dien(q.ai) { ph = q.ai; } else { tr = q.ai; } }
         if i == 22 && ph == "boss" { ph = "mac"; } let noi_ph = doi_dien(l.ai); let noi_tr = l.ai != "ke" && !noi_ph; let v = eo(hien(t0, 0.0, 0.3));

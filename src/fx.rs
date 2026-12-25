@@ -25,7 +25,6 @@ precision mediump float;
 #endif
 varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec4 inf; varying highp vec2 pos;
 uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform sampler2D Ca; uniform float Sc;
-#define NEN_Y 1674.0
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fb(vec2 p) { return ns(p) * 0.6 + ns(p * 2.1 + 7.3) * 0.28 + ns(p * 4.3 + 1.7) * 0.12; }
@@ -206,13 +205,6 @@ vec4 ca(float t) {
   if (rk > 1.5) { vec2 g = vec2(u * 17.0, cv * 5.0); vec2 id = floor(g); float tw = pow(0.5 + 0.5 * sin(t * 1.7 + h1(id) * 60.0), 18.0); c += a.r * tw * smoothstep(0.30, 0.0, length(fract(g) - 0.5)) * step(0.62, h1(id + 5.0)) * (0.20 + 0.14 * rk); }
   return vec4(min(c, vec3(a.a * 1.25)), a.a) * (ap / 15.0);
 }
-vec4 nen(float t) { // nền bể: bầu nước và bốn lớp cảnh, mép lấy từ kênh R G B A của tranh
-  float i = floor((uv.x * 2048.0 - 1.0) / 409.0), x = (uv.x * 2048.0 - 1.0 - i * 409.0) / 408.0, y = (uv.y * 2048.0 - NEN_Y) / 372.0, h = 1.0 - col.a; vec3 xa = col2, gan = mo(inf.z), sg = mo(inf.w); float X = x * 2.0 - 1.0;
-  float lx = clamp(x + sin(t * 1.1 + x * 9.0 + y * 5.0) * 0.007 * smoothstep(1.0, 0.72, y), 0.004, 0.996); vec4 d = texture2D(Cn, uv), u = texture2D(Cn, uv - vec2(0.0010, 0.0017)); d.a = texture2D(Cn, vec2((1.0 + i * 409.0 + lx * 408.0) / 2048.0, uv.y)).a;
-  vec3 c = col.rgb + sg * exp(-(X * X * 2.6 + h * h * 4.6)) * inf.y * 0.01; vec4 w = vec4(0.085, 0.040, 0.018, 0.012), m = smoothstep(0.5 - w, 0.5 + w, d) * vec4(0.55, 0.80, 0.93, 1.0), rim = clamp((d - u) * 9.0, 0.0, 1.0) * smoothstep(vec4(0.80, 0.70, 0.64, 0.62), vec4(0.48), d) * vec4(0.20, 0.30, 0.34, 0.20); vec3 sm = (col.rgb + xa) * 0.5; float mist = clamp((y - 0.35) * 1.3, 0.0, 1.0) * 0.62;
-  c = mix(c, mix(xa, sm, mist) + sg * rim.r, m.r); c = mix(c, mix(mix(xa, gan, 0.34), sm, mist * 0.66) + sg * rim.g, m.g); c = mix(c, mix(mix(xa, gan, 0.68), sm, mist * 0.30) + sg * rim.b, m.b); c = mix(c, gan + sg * rim.a, m.a);
-  return vec4(c * (1.0 - 0.22 * X * X * h), 1.0);
-}
 void main() {
   float t = _Time.x, k = inf.x; vec4 o;
   if (k < 0.5) { vec4 c = texture2D(Texture, uv) * col; o = vec4(c.rgb * c.a, c.a); }
@@ -221,7 +213,7 @@ void main() {
   else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
   else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
   else if (k < 20.5) o = body(t); else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
-  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 26.5) o = nen(t); else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else o = ca(t);
+  else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else o = ca(t);
   gl_FragColor = o;
 }"#;
 
@@ -232,7 +224,6 @@ pub const CHU: f32 = 22.0;
 pub const BT: f32 = 23.0;
 pub const HOP: f32 = 24.0;
 pub const TRANH: f32 = 25.0;
-pub const NEN: f32 = 26.0;
 pub const NUI: f32 = 27.0;
 pub const QUAI: f32 = 28.0;
 pub const CA: f32 = 29.0;
@@ -296,14 +287,6 @@ impl Gfx {
     pub fn fx_water(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { self.on(|| { let s = self.s; let n = vec4(7.0, 0.0, 0.0, h / w); let v = |a: f32, b: f32| vx(vec2(x + a * w, y + b * h) * s, a, b, c, n); draw_mesh(&Mesh { vertices: vec![v(0., 0.), v(1., 0.), v(1., 0.834), v(0., 0.834)], indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }); } // cột nắng tắt hẳn ở 5/6 chiều sâu, phần dưới khỏi tô
     pub fn fx_floor(&self, x: f32, y: f32, w: f32, h: f32, c: Color) { self.on(|| { let s = self.s; let n = vec4(8.0, 0.0, 0.0, 0.0); let v = |a: f32, b: f32| vx(vec2(x + a * w, y + b * h) * s, a, b, c, n); draw_mesh(&Mesh { vertices: vec![v(0., 0.), v(1., 0.), v(1., 1.), v(0., 1.)], indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }); }
     pub fn fx_rock(&self, x: f32, y: f32, rx: f32, ry: f32, c: Color, moss: Color, seed: f32) -> bool { self.on(|| self.sq(x, y, rx * 1.25, ry * 1.5, c, vec4(9.0, pack(moss), seed, 0.0))) }
-    /// rong lá: thân uốn, lá là dải vây mềm
-    pub fn fx_kelp(&self, x: f32, y: f32, h: f32, w: f32, t: f32, c: Color, c2: Color) -> bool {
-        self.on(|| { let s = self.s; let n = 16; let at = |q: f32| vec2(x + ((t * 0.9 + q * 3.2 + x).sin() * 0.075 + (t * 0.37 + x * 2.0).sin() * 0.05) * h * q, y - q * h);
-            let nn = vec4(1.0 + 32.0 * 2.0, pack(c2), 0.0, 0.8);
-            for i in 1..n { let q = i as f32 / n as f32; let p = at(q); let sd = if i % 2 == 0 { 1.0 } else { -1.0 }; let l = w * (2.6 - q * 1.5); let an = -1.0 + (t * 1.1 + i as f32 * 0.6 + x).sin() * 0.16; let d = vec2(an.cos() * sd, an.sin()); let o = vec2(-d.y, d.x); let mut vs = vec![];
-                for j in 0..=5 { let k = j as f32 / 5.0; let m = p + d * l * k + vec2(0.0, -k * k * l * 0.25); let b = o * w * 0.34 * (k * 2.7 + 0.35).sin().max(0.0); vs.push(vx((m - b) * s, k * 0.94, 0.05, c, nn)); vs.push(vx((m + b) * s, k * 0.94, 0.95, c, nn)); } grid(vs, 2); }
-            let mut vs = vec![]; for i in 0..=n { let q = i as f32 / n as f32; let p = at(q); let b = w * 0.16 * (1.0 - q * 0.7); vs.push(vx((p - vec2(b, 0.0)) * s, 0.1, 0.1, mix(c, c2, q * 0.5), nn)); vs.push(vx((p + vec2(b, 0.0)) * s, 0.1, 0.9, mix(c, c2, q * 0.5), nn)); } grid(vs, 2); })
-    }
 }
 /// gen dựng sẵn cho trang trưng bày (thử hình)
 pub fn demo_gene(k: &str, r: usize, p: &str, x: &str, hue: f64) -> crate::fish::Gene { let s = sp(k); crate::fish::Gene { r, hu: [hue, hue + 150.0], h: vf(&s["h0"]), t: vf(&s["t0"]), d: vf(&s["d0"]), p: p.into(), x: x.into(), ..Default::default() } }

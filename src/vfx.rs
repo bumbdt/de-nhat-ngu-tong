@@ -77,34 +77,17 @@ pub fn aff_front(g: &Gfx, p: Vec2, l: f32, t: f32, a: &Aff) {
     if a.stun { for i in 0..4 { let an = t * 4.0 + i as f32 * 1.57; g.fx_star(p.x + an.cos() * l * 0.75, p.y - l * 1.05 + an.sin() * l * 0.2, l * 0.34, hex("#fff36a")); } }
 }
 
-/// nền sàn đấu: vực biển, trụ đá, đài tròn khắc pháp trận. th: màu chủ đạo
-pub fn arena(g: &Gfx, x: f32, y: f32, w: f32, h: f32, t: f32, th: Color, seed: f32) {
-    let s = g.s; let v = |px: f32, py: f32, c: Color| Vertex::new(px * s, py * s, 0.0, 0.0, 0.0, c);
-    let (top, bot) = (mix(hex("#1d5a70"), th, 0.22), mix(hex("#06121c"), th, 0.05)); let fy = y + h * 0.66;
-    draw_mesh(&Mesh { vertices: vec![v(x, y, top), v(x + w, y, top), v(x + w, y + h, bot), v(x, y + h, bot)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
-    g.fx_aura(x + w * 0.5, y + h * 0.28, w * 0.55, alpha(th, 0.35), mix(th, WHITE, 0.4), 0, seed);
-    for l in 0..3 { let q = l as f32 / 2.0; let c = mix(mix(top, th, 0.12), bot, 0.25 + q * 0.5); let n = 26; let mut vs = vec![]; let mut ids: Vec<u16> = vec![];
-        for i in 0..=n { let u = i as f32 / n as f32; let hh = ((u * 9.0 + l as f32 * 2.3 + seed).sin() * 0.5 + (u * 21.0 + seed * 2.0 + l as f32).sin() * 0.28 + (u * 43.0).sin() * 0.1).abs(); let edge = (u * 2.0 - 1.0).abs().powf(1.5); let py = fy - h * (0.10 + (0.34 - q * 0.12) * hh * (0.35 + 0.65 * edge) + 0.12 * edge * (1.0 - q * 0.4)); vs.push(v(x + u * w, py, c)); vs.push(v(x + u * w, fy + 4.0, mix(c, th, 0.10))); }
-        for i in 0..n as u16 { let j = i * 2; ids.extend_from_slice(&[j, j + 1, j + 2, j + 1, j + 3, j + 2]); } draw_mesh(&Mesh { vertices: vs, indices: ids, texture: None }); }
-    // trụ đá có vòng sáng
-    for &(px, hh, k) in &[(0.045f32, 0.46f32, 1.0f32), (0.955, 0.50, 1.0), (0.19, 0.30, 0.62), (0.81, 0.27, 0.62)] { let cw = w * 0.052 * k; let cx = x + w * px; let ty = fy - h * hh; let (a, b) = (mix(hex("#5d7480"), th, 0.15), mix(hex("#1f303a"), th, 0.08));
-        for j in 0..6 { let u = j as f32 / 6.0; let c = mix(a, b, (u * 1.15 - 0.1).clamp(0.0, 1.0)); g.rect(cx - cw / 2.0 + u * cw, ty, cw / 6.0 + 0.4, fy - ty + 8.0 * k, c); }
-        for o in [0.0f32, 0.94] { let yy = ty + (fy - ty) * o; g.rrect(cx - cw * 0.72, yy, cw * 1.44, 8.0 * k, 2.0, mix(a, BLACK, 0.15)); g.rect(cx - cw * 0.72, yy, cw * 1.44, 1.6, mix(a, WHITE, 0.35)); }
-        for j in 0..3 { let yy = ty + (fy - ty) * (0.25 + 0.22 * j as f32); let gl = 0.45 + 0.35 * (t * 1.6 + j as f32 + px * 9.0).sin(); g.rect(cx - cw * 0.16, yy, cw * 0.32, 8.0 * k, alpha(mix(th, WHITE, 0.3), gl)); g.fx_star(cx, yy + 4.0 * k, 17.0 * k, alpha(th, gl * 0.8)); }
-        g.fx_flame(vec2(cx, ty + 2.0), vec2(0.0, -1.0), 34.0 * k, 11.0 * k, mix(th, hex("#ff7a2a"), 0.35), WHITE, px * 20.0); }
-    san(g, x, y, w, h, t, th);
-}
-/// sàn đấu: nền đá phối cảnh và trận đồ, bắt đầu từ 66% chiều cao
-pub fn san(g: &Gfx, x: f32, y: f32, w: f32, h: f32, t: f32, th: Color) {
+/// sàn đấu: nền đá phối cảnh và trận đồ, bắt đầu từ 66% chiều cao, mép trên tan vào mặt đất của phông cảnh. dat: màu đất của phông
+pub fn san(g: &Gfx, x: f32, y: f32, w: f32, h: f32, t: f32, th: Color, dat: Color) {
     let s = g.s; let fy = y + h * 0.66; let v = |px: f32, py: f32, c: Color| Vertex::new(px * s, py * s, 0.0, 0.0, 0.0, c);
-    let (f0, f1) = (mix(hex("#2f4a52"), th, 0.16), hex("#0c1a20"));
-    draw_mesh(&Mesh { vertices: vec![v(x, fy, f0), v(x + w, fy, f0), v(x + w, y + h, f1), v(x, y + h, f1)], indices: vec![0, 1, 2, 0, 2, 3], texture: None });
+    let (f0, f1) = (mix(dat, hex("#16262c"), 0.35), mix(dat, hex("#070f13"), 0.78)); let m = fy + h * 0.10;
+    draw_mesh(&Mesh { vertices: vec![v(x, fy - h * 0.03, alpha(f0, 0.0)), v(x + w, fy - h * 0.03, alpha(f0, 0.0)), v(x + w, m, f0), v(x, m, f0), v(x + w, y + h, f1), v(x, y + h, f1)], indices: vec![0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5], texture: None });
     let (cx, cy) = (x + w / 2.0, fy + h * 0.165); let (rx, ry) = (w * 0.47, h * 0.145);
     g.ell(cx, cy + 9.0, rx, ry, 0.0, hex("#0a151a")); g.ell(cx, cy + 5.0, rx, ry, 0.0, mix(hex("#24363e"), th, 0.10)); g.ell(cx, cy, rx, ry, 0.0, mix(hex("#4a626c"), th, 0.16)); g.ell(cx, cy, rx * 0.93, ry * 0.92, 0.0, mix(hex("#30464f"), th, 0.12));
     g.fx_circle(cx, cy, rx * 0.92, ry / rx, alpha(mix(th, WHITE, 0.15), 0.5 + 0.12 * (t * 1.2).sin()));
     g.fx_floor(x, fy, w, y + h - fy, alpha(mix(th, WHITE, 0.6), 0.55));
 }
 pub fn arena_front(g: &Gfx, x: f32, y: f32, w: f32, h: f32, t: f32, th: Color) {
-    if !g.lq { g.fx_water(x, y, w, h, alpha(mix(th, hex("#b8fff4"), 0.7), 0.75)); }
+    if !g.lq { let tia = crate::phong::tia(); g.fx_water(x, y, w, h, alpha(mix(th, tia, 0.7), 0.75 * tia.a)); }
     for i in 0..14 { let k = i as f32; let u = (t * 0.05 * (1.0 + (k * 0.7).fract()) + k * 0.37).fract(); g.fx_star(x + (k * 0.618).fract() * w + (t * 0.5 + k).sin() * 14.0, y + h * (1.0 - u), 4.0 + 4.0 * (k * 0.43).fract(), alpha(mix(th, WHITE, 0.4), 0.55 * (u * 3.14).sin())); }
 }

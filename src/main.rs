@@ -33,6 +33,9 @@ mod tongbang;
 mod dinh;
 mod muc;
 mod muoico;
+mod phong;
+mod phong_bang;
+mod saoluu;
 #[cfg(test)] mod mophong;
 mod tran;
 mod tranh;
@@ -154,7 +157,7 @@ struct App {
     t: f32,
     sec: f32,
     unl: Vec<(&'static str, Panel)>, feed_t: f32, rings: Vec<(f32, f32, f32, Color)>, pillars: Vec<(f32, f32, Color)>,
-    lu: Option<Result<(String, usize, f64), String>>, lu_t: f32, race: Option<Race>, xa_k: usize, mon: Option<Mon>, mon_t: f32, pet_t: [f32; 4], pet_x: [f32; 4],
+    lu: Option<Result<(String, usize, f64), String>>, lu_t: f32, /* sao lưu ra tệp: đang chờ việc gì, bấm chọn tệp lúc nào */ sl: saoluu::Sl, sl_t: f32, race: Option<Race>, xa_k: usize, mon: Option<Mon>, mon_t: f32, pet_t: [f32; 4], pet_x: [f32; 4],
     ov: Vec<(egui_macroquad::egui::Rect, ui_eg::Ov)>, legs: Vec<(egui_macroquad::egui::Rect, egui_macroquad::egui::Rect, LegK)>,
     ask: Option<Ask>, db_n: String, db_p: String, egui_ok: bool,
     cau: Option<CauG>, cau_msg: String, bub: Option<BubG>,
@@ -784,8 +787,7 @@ impl App {
         if self.hsc.as_ref().map_or(true, |s| s.i != i) { self.hsc = Some(HScene { i, mons: vec![], fx: vec![], v: vec![], h: Default::default(), t: 0.0 }); }
         let hs: Vec<Fish> = self.st.fish.iter().filter(|f| f.tk == "map" && f.mp as usize == i).take(5).cloned().collect();
         let g = &self.g;
-        let tt = m_t(i); let c0 = alpha(rk_color(tt), 0.16);
-        let _ = c0; vfx::arena(g, x, y, w, h, self.t, mix(rk_color(tt), hex("#4ad0c8"), 0.4), i as f32 * 1.7 + 1.0);
+        let tt = m_t(i); self.nen_dat(i, x, y, w, h * 0.78, y + h * 0.70); vfx::san(g, x, y, w, h, self.t, mix(rk_color(tt), hex("#4ad0c8"), 0.4), phong::dat(phong::VUNG + i));
         let s = self.hsc.as_mut().unwrap(); s.t += dt;
         while s.mons.len() < (hs.len() + 1).max(2) { let mut f = ai_foes(m_cm(i), 1 + gen_range(0, 3))[0].f.clone(); f.n = any(&MP[i].mobs).to_string(); s.mons.push(Mob { f, x: 720.0 + r() as f32 * 80.0, y: 90.0 + r() as f32 * 220.0, hp: 1.0, ph: r() as f32 * 6.0, die: 0.0 }); }
         for (j, mo) in s.mons.iter_mut().enumerate() { if mo.die > 0.0 { mo.die += dt as f32; } else { mo.x += ((430.0 + (j % 3) as f32 * 80.0) - mo.x) * (dt as f32 * 1.4).min(1.0); } }
@@ -1036,11 +1038,11 @@ async fn main() {
     sound::set_on(st.mute == 0 && (std::env::var("NGU_BOT").is_err() || std::env::var("NGU_SOUND").is_ok()));
     let away = if loaded { st.away() } else { None };
     macroquad::window::gl_set_drawcall_buffer_capacity(60000, 240000); // gom được nhiều cá vào một lệnh vẽ
-    let fx = fx::load(); let ng = tranh::nap(&fx); let mut kc = chu::Chu::new(); kc.gan(&fx);
+    let fx = fx::load(); let ng = tranh::nap(&fx); phong::cho(phong::be(&st.bg)); let mut kc = chu::Chu::new(); kc.gan(&fx);
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, food: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -1087,7 +1089,7 @@ async fn main() {
         app.g.update();
         // nạp chữ theo đúng cỡ màn hình; chỉ hai lần, phòng khi khung đầu máy chưa báo đúng bề rộng
         if nap.1 < 2 && nap.0 != app.g.s { nap = (app.g.s, nap.1 + 1); let t0 = get_time(); let (n, tr) = app.g.nap_chu(); nhatky::tin(format!("Nạp sẵn {} chữ (cỡ {:.2}), {} trang, {:.0} ms", n, app.g.s, tr, (get_time() - t0) * 1000.0)); }
-        app.read_input();
+        app.read_input(); phong::don(); app.sl_buoc();
         if app.no.is_some() { app.no_step(get_frame_time().min(0.1)); }
         if app.man.is_some() { app.man_step(get_frame_time().min(0.1)); }
         // vừa cập nhật xong: mở trang có gì mới một lần

@@ -1,4 +1,4 @@
-// Phần Java chèn vào MainActivity: thư mục lưu game, kiểm tra và tải bản cập nhật, mở trình cài Android
+// Phần Java chèn vào MainActivity: thư mục lưu game, kiểm tra và tải bản cập nhật, mở trình cài Android, sao lưu ra tệp
 
 //% IMPORTS
 import android.app.DownloadManager;
@@ -198,6 +198,88 @@ import java.net.URL;
         boolean bao(long ns) { if (s == null) return false; s.reportActualWorkDuration(Math.max(1L, ns)); return true; }
     }
 
+    // ---- Sao lưu ra Tải xuống/DeNhatNguTong (Android 10 trở lên, không cần xin quyền). Gỡ game thì tệp vẫn còn.
+    private volatile int ngLuuTt = 0;       // 0 chưa ghi, 1 đang ghi, 2 xong, 3 lỗi, 4 máy không hỗ trợ
+    private volatile int ngTepTt = 0;       // 0 chưa chọn, 1 đang chọn, 2 đọc xong, 3 người chơi bỏ, 4 lỗi
+    private volatile String ngTepNoi = "";
+    public int ngLuuState() { return ngLuuTt; }
+    public int ngTepState() { return ngTepTt; }
+    public String ngTepText() { return ngTepNoi; }
+
+    // ghi đè tệp ten; gui: ghi xong thì mở khung gửi sang ứng dụng khác
+    public void ngLuuTep(final String ten, final String noi, final boolean gui) {
+        if (Build.VERSION.SDK_INT < 29) { ngLuuTt = 4; return; }
+        ngLuuTt = 1;
+        new Thread(new Runnable() { public void run() {
+            try {
+                final Uri u = NgTep.ghi(MainActivity.this, ten, noi);
+                ngLuuTt = u == null ? 3 : 2;
+                if (u == null || !gui) return;
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("text/plain");
+                        i.putExtra(Intent.EXTRA_STREAM, u);
+                        i.setClipData(ClipData.newRawUri("sao luu", u));
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Gửi bản sao lưu"));
+                    } catch (Throwable e) { ngLuuTt = 3; }
+                }});
+            } catch (Throwable e) { ngLuuTt = 3; }
+        }}).start();
+    }
+    // mở trình chọn tệp của máy
+    public void ngChonTep() {
+        ngTepTt = 1; ngTepNoi = "";
+        runOnUiThread(new Runnable() { public void run() {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, NG_CHON_TEP);
+            } catch (Throwable e) { ngTepTt = 4; }
+        }});
+    }
+    private static final int NG_CHON_TEP = 7719;
+    private void ngDocTep(final Uri u) {
+        if (u == null) { ngTepTt = 3; return; }
+        new Thread(new Runnable() { public void run() {
+            java.io.InputStream in = null;
+            try {
+                in = getContentResolver().openInputStream(u);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > 8000000) throw new Exception("lon qua"); }
+                ngTepNoi = o.toString("UTF-8");
+                ngTepTt = 2;
+            } catch (Throwable e) { ngTepTt = 4; } finally { try { if (in != null) in.close(); } catch (Throwable e) {} }
+        }}).start();
+    }
+    // để riêng một lớp: máy Android cũ không có MediaStore.Downloads thì lớp này không bao giờ được nạp
+    static class NgTep {
+        static Uri ghi(Context c, String ten, String noi) {
+            android.content.ContentResolver r = c.getContentResolver();
+            android.content.SharedPreferences p = c.getSharedPreferences("ng_sao_luu", 0);
+            String cu = p.getString(ten, "");
+            if (cu.length() > 0) { Uri u = Uri.parse(cu); if (viet(r, u, noi)) return u; }
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, ten);
+            v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+            v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/DeNhatNguTong");
+            Uri u = r.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (u == null || !viet(r, u, noi)) return null;
+            p.edit().putString(ten, u.toString()).apply();
+            return u;
+        }
+        // người chơi xóa tệp cũ thì mở sẽ lỗi, trả về false để tạo tệp mới
+        private static boolean viet(android.content.ContentResolver r, Uri u, String noi) {
+            java.io.OutputStream o = null;
+            try { o = r.openOutputStream(u, "wt"); if (o == null) return false; o.write(noi.getBytes("UTF-8")); o.flush(); return true; }
+            catch (Throwable e) { return false; } finally { try { if (o != null) o.close(); } catch (Throwable e) {} }
+        }
+    }
+
     public void ngOpenUrl(final String url) {
         runOnUiThread(new Runnable() {
             public void run() {
@@ -218,4 +300,8 @@ import java.net.URL;
             public void surfaceDestroyed(SurfaceHolder h) {}
             public void surfaceChanged(SurfaceHolder h, int f, int w, int c) { ngNhipHinh(h); }
         });
+//% END
+
+//% MAIN_ACTIVITY_ON_ACTIVITY_RESULT
+        if (requestCode == NG_CHON_TEP) ngDocTep(resultCode == RESULT_OK && data != null ? data.getData() : null);
 //% END

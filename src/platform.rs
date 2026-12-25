@@ -39,6 +39,14 @@ mod imp {
     pub fn download_progress() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngDownloadProgress", "()I")) } }
     pub fn install() -> bool { unsafe { with_env(|env| ndk_utils::call_bool_method!(env, ACTIVITY, "ngInstall", "()Z") != 0) } }
     pub fn copy(t: &str) { unsafe { with_env(|env| { let u = jstr(env, t); ndk_utils::call_void_method!(env, ACTIVITY, "ngCopy", "(Ljava/lang/String;)V", u) }) } }
+    /// ghi tệp vào Tải xuống/DeNhatNguTong ở luồng khác; gui: ghi xong thì mở khung gửi sang ứng dụng khác
+    pub fn luu_tep(ten: &str, noi: &str, gui: bool) { unsafe { with_env(|env| { let a = jstr(env, ten); let b = jstr(env, noi); ndk_utils::call_void_method!(env, ACTIVITY, "ngLuuTep", "(Ljava/lang/String;Ljava/lang/String;Z)V", a, b, gui as std::os::raw::c_int) }) } }
+    /// 0 chưa ghi, 1 đang ghi, 2 xong, 3 lỗi, 4 máy không hỗ trợ
+    pub fn luu_state() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngLuuState", "()I")) } }
+    pub fn chon_tep() { unsafe { with_env(|env| ndk_utils::call_void_method!(env, ACTIVITY, "ngChonTep", "()V")) } }
+    /// 0 chưa chọn, 1 đang chọn, 2 đọc xong, 3 người chơi bỏ, 4 lỗi
+    pub fn chon_state() -> i32 { unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngTepState", "()I")) } }
+    pub fn chon_text() -> String { unsafe { with_env(|env| { let o = ndk_utils::call_object_method!(env, ACTIVITY, "ngTepText", "()Ljava/lang/String;"); rstr(env, o) }) } }
     /// clipboard đọc trên luồng giao diện: gọi lần đầu để yêu cầu, các khung hình sau đọc kết quả
     pub fn paste() -> String { unsafe { with_env(|env| { let o = ndk_utils::call_object_method!(env, ACTIVITY, "ngPaste", "()Ljava/lang/String;"); rstr(env, o) }) } }
     /// tần số quét màn hình đang chạy, và cao nhất máy có
@@ -82,6 +90,14 @@ mod imp {
     pub fn nhip() -> &'static str { "máy tính" }
     pub fn cong(_us: i32) {}
     // máy tính: dùng tệp /tmp/ngu_clip.txt thay clipboard (để chạy thử)
+    // máy tính: tệp sao lưu nằm ở thư mục sao_luu cạnh bản lưu; NGU_TEP=<đường dẫn> là tệp người chơi "chọn"
+    static LUU: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+    pub fn luu_tep(ten: &str, noi: &str, _gui: bool) { let r = std::fs::create_dir_all("sao_luu").and_then(|_| std::fs::write(std::path::Path::new("sao_luu").join(ten), noi)); LUU.store(if r.is_ok() { 2 } else { 3 }, std::sync::atomic::Ordering::Relaxed); }
+    pub fn luu_state() -> i32 { LUU.load(std::sync::atomic::Ordering::Relaxed) }
+    fn tep() -> Option<String> { std::env::var("NGU_TEP").ok() }
+    pub fn chon_tep() {}
+    pub fn chon_state() -> i32 { match tep() { None => 3, Some(p) => if std::path::Path::new(&p).exists() { 2 } else { 4 } } }
+    pub fn chon_text() -> String { tep().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default() }
     pub fn copy(t: &str) { let _ = std::fs::write("/tmp/ngu_clip.txt", t); }
     pub fn paste() -> String { std::fs::read_to_string("/tmp/ngu_clip.txt").unwrap_or_default() }
 }

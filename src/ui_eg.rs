@@ -126,9 +126,10 @@ impl App {
         match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Bd => "f_bicanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
             p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
     }
+    /// chỗ vẽ tự do trong bảng, cắt gọn trong ô
     pub fn eg_draw(&mut self, ui: &mut eg::Ui, w: f32, h: f32, f: Box<dyn Fn(&Gfx, f32, eg::Pos2)>) -> eg::Pos2 {
         let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover());
-        let clip = ui.clip_rect(); let o = r.min;
+        let clip = ui.clip_rect().intersect(r); let o = r.min;
         if clip.intersects(r) { self.ov.push((clip, Box::new(move |g: &Gfx, t: f32| f(g, t, o)))); }
         o
     }
@@ -430,24 +431,7 @@ impl App {
         }
     }
     fn e_luu(&mut self, ui: &mut eg::Ui) {
-        txt(ui, "Mã sao lưu chứa toàn bộ tiến trình. Chép mã rồi dán vào ghi chú hoặc tin nhắn để giữ, hoặc để chuyển sang máy khác. Bản web cũng khôi phục được bằng mã này, và ngược lại.");
-        if wide(ui, "Chép mã sao lưu", true, true) { self.st.save(); let c = self.st.export_code(); crate::platform::copy(&c); self.say(format!("Đã chép mã ({} ký tự). Dán vào nơi an toàn nhé.", c.len())); }
-        h2(ui, "Khôi phục");
-        note(ui, "Chép mã ở máy cũ hoặc bản web, rồi bấm Đọc mã. Khôi phục sẽ thay toàn bộ bể hiện tại.");
-        if self.lu_t > 0.0 { self.lu_t -= get_frame_time(); if self.lu_t <= 0.0 { let c = crate::platform::paste(); self.lu = Some(match State::import_code(&c) { Ok(s) => Ok((c, s.fish.len(), s.xu)), Err(e) => Err(e) }); } }
-        if wide(ui, if self.lu_t > 0.0 { "Đang đọc..." } else { "Đọc mã đã chép" }, self.lu_t <= 0.0, false) { let _ = crate::platform::paste(); self.lu_t = 0.4; self.lu = None; }
-        match self.lu.clone() {
-            Some(Ok((c, n, xu))) => {
-                ui.label(RichText::new(format!("Mã hợp lệ: {} con cá, {} hạ thạch.", n, fmt_num(xu))).color(C_GREEN));
-                let cf = self.sell_confirm.as_ref().map_or(false, |(k, _)| k == "luu");
-                if wide(ui, if cf { "Bấm lần nữa để thay bể hiện tại" } else { "Khôi phục, thay bể hiện tại" }, true, cf) {
-                    if cf { if let Ok(s) = State::import_code(&c) { self.st = s; self.st.save(); self.lu = None; self.sell_confirm = None; self.cur = "chinh".into(); self.food.clear(); self.play = None; self.panel = Panel::None; self.say("Đã khôi phục bể cá."); } }
-                    else { self.sell_confirm = Some(("luu".into(), 5.0)); }
-                }
-            }
-            Some(Err(e)) => { ui.label(RichText::new(e).color(C_RED)); }
-            None => {}
-        }
+        self.e_sao_luu(ui);
         h2(ui, "Mã quà");
         if wide(ui, "Nhập mã quà", true, false) { self.ask_open(AskK::Gift, "Nhập mã quà".into(), String::new()); }
         if self.st.adm > 0 {

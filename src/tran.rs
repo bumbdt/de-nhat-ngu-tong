@@ -8,7 +8,8 @@ use eg::RichText;
 
 impl App {
     pub fn e_fight(&mut self, ui: &mut eg::Ui) {
-        let Some(b) = self.bt.as_ref() else { self.open(Panel::Tower); return }; let w = ui.available_width(); let het = b.end > 0 && b.done && b.cut.0 <= 0.0; let h = (ui.clip_rect().height() - if het { 210.0 } else { 162.0 }).clamp(w * 0.98, w * 1.42); self.leg(ui, LegK::Tran, h);
+        // lúc đánh và lúc xong sàn đấu cao bằng nhau, kẻo cảnh giật một cái khi hết trận
+        let Some(b) = self.bt.as_ref() else { self.open(Panel::Tower); return }; let w = ui.available_width(); let het = b.end > 0 && b.done && b.cut.0 <= 0.0; let h = (ui.clip_rect().height() - 176.0).clamp(w * 0.98, w * 1.64); self.leg(ui, LegK::Tran, h);
         // tuyệt kỹ
         let b = self.bt.as_ref().unwrap(); let ds: Vec<(usize, Fish, String, String, f32, bool, bool)> = b.u.iter().enumerate().filter(|(_, u)| !u.foe).map(|(i, u)| { let k = u.sks.get(u.si % u.sks.len().max(1)).cloned().unwrap_or_default(); (i, u.f.clone(), sk_name(&k).to_string(), sk_el(&k).to_string(), (u.rg / 100.0).min(1.0) as f32, u.hp > 0.0, u.hp > 0.0 && u.rg >= 100.0 && b.end == 0) }).collect();
         let mut tung = None; let tg = self.t; let auto = self.st.a_sk > 0;
@@ -54,7 +55,8 @@ impl App {
         let th = if let Some(i) = b.tb { let l = tongbang::TONG[i].le; if l.is_empty() { hex("#ffd84a") } else { hex(vs(&t("LE")[l][1])) } } else if b.mb.is_some() { hex("#ff5a4a") } else if let Some((c, _)) = b.ai { [hex("#4ad0c8"), hex("#5a9aff"), hex("#b07aff"), hex("#ffb04a"), hex("#ff6a8a")][(c as usize / 3) % 5] } else { [hex("#4ad0c8"), hex("#b07aff"), hex("#5a9aff"), hex("#ffb04a"), hex("#ff6a5a")][(b.n as usize / 5) % 5] };
         // boss thì đánh ngay tại vùng của nó, còn lại dùng võ đài chung
         let vung = b.mb.or(b.bc).or(if b.tg.is_some() { Some(self.st.tg_ai()) } else { None }); let th = vung.map_or(th, |i| { let c = &chuong::CH[i]; mix(hex(match c.nen.0 { "rung" => "#6ad08a", "hoang" => "#ff9a5a", "dem" => "#6a9aff", "tien" => "#c0a0ff", _ => "#4ad0c8" }), hex("#ff5a4a"), if b.u.iter().any(|u| u.cuong) { 0.55 } else { 0.12 }) });
-        if let Some(i) = vung { let (qx, qy) = (x + sh.x * 0.4, y + sh.y * 0.4); self.nen_chuong(i, qx, qy, aw, ah * 0.745); self.canh_chuong(i, qx, qy, aw, ah * 0.70, qy + ah * 0.655, 0.74); vfx::san(g, qx, qy, aw, ah, tm, th); } else { vfx::arena(g, x + sh.x * 0.4, y + sh.y * 0.4, aw, ah, tm, th, (b.n % 17) as f32 + b.ai.map_or(0.0, |a| a.0 as f32)); }
+        let (qx, qy) = (x + sh.x * 0.4, y + sh.y * 0.4); let noi = vung.unwrap_or_else(|| if b.nb.is_some() { 22 } else if b.tb.is_some() { 18 } else if let Some((c, _)) = b.ai { (c as usize * 25 / 46).min(24) } else { [15, 13, 18, 10, 21][(b.n as usize / 10) % 5] }); // tâm ma ở tế đàn, Vạn Tông Bảng ở sân tiên cung, vượt ải theo cảnh giới, tháp cứ mười tầng một cảnh
+        self.nen_dat(noi, qx, qy, aw, ah * 0.78, qy + ah * 0.70); if let Some(i) = vung { self.canh_chuong(i, qx, qy, aw, ah * 0.70, qy + ah * 0.655, 0.74); } vfx::san(g, qx, qy, aw, ah, tm, th, phong::dat(phong::VUNG + noi));
         let du = (ah - aw * 0.98).max(0.0); let vw = vfx::View { o: vec2(x, y + 62.0 * k + du * 0.78) + sh, k };
         // cá đứng dưới vẽ sau
         let trum = b.u.iter().find(|u| !u.sp.is_empty()).map(|u| vec2(u.x, u.y)); let mut tt: Vec<usize> = (0..b.u.len()).collect(); tt.sort_by(|p, q| b.u[*p].y.partial_cmp(&b.u[*q].y).unwrap_or(std::cmp::Ordering::Equal));

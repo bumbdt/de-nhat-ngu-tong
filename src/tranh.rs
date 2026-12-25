@@ -1,4 +1,4 @@
-// Tranh cỡ lớn (assets/canh.png, sinh bởi tools/nhan_dang/canh.py): đồ trang trí trong bể, đạo cụ các cảnh. Kèm chế độ sắp xếp đồ trong bể.
+// Tranh cỡ lớn (assets/canh.webp, đóng gói bởi tools/tranh_ai/do.py): đồ trang trí trong bể, đạo cụ các cảnh. Kèm chế độ sắp xếp đồ trong bể.
 use super::*;
 use crate::canh_bang::{CAO, T};
 use crate::da::{self, rgb};
@@ -7,11 +7,11 @@ use macroquad::miniquad::{MipmapFilterMode, TextureParams, TextureWrap};
 use macroquad::prelude::Vertex;
 
 /// ảnh webp (nén mất bớt, alpha nhân sẵn) thành mảng RGBA
-fn doc_webp(b: &[u8]) -> Result<Image, String> { let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(b)).map_err(|e| e.to_string())?; let (w, h) = d.dimensions(); let mut v = vec![0; d.output_buffer_size().ok_or("quá lớn")?]; d.read_image(&mut v).map_err(|e| e.to_string())?; if !d.has_alpha() { v = v.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(); } Ok(Image { bytes: v, width: w as u16, height: h as u16 }) }
+pub fn doc_webp(b: &[u8]) -> Result<Image, String> { let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(b)).map_err(|e| e.to_string())?; let (w, h) = d.dimensions(); let mut v = vec![0; d.output_buffer_size().ok_or("quá lớn")?]; d.read_image(&mut v).map_err(|e| e.to_string())?; if !d.has_alpha() { v = v.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(); } Ok(Image { bytes: v, width: w as u16, height: h as u16 }) }
 /// giải mã sáu ảnh lớn song song rồi đưa lên card đồ họa (ghi thời gian vào nhật ký)
 pub fn nap(fx: &Option<Material>) -> Option<nguoi::Ve> {
     let t0 = get_time(); let doc = |b: &'static [u8]| std::thread::spawn(move || Image::from_file_with_format(b, Some(ImageFormat::Png)).map_err(|e| format!("{:?}", e)));
-    let l = [("nhân dạng", "Ng", doc(include_bytes!("../assets/nguoi.png"))), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", doc(include_bytes!("../assets/canh.png"))), ("bản đồ", "Ln", doc(include_bytes!("../assets/nui.png"))), ("boss", "Bs", std::thread::spawn(|| doc_webp(include_bytes!("../assets/boss.webp")))), ("cá", "Ca", std::thread::spawn(|| doc_webp(include_bytes!("../assets/ca.webp"))))]; let mut ng = None;
+    let l = [("nhân dạng", "Ng", doc(include_bytes!("../assets/nguoi.png"))), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", std::thread::spawn(|| doc_webp(include_bytes!("../assets/canh.webp")))), ("bản đồ", "Ln", doc(include_bytes!("../assets/nui.png"))), ("boss", "Bs", std::thread::spawn(|| doc_webp(include_bytes!("../assets/boss.webp")))), ("cá", "Ca", std::thread::spawn(|| doc_webp(include_bytes!("../assets/ca.webp"))))]; let mut ng = None;
     for (ten, lay, h) in l {
         let im = match h.join() { Ok(Ok(i)) => i, Ok(Err(e)) => { nhatky::loi(format!("Không đọc được ảnh {}: {}", ten, e)); continue; } Err(_) => { nhatky::loi(format!("Giải mã ảnh {} bị lỗi", ten)); continue; } };
         let t = unsafe { let c = get_internal_gl().quad_context; let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
@@ -28,6 +28,12 @@ impl Gfx {
         let p = |a: f32, b: f32| { let (a, b) = ((a - q[6]) * k * lat, (b - q[7]) * k); vec2(x + a * cs - b * sn, y + a * sn + b * cs) * s }; let n = vec4(TRANH, 0.0, 0.0, 0.0); let (w, h) = (q[4], q[5]); let v: Vec<Vertex> = vec![vx(p(0.0, 0.0), u0, v0, c, n), vx(p(w, 0.0), u1, v0, c, n), vx(p(w, h), u1, v1, c, n), vx(p(0.0, h), u0, v1, c, n)];
         draw_mesh(&Mesh { vertices: v, indices: vec![0, 1, 2, 0, 2, 3], texture: None });
     }
+    /// như trên nhưng đung đưa theo nước: gốc đứng yên, càng xa gốc càng lay nhiều (rong, tán cây lay ở ngọn; sứa, tua đèn lay ở đuôi). bien: biên độ, nh: nhịp
+    pub fn tranh_dua(&self, ten: &str, x: f32, y: f32, k: f32, t: f32, bien: f32, nh: f32, c: Color) {
+        let Some(q) = o(ten) else { return }; if self.fx.is_none() { return; } let s = self.s; let (w, h) = (q[4], q[5]); let n = vec4(TRANH, 0.0, 0.0, 0.0); let (nx, ny) = (4usize, 10usize); let mut v = Vec::with_capacity((nx + 1) * (ny + 1)); let dai = q[7].max(h - q[7]).max(1.0);
+        for i in 0..=ny { let b = i as f32 / ny as f32; for j in 0..=nx { let a = j as f32 / nx as f32; let (px, py) = (a * w - q[6], b * h - q[7]); let xa = (py.abs() / dai).min(1.0); let lay = bien * xa.powf(1.4) * ((t * nh + py.abs() * 0.045).sin() + 0.35 * (t * nh * 1.7 + a * 5.0 + py * 0.03).sin());
+            v.push(vx(vec2(x + (px + lay) * k, y + (py + lay.abs() * 0.10) * k) * s, (q[0] + a * q[2]) / 2048.0, (q[1] + b * q[3]) / CAO, c, n)); } } crate::fx::grid(v, nx + 1);
+    }
 }
 
 /// cách bày một món: tên, tranh, chỗ mặc định (phần của bể), cỡ, kiểu (0 đứng dưới đáy, 1 treo từ mặt nước, 2 lơ lửng, 3 trải ngang bể)
@@ -36,36 +42,36 @@ const fn b(k: &'static str, t: &'static str, x: f32, y: f32, z: f32, kieu: u8) -
 pub const BAY: [Bay; 21] = [
     b("ngai", "ngai", 0.50, 0.900, 1.0, 0),
     b("quang", "", 0.50, 0.20, 1.0, 3), b("cung", "d_cung", 0.50, 0.872, 1.06, 0), b("nui", "d_nui", 0.84, 0.876, 0.96, 0), b("cay", "d_cay", 0.17, 0.880, 1.04, 0), b("tau", "d_tau", 0.72, 0.896, 0.92, 0), b("mon", "d_mon", 0.34, 0.902, 0.92, 0), b("thap", "d_thap", 0.60, 0.890, 1.0, 0),
-    b("cau", "d_cau", 0.45, 0.925, 0.92, 0), b("san", "d_san", 0.24, 0.930, 0.92, 0), b("neo", "d_neo", 0.90, 0.932, 0.86, 0), b("sen", "d_sen", 0.62, 0.945, 0.82, 0), b("ruong", "d_ruong", 0.78, 0.950, 0.82, 0), b("rong", "", 0.08, 0.930, 1.0, 0),
-    b("sui", "d_sui", 0.54, 0.958, 0.86, 0), b("da", "", 0.12, 0.962, 1.0, 0), b("so", "d_so", 0.33, 0.965, 0.82, 0), b("sao", "d_sao", 0.46, 0.978, 0.78, 0), b("den", "d_den", 0.68, 0.0, 1.0, 1), b("sua", "d_sua", 0.20, 0.34, 0.9, 2), b("chau", "d_chau", 0.82, 0.46, 0.92, 2),
+    b("cau", "d_cau", 0.45, 0.925, 0.92, 0), b("san", "d_san", 0.24, 0.930, 0.92, 0), b("neo", "d_neo", 0.90, 0.932, 0.86, 0), b("sen", "d_sen", 0.62, 0.945, 0.82, 0), b("ruong", "d_ruong", 0.78, 0.950, 0.82, 0), b("rong", "rong", 0.08, 0.930, 1.0, 0),
+    b("sui", "d_sui", 0.54, 0.958, 0.86, 0), b("da", "da", 0.12, 0.962, 1.0, 0), b("so", "d_so", 0.33, 0.965, 0.82, 0), b("sao", "d_sao", 0.46, 0.978, 0.78, 0), b("den", "d_den", 0.68, 0.0, 1.0, 1), b("sua", "d_sua", 0.20, 0.34, 0.9, 2), b("chau", "d_chau", 0.82, 0.46, 0.92, 2),
 ];
 /// vẽ một món tại p; h: chiều cao bể (để treo, bong bóng nổi), xa: 0 gần .. 1 xa thì tối và ngả màu nước
 pub fn ve_mon(g: &Gfx, m: &Bay, p: Vec2, z: f32, t: f32, xa: f32, h: f32) {
-    let c = Color::new(1.0 - 0.34 * xa, 1.0 - 0.20 * xa, 1.0 - 0.16 * xa, 1.0); let sd = m.x * 17.0; let sao = |dx: f32, dy: f32, r: f32, k: Color, f: f32| { let q = (t * f + dx + sd).sin(); if q > 0.0 { g.fx_star(p.x + dx * z, p.y + dy * z, r * z * q, k); } };
+    let c = Color::new(1.0 - 0.34 * xa, 1.0 - 0.20 * xa, 1.0 - 0.16 * xa, 1.0); let sd = m.x * 17.0;
     match m.k {
-        "rong" => { for (i, (dx, l)) in [(-16.0f32, 74.0f32), (-5.0, 104.0), (8.0, 88.0), (18.0, 62.0)].iter().enumerate() { if !g.fx_kelp(p.x + dx * z, p.y, l * z, 10.0 * z, t + i as f32, hex(["#1f7a5a", "#2f8a3e", "#227a6a", "#3a8a34"][i]), hex(["#a8f0b0", "#d0f07a", "#8af0d8", "#c8e87a"][i])) { g.line(p.x + dx * z, p.y, p.x + dx * z, p.y - l * z, 4.0, hex("#3f8a4a")); } } }
-        "da" => { for (dx, dy, rx, ry, k, s) in [(-20.0f32, -7.0f32, 24.0f32, 17.0f32, "#7a8088", 3.0f32), (14.0, -5.0, 19.0, 13.0, "#8a8478", 8.0), (-2.0, -20.0, 15.0, 11.0, "#949aa2", 5.0), (30.0, -2.0, 10.0, 7.0, "#6f757c", 1.4)] { if !g.fx_rock(p.x + dx * z, p.y + dy * z, rx * z, ry * z, hex(k), hex("#5aa060"), s) { g.ell(p.x + dx * z, p.y + dy * z, rx * z, ry * z, 0.0, hex(k)); } } }
         "quang" => { // rèm sáng: mỗi dải là một dây lượn, sáng ở mép dưới, mờ dần lên trên
             for i in 0..4 { let k = i as f32; let col = [hex("#5affb0"), hex("#6ac8ff"), hex("#b48aff"), hex("#ff9ad8")][i]; let n = 34; let cao = (92.0 - k * 12.0) * z; let mut v = vec![]; let mut ids: Vec<u16> = vec![];
                 for j in 0..=n { let u = j as f32 / n as f32; let x = p.x + (u - 0.5) * 440.0 * z; let y = p.y + (22.0 + k * 17.0) * z + ((t * 0.42 + u * 5.5 + k * 1.9).sin() * 17.0 + (t * 0.21 + u * 12.0 + k).sin() * 8.0) * z; let a = 0.30 * (u * 3.14).sin() * (0.62 + 0.38 * (t * 0.8 + u * 19.0 + k * 2.0).sin()); for (yy, aa) in [(y - cao, 0.0), (y - cao * 0.35, a * 0.55), (y, a), (y + 7.0 * z, 0.0)] { v.push(Vertex::new(x * g.s, yy * g.s, 0.0, 0.0, 0.0, alpha(col, aa))); } }
                 for j in 0..n as u16 { for r in 0..3u16 { let q = j * 4 + r; ids.extend_from_slice(&[q, q + 4, q + 1, q + 1, q + 4, q + 5]); } } draw_mesh(&Mesh { vertices: v, indices: ids, texture: None }); }
         }
-        "den" => { let gx = (t * 0.7 + sd).sin() * 0.07; g.line(p.x, p.y - 6.0, p.x, p.y + 4.0, 1.6, hex("#ffd86a")); g.fx_star(p.x - gx * 46.0, p.y + 46.0 * z, 74.0 * z, alpha(hex("#ff9a4a"), 0.34 + 0.06 * (t * 2.0).sin())); g.tranh(m.t, p.x, p.y, z, gx, 1.0, WHITE); }
-        "sua" => { let y = p.y + (t * 0.8).sin() * 9.0; let co = 1.0 + 0.05 * (t * 1.6).sin(); g.fx_star(p.x, y, 78.0 * z, alpha(hex("#a87aff"), 0.42)); g.tranh(m.t, p.x + (t * 0.45).sin() * 8.0, y, z * co, (t * 0.7).sin() * 0.10, 1.0, Color::new(1.0, 1.0, 1.0, 0.94)); }
-        "chau" => { let y = p.y + (t * 0.9).sin() * 5.0; g.fx_aura(p.x, y - 48.0 * z, 52.0 * z, alpha(hex("#5ac8ff"), 0.45), WHITE, 3, 4.0); g.tranh(m.t, p.x, y, z, 0.0, 1.0, WHITE); for j in 0..4 { let a = t * 1.1 + j as f32 * 1.57; g.fx_star(p.x + a.cos() * 36.0 * z, y - 48.0 * z + a.sin() * 12.0 * z, 9.0 * z, hex("#c8f4ff")); } }
+        "den" => { let gx = (t * 0.7 + sd).sin() * 0.07; g.line(p.x, p.y - 6.0, p.x, p.y + 4.0, 1.6, hex("#ffd86a")); g.fx_quang(p.x - gx * 40.0, p.y + 38.0 * z, 62.0 * z, alpha(hex("#ff9a4a"), 0.40 + 0.06 * (t * 2.0).sin())); g.tranh_dua(m.t, p.x, p.y, z, t, 5.0, 1.3, WHITE); }
+        "sua" => { let y = p.y + (t * 0.8).sin() * 9.0; let co = 1.0 + 0.05 * (t * 1.6).sin(); g.fx_star(p.x, y, 78.0 * z, alpha(hex("#a87aff"), 0.42)); g.tranh_dua(m.t, p.x + (t * 0.45).sin() * 8.0, y, z * co, t, 7.0, 1.6, Color::new(1.0, 1.0, 1.0, 0.94)); }
+        "chau" => { let y = p.y + (t * 0.9).sin() * 5.0; let yo = y - o(m.t).map_or(60.0, |q| q[5] * 0.66) * z; g.fx_aura(p.x, yo, 56.0 * z, alpha(hex("#5ac8ff"), 0.45), WHITE, 3, 4.0); g.tranh(m.t, p.x, y, z, 0.0, 1.0, WHITE); for j in 0..4 { let a = t * 1.1 + j as f32 * 1.57; g.fx_star(p.x + a.cos() * 40.0 * z, yo + a.sin() * 12.0 * z, 9.0 * z, hex("#c8f4ff")); } }
         _ => {
-            if m.k == "mon" { g.fx_vortex(p.x, p.y - 48.0 * z, 26.0 * z, 1.5, alpha(hex("#ffd86a"), 0.55), WHITE, 0.5); }
-            g.tranh(m.t, p.x, p.y, z, 0.0, 1.0, c);
+            // chỗ sáng ghi theo phần của tranh: ngang tính từ giữa, cao tính từ chân lên
+            let (w, h0) = o(m.t).map_or((80.0, 80.0), |q| (q[4], q[5])); let vt = |dx: f32, dy: f32| vec2(p.x + dx * w * z, p.y + (3.0 - dy * h0) * z); let sao = |dx: f32, dy: f32, r: f32, k: u32, f: f32| { let q = (t * f + dx * 9.0 + sd).sin(); if q > 0.0 { let v = vt(dx, dy); g.fx_star(v.x, v.y, r * z * q, Color::from_hex(k)); } };
+            let den = |dx: f32, dy: f32, r: f32| { let v = vt(dx, dy); g.fx_quang(v.x, v.y, (r + 2.0 * (t * 2.0 + dx * 20.0).sin()) * z, Color::new(1.0, 0.78, 0.42, 0.42)); };
+            if m.k == "mon" { let v = vt(0.0, 0.31); g.fx_vortex(v.x, v.y, 0.125 * w * z, 1.4, alpha(hex("#ffd86a"), 0.55), WHITE, 0.5); }
+            match m.k { "rong" => for (dx, k, tr) in [(-17.0, 0.74, 2.1), (16.0, 0.86, 4.0), (0.0, 1.0, 0.0)] { g.tranh_dua(m.t, p.x + dx * z, p.y - if tr > 0.0 { 3.0 * z } else { 0.0 }, z * k, t + tr, 11.0, 1.25, c); }, "cay" => g.tranh_dua(m.t, p.x, p.y, z, t, 1.6, 0.8, c), "sen" => g.tranh_dua(m.t, p.x, p.y, z, t, 1.8, 0.9, c), _ => g.tranh(m.t, p.x, p.y, z, 0.0, 1.0, c) }
             match m.k {
-                "sui" => { for i in 0..7 { let q = (t * 0.34 + i as f32 * 0.143).fract(); let r = (2.0 + 3.6 * q) * z; g.ring(p.x + (q * 9.0 + i as f32 * 2.0).sin() * 7.0 * z, p.y - 42.0 * z - q * h * 0.62, r, 1.0, Color::new(0.88, 1.0, 1.0, 0.65 * (1.0 - q))); } }
-                "ruong" => { sao(-14.0, -50.0, 13.0, hex("#ff9aa8"), 2.1); sao(12.0, -53.0, 14.0, hex("#a8e8ff"), 1.7); sao(4.0, -46.0, 17.0, hex("#ffe89a"), 2.6); }
-                "ngai" => { sao(0.0, -98.0, 24.0, hex("#ffe89a"), 1.3); sao(-46.0, -44.0, 13.0, hex("#ffd86a"), 1.9); sao(46.0, -44.0, 13.0, hex("#ffd86a"), 2.2); }
-                "so" => sao(0.0, -22.0, 20.0, WHITE, 1.5), "sen" => { sao(0.0, -56.0, 16.0, hex("#ffc8e8"), 1.6); sao(-22.0, -34.0, 11.0, WHITE, 2.2); sao(26.0, -30.0, 11.0, hex("#ffe89a"), 1.9); }
-                "nui" => { for (dx, dy, f) in [(0.0, -96.0, 1.3), (-40.0, -52.0, 1.9), (54.0, -58.0, 1.6), (16.0, -44.0, 2.3)] { sao(dx, dy, 18.0, hex("#fff0a8"), f); } }
-                "cay" => { for i in 0..9 { let q = (t * 0.10 + i as f32 * 0.111).fract(); let a = i as f32 * 2.4; g.fx_star(p.x + (a.cos() * 60.0 + (t * 0.8 + a).sin() * 8.0) * z, p.y - (150.0 - q * 130.0) * z, 8.0 * z, alpha(hex("#c8ff9a"), (q * 3.14).sin() * 0.9)); } }
-                "cung" => { for (dx, dy) in [(0.0, -36.0), (-24.0, -34.0), (24.0, -34.0), (-72.0, -30.0), (72.0, -30.0), (0.0, -88.0)] { g.fx_star(p.x + dx * z, p.y + dy * z, (17.0 + 2.5 * (t * 2.0 + dx).sin()) * z, alpha(hex("#ffd88a"), 0.55)); } sao(0.0, -155.0, 24.0, hex("#ffe8a8"), 1.2); }
-                "thap" => { for i in 0..4 { g.fx_star(p.x, p.y - (17.0 + i as f32 * 30.0) * z, (13.0 + 2.0 * (t * 1.8 + i as f32).sin()) * z, alpha(hex("#ffd88a"), 0.55)); } }
-                "mon" => { sao(-29.0, -73.0, 13.0, hex("#ffe89a"), 1.8); sao(29.0, -73.0, 13.0, hex("#ffe89a"), 2.2); sao(0.0, -134.0, 15.0, hex("#ffb0a0"), 1.4); }
+                "sui" => { let v = vt(0.0, 0.84); g.fx_quang(v.x, v.y, 20.0 * z, Color::new(0.4, 1.0, 0.95, 0.40)); for i in 0..7 { let q = (t * 0.34 + i as f32 * 0.143).fract(); let r = (2.0 + 3.6 * q) * z; g.ring(p.x + (q * 9.0 + i as f32 * 2.0).sin() * 7.0 * z, v.y - q * h * 0.62, r, 1.0, Color::new(0.88, 1.0, 1.0, 0.65 * (1.0 - q))); } }
+                "ruong" => { sao(-0.14, 0.55, 14.0, 0xff9aa8, 2.1); sao(0.23, 0.53, 15.0, 0xa8e8ff, 1.7); sao(0.06, 0.58, 18.0, 0xffe89a, 2.6); }
+                "so" => sao(-0.02, 0.52, 22.0, 0xffffff, 1.5), "sen" => { let v = vt(0.0, 0.64); g.fx_quang(v.x, v.y, 26.0 * z, Color::new(1.0, 0.88, 0.55, 0.35)); sao(-0.22, 0.66, 12.0, 0xffffff, 2.2); sao(0.27, 0.78, 14.0, 0xffc8e8, 1.6); }
+                "nui" => { sao(0.02, 0.95, 22.0, 0xfff0a8, 1.3); sao(-0.33, 0.40, 15.0, 0xffb0b8, 1.9); sao(0.38, 0.40, 15.0, 0xb0ffc0, 1.6); sao(0.12, 0.76, 17.0, 0xfff0a8, 2.3); }
+                "cay" => { for i in 0..9 { let q = (t * 0.10 + i as f32 * 0.111).fract(); let a = i as f32 * 2.4; let v = vt(a.cos() * 0.36, 0.86 - q * 0.74); g.fx_star(v.x + (t * 0.8 + a).sin() * 8.0 * z, v.y, 8.0 * z, alpha(hex("#c8ff9a"), (q * 3.14).sin() * 0.9)); } }
+                "cung" => { den(0.0, 0.35, 26.0); den(-0.214, 0.353, 17.0); den(0.226, 0.353, 17.0); sao(-0.13, 0.95, 17.0, 0xffe8a8, 1.2); sao(0.13, 0.95, 17.0, 0xffe8a8, 1.5); }
+                "thap" => { for (dy, r) in [(0.768, 13.0), (0.61, 14.0), (0.446, 16.0), (0.194, 22.0)] { den(0.0, dy, r); } }
+                "mon" => { sao(-0.17, 0.41, 14.0, 0xffe89a, 1.8); sao(0.17, 0.41, 14.0, 0xffe89a, 2.2); sao(-0.14, 0.95, 15.0, 0xffe0a0, 1.4); sao(0.13, 0.95, 15.0, 0xffe0a0, 1.7); }
                 _ => {}
             }
         }
