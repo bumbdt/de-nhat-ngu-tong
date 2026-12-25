@@ -135,10 +135,7 @@ impl App {
         h2(ui, "Đan dược đặc biệt"); let dan = t("DAN");
         for k in 1..7usize { let d = &dan[k]; let c = vf(&d[3]); let ok = self.st.ngoc >= c && !(k == 1 && (f.full9() || f.lv >= 459)) && !(k == 5 && f.hk > 0) && !(k == 6 && !f.bd_bad()); if row_i(ui, &format!("dan{}", k), vs(&d[0]), vs(&d[1]), &format!("{} ngọc", c), ok) { let m = self.st.dan(i, k); self.say(m); self.st.save(); } }
         if f.cg > 8 && f.hl == 0 { h2(ui, "Hóa giao"); if row_i(ui, "of_lua", "Vượt Long Môn", if f.rk() > 3 { "Thành giao long, sức mạnh x1,5. Muốn thành rồng thật thì đi hết Hành trình" } else { "Cần cá từ Đế phẩm trở lên" }, "50 ngọc", f.rk() > 3 && self.st.ngoc >= 50.0) { let m = self.st.dragon(i); self.say(m); self.st.save(); } }
-        if f.cg + 4 >= PTC {
-            h2(ui, "Phi thăng"); let why = self.st.pt_why(i); let cf = self.sell_confirm.as_ref().map_or(false, |(c, _)| *c == format!("pt{}", f.id)); note(ui, "Đệ tử rời tông môn bay lên thượng giới, tên khắc lên Phi Thăng Bảng. Mỗi điểm tiên duyên cho mọi đệ tử kinh nghiệm +3%, sức mạnh, máu, linh lực +2% vĩnh viễn.");
-            if row_i(ui, "f_phithang", &format!("Nhận {} tiên duyên", State::pt_td(&f)), &why, if cf { "Bấm lần nữa" } else { "Phi thăng" }, why.is_empty()) { if cf { if self.kp.is_none() && self.kiep_pt(i) { self.sell_confirm = None; return; } } else { self.sell_confirm = Some((format!("pt{}", f.id), 5.0)); } }
-        }
+        if f.cg + 4 >= PTC { h2(ui, "Phi thăng"); if row_i(ui, "f_phithang", &format!("Nhận {} tiên duyên", State::pt_td(&f)), "Cả tông mạnh lên mãi, mỗi ngày có linh thạch gửi về, gặp boss thì mời xuống đánh giúp", "Xem", true) { self.go(Panel::Ptb); return; } }
     }
     fn hs_mach(&mut self, ui: &mut eg::Ui, i: usize) {
         let f = self.st.fish[i].clone(); let w = ui.available_width();

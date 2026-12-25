@@ -215,7 +215,6 @@ pub struct Khung { c: Color, st: f32, m: eg::Margin }
 impl Khung {
     pub fn the() -> Khung { Khung { c: rgb(0x1a343a), st: THE, m: eg::Margin::symmetric(10, 8) } }
     pub fn fill(mut self, c: eg::Color32) -> Khung { let a = c.to_srgba_unmultiplied(); self.c = Color::from_rgba(a[0], a[1], a[2], a[3]); self }
-    pub fn corner_radius(self, _: impl Into<eg::CornerRadius>) -> Khung { self }
     pub fn kieu(mut self, st: f32) -> Khung { self.st = st; self }
     pub fn inner_margin(mut self, m: impl Into<eg::Margin>) -> Khung { self.m = m.into(); self }
     pub fn show<R>(self, ui: &mut eg::Ui, f: impl FnOnce(&mut eg::Ui) -> R) -> eg::InnerResponse<R> {

@@ -29,7 +29,7 @@ const fn m(k: &'static str, n: &'static str, el: &'static str, ng: Ng, q: &'stat
 /// cấp huyết mạch để thức tỉnh tuyệt kỹ thứ hai
 pub const TINH: u32 = 8;
 
-pub const SK: [Sk; 183] = [
+pub const SK: [Sk; 193] = [
     // ---- linh căn ----
     s("kim1", "Kim Quang Trảm", "kim", L(0), &[St(1.9)], Bay, "tram"),
     s("kim4", "Nhuệ Kim Liên Trảm", "kim", L(4), &[Mul(3, 0.6), Mau(4, 0.16)], Cham, "tram"),
@@ -223,4 +223,15 @@ pub const SK: [Sk; 183] = [
     m("q23", "Mặc Lân Kiếm Ý", "kim", Q, &[Xuyen(2.0), Pha(5.0, 0.2)], Tia, "kiem", 0xb8a8ff),
     s("q24", "Vô Quang Chi Nhãn", "hoa", Q, &[Aoe(1.1), Cam(1.5)], Troi, "mat"),
     s("q25", "Quy Khư Chung Khúc", "hoa", Q, &[Aoe(1.3), Giai, Yeu(6.0, 0.2)], Troi, "huyet"),
+    // ---- chiêu riêng của mười chủ vị diện ----
+    s("v1", "Nhất Trản Thanh Hà", "thuy", Q, &[Aoe(0.8), Hoi(6.0, 1.0)], Cuon, "song"),
+    s("v2", "Khát Sa Loạn Đao", "tho", Q, &[Mul(4, 0.46), Mau(3, 0.14)], Cham, "tram"),
+    s("v3", "Vạn Đăng Tề Diệt", "thuy", Q, &[Aoe(0.8), Cam(1.3)], Troi, "mat"),
+    m("v4", "Tam Bách Niên Nhất Kiếm", "kim", Q, &[Xuyen(1.9), Pha(5.0, 0.18)], Tia, "kiem", 0x9fd0ff),
+    s("v5", "Phù Đảo Lạc Nhật", "hoa", Q, &[Aoe(0.9), Burn(5.0, 0.9)], Troi, "matroi"),
+    s("v6", "Vạn Tộc Đồng Thanh", "tho", Q, &[Aoe(0.8), Buff(7.0, 0.22)], Roi, "an"),
+    s("v7", "Thiên Môn Bế Tỏa", "kim", Q, &[St(1.6), Cam(1.6), Sh(1.1)], No, "xich"),
+    s("v8", "Đại Mộng Sơ Tỉnh", "moc", Q, &[Aoe(0.9), Stun(1.0)], Roi, "nui"),
+    m("v9", "Điên Đảo Càn Khôn", "hoa", Q, &[Aoe(0.9), Yeu(6.0, 0.22), Ne(5.0, 0.25)], No, "xoay", 0xc080ff),
+    m("v10", "Thiên Đạo Hồi Mâu", "kim", Q, &[Aoe(1.2), Giai, Hutno(14.0)], Troi, "mat", 0xffe090),
 ];

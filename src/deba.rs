@@ -103,7 +103,7 @@ impl State {
     pub fn take_cong(&mut self) { let (x, b, _) = self.cong(); self.xu += x; self.bn += b; self.cong = now_ms(); }
     pub fn war_start(&mut self, i: usize) -> Option<War> {
         let sw = self.wd[i].s >= 5; let s = if sw { 3 } else { self.wd[i].s }; let p = self.army_p();
-        if p <= 0.0 { return None; }
+        if p <= 0.0 || !sw && s >= crate::chuvd::TRAI { return None; }
         let em = self.w_p(i, s); let e = em * if self.has_r("sat") { 0.92 } else { 1.0 };
         if sw { self.wd[i].cd = now_ms() + 10.0 * 60000.0; }
         let mut w = War { i, s, sw, o: p, om: p, e, em, rd: 0, t: 0.0, inn: 0, hint: "", log: String::new(), end: 0, fx: vec![] };
@@ -136,9 +136,9 @@ impl State {
         let mut t = if ok {
             let b = (self.w_bn(w.i, w.s) * m).round().max(1.0); let x = (self.w_xu(w.i, w.s) * m * (1.0 + self.tp("thon"))).round(); let ng = if w.sw { 0.0 } else { 1.0 + w.i as f64 };
             self.bn += b; self.xu += x; self.ngoc += ng; self.st_add("wd", 1.0);
-            if !w.sw { self.wd[w.i].s += 1; }
+            if !w.sw { self.wd[w.i].s = (self.wd[w.i].s + 1).min(crate::chuvd::TRAI); }
             for gi in 0..4 { let g = self.qd[gi].g.clone(); if let Some(fi) = self.find(&g) { let f = &mut self.fish[fi]; let v = f.need() * 0.05; State::add_exp(f, v); f.tm += 2.0; } }
-            format!("{} Thu {} hạ thạch{} và {} bản nguyên.", if self.wd[w.i].s >= 5 && !w.sw { format!("{} chịu thua, trao cờ cho bạn!", WD[w.i].0) } else { "Đại thắng!".into() }, fmt_num(x), if ng > 0.0 { format!(", {} ngọc", ng) } else { String::new() }, b)
+            format!("{} Thu {} hạ thạch{} và {} bản nguyên.", if w.sw { "Dẹp yên thủy quái!".to_string() } else if self.wd[w.i].s >= crate::chuvd::TRAI { format!("Phá sạch bốn thủy trại, {} yếu hẳn đi!", crate::muoico::VD[w.i].chu) } else { format!("Phá xong thủy trại thứ {}!", self.wd[w.i].s) }, fmt_num(x), if ng > 0.0 { format!(", {} ngọc", ng) } else { String::new() }, b)
         } else if ret { "Đã rút quân an toàn.".into() } else { "Đại quân tan vỡ. Hãy chiêu thêm quân, luyện binh hoặc đổi chủ tướng.".into() };
         if dead > 0.0 { t += &format!(" Thương vong {} quân.", fmt_num(dead)); }
         t

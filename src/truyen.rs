@@ -86,6 +86,7 @@ impl App {
             "mac" => { g.fx_quang(x, y - 130.0, 150.0, Color::new(0.45, 0.25, 0.95, 0.30 * m)); if i >= 21 || i == 17 { g.quai("giao", x + 16.0, y - 4.0, 1.02, lat, t * 0.7, 0.0, 0.0, 0.72, Color::new(0.75, 0.6, 1.0, 0.50 * m)); } g.quai("mac", x + 4.0, y, 1.08, lat, t, 0.0, 0.0, 0.0, c); }
             "rua" | "ha" | "su" => { let k = match ai { "rua" => 1.10, "ha" => 1.04, _ => 1.10 }; g.quai(ai, x, y, k, lat, t, 0.0, 0.0, 0.0, c); }
             "cua" | "ho" => { let (_, h, _, _) = quai::co(ai); g.quai(ai, x, y, (190.0 / h.max(1.0)).min(0.72), lat, t, 0.0, 0.0, 0.0, c); }
+            _ if i >= SO && quai::o(chuvd::TR[(i - SO).clamp(1, 10) - 1]).is_some() => { let j = (i - SO).clamp(1, 10) - 1; let sp = chuvd::TR[j]; let (w, h, _, _) = quai::co(sp); let k = (270.0 / w.max(1.0)).min(300.0 / h.max(1.0)); g.fx_quang(x, y - h * k * 0.5, 170.0, alpha(hex(WD[j].2), 0.34 * m)); g.quai(sp, x, y, k, lat, t, 0.0, 0.0, 0.0, c); }
             _ if i >= SO => { let j = (i - SO).clamp(1, 10) - 1; let (f, lk) = muoico::chu(j); let c = hex(WD[j].2); let yy = y - 104.0 + (t * 1.2).sin() * 6.0; g.fx_quang(x, yy, 150.0, alpha(c, 0.38 * m)); g.fx_aura(x, yy, 128.0, alpha(c, 0.45 * m), WHITE, 5, 1.0); g.fish(&f.k, &lk, x, yy, 60.0, -lat, t * 1.3, 0.0, 0.5 + 0.5 * dn); }
             _ => { let sp = CH[i].sp; let (w, h, _, _) = quai::co(sp); let k = (276.0 / w.max(1.0)).min(310.0 / h.max(1.0)); g.fx_quang(x, y - h * k * 0.5, 170.0, Color::new(1.0, 0.35, 0.25, 0.22 * m)); g.quai(sp, x, y, k, lat, t, 0.0, 0.0, 0.0, c); }
         }

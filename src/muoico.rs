@@ -51,6 +51,8 @@ fn so_vn(v: f64) -> String { format!("{:.1}", v).replace('.', ",").trim_end_matc
 impl Quan {
     /// quân số còn mấy phần: hết quân thì cờ vẫn tới nhưng chỉ còn nửa sức
     fn suc(&self) -> f64 { (0.5 + 0.5 * self.d.iter().sum::<f64>() / 4.0) * (1.0 + 0.3 * self.d[2]) }
+    /// thật ngắn, cho ô nhỏ
+    pub fn ngan(&self) -> String { format!("mất tới {}% máu", so_vn(self.co as f64 * PHAN * self.suc() * 100.0)) }
     pub fn mo_ta(&self) -> String { format!("đánh mất tới {}% máu boss, khiên {:.0}% và hồi {:.0}% máu cho đội, cướp {:.0} nộ của boss", so_vn(self.co as f64 * PHAN * self.suc() * 100.0), KHIEN * self.d[0] * 100.0, HOI * self.d[3] * 100.0, NO * self.d[1]) }
 }
 impl Battle {

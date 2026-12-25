@@ -21,12 +21,14 @@ CO = {
     "long": (312, 304), "giao": (318, 318), "kinh": (340, 236), "xa": (330, 300), "ho": (322, 240), "hau": (286, 280), "sa": (300, 252), "ve": (252, 300), "do": (280, 296),
     "con": (388, 312), "roi": (214, 292), "sua": (274, 296), "quy": (344, 262), "bang": (324, 312), "mac": (250, 306), "cu": (316, 300), "khu": (350, 350),
     "rua": (170, 226), "ha": (172, 244), "su": (190, 258), "mon": (372, 340), "dien": (384, 340), "phuon_vai": (122, 156), "phuon_can": (122, 156),
+    # mười chủ vị diện (loi_chu.py)
+    "c1": (236, 290), "c2": (292, 292), "c3": (334, 272), "c4": (286, 322), "c5": (322, 292), "c6": (276, 308), "c7": (262, 318), "c8": (346, 272), "c9": (334, 292), "c10": (304, 314),
     "daurong": (164, 150), "duoirong": (112, 66), "lan": (52, 58), "landen": (52, 58), "thanrong": (150, 40),
 }
 NET = {"phuon_vai": 3.2, "phuon_can": 3.2, "daurong": 2.8, "duoirong": 2.8, "lan": 5.6, "landen": 5.6, "thanrong": 4.0}                                # tranh nhỏ mà có lúc phóng to
 TAM = ("lan", "landen")                                                   # xoay quanh giữa tranh chứ không đứng trên chân
 KHUNG = {"phuon_can": "phuon_vai"}                                        # hai tranh chồng lên nhau thì chung một khung
-CHAN = {"kinh": 26, "ho": 24, "con": 26, "cu": 14, "sua": 8}      # con nào bơi, bay lơ lửng thì gốc nằm dưới chân tranh bấy nhiêu đơn vị
+CHAN = {"kinh": 26, "ho": 24, "con": 26, "cu": 14, "sua": 8, "c3": 24, "c5": 20, "c9": 24}      # con nào bơi, bay lơ lửng thì gốc nằm dưới chân tranh bấy nhiêu đơn vị
 
 
 def doc_goc():

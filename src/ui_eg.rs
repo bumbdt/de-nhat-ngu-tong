@@ -69,9 +69,7 @@ pub fn wide_i(ui: &mut eg::Ui, b: &str, t: &str, on: bool, hi: bool) -> bool { l
 pub fn btn(ui: &mut eg::Ui, t: &str, on: bool, w: f32) -> bool { da::nut(ui, t, K::Xanh, eg::vec2(w, 34.0), on, None) }
 /// hàng nút chọn một trong nhiều; trả về ô vừa bấm
 pub fn chon(ui: &mut eg::Ui, ten: &[&str], cur: usize) -> Option<usize> { let v: Vec<(String, Option<String>)> = ten.iter().map(|t| (t.to_string(), None)).collect(); da::the_dau(ui, &v, cur, &|_| true, 0) }
-/// một dòng: tiêu đề, mô tả, nút bên phải; trả về true khi bấm nút
-pub fn row(ui: &mut eg::Ui, title: &str, sub: &str, lab: &str, on: bool) -> bool { row_i(ui, "", title, sub, lab, on) }
-/// như `row`, có ô biểu tượng ở đầu dòng
+/// một dòng: ô biểu tượng, tiêu đề, mô tả, nút bên phải; trả về true khi bấm nút
 pub fn row_i(ui: &mut eg::Ui, bieu: &str, title: &str, sub: &str, lab: &str, on: bool) -> bool { row_c(ui, bieu, WHITE, title, sub, lab, on) }
 /// `mau`: màu viền ô biểu tượng (trắng là không có ô)
 pub fn row_c(ui: &mut eg::Ui, bieu: &str, mau: Color, title: &str, sub: &str, lab: &str, on: bool) -> bool {
@@ -437,15 +435,6 @@ impl App {
             let (v, g) = brk(c - 1); let gate = matches!(c - 1, 18 | 33 | 42); let dat = c <= mc; let nay = c == mc; let m = rk_color(crate::economy::t_of_c(c)); let nen = if nay { Some((rgb(0x6d5524), rgb(0x3b2d14))) } else if dat { None } else { Some((rgb(0x182427), rgb(0x121c1f))) };
             let l = da::the_hinh(ui, 38.0, 38.0, if nay { da::VANG } else { da::THE }, nen, &[], false, |ui| { ui.label(RichText::new(cg_name(c)).size(15.0).color(if dat { C_GOLD } else { C_INK })); note(ui, &format!("Cấp {} đến {}{}", c * 10, (c * 10 + 9).min(459), if gate { " · cần phá ải" } else { "" })); if !dat { da::dong(ui, &[("t_ket", String::new()), (xu_bt(g), fmt_num(v))][1..], 12.0, C_DIM); } });
             let cat = ui.clip_rect(); da::khoi(cat, l.anh, da::VIEN, if dat { mix(m, WHITE, 0.1) } else { rgb(0x2a383b) }, if dat { mix(m, BLACK, 0.25) } else { rgb(0x1a2629) }); da::vua(ui, l.anh.center().x, l.anh.center().y, &c.to_string(), 15.0, if dat { da::e32(rgb(0x1c1420)) } else { C_DIM }, 34.0, 0.5); if dat && !nay { da::de(cat, "u_ok", l.anh.max.x - 3.0, l.anh.max.y - 3.0, 17.0); }
-        }
-    }
-    fn e_ptb(&mut self, ui: &mut eg::Ui) {
-        da::vi_tien(ui, &[("td", format!("{} tiên duyên", self.st.tdu))]); ui.label(RichText::new(format!("{}.", self.st.td_txt())).color(C_GOLD).size(13.5));
-        note(ui, &format!("Đệ tử từ {} trở lên có thể phi thăng ở Đệ tử, mục Chỉ số.", cg_name(PTC)));
-        if self.st.pt.is_empty() { trong(ui, "f_phithang", "Chưa có đệ tử nào phi thăng."); return; }
-        for p in self.st.pt.clone() {
-            let f = Fish { k: p.k.clone(), g: p.g.clone(), n: p.n.clone(), ..Default::default() }; let l = da::the_hinh(ui, 74.0, 54.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(&p.n).size(15.0)); note(ui, &format!("{} · cấp {} · {}", cg_name(p.cg), p.lv, rk_name(p.r))); da::dong(ui, &[("td", format!("+{} tiên duyên", p.td))], 12.5, C_GOLD); });
-            let cat = ui.clip_rect(); da::khoi(cat, l.anh, da::O_DO, rk_color(p.r), rk_color(p.r)); self.ca_tai(cat, l.anh.shrink(2.5), &f, 1.0);
         }
     }
     fn e_luu(&mut self, ui: &mut eg::Ui) {
@@ -1016,42 +1005,6 @@ impl App {
         if let Some(i) = go { self.open(Panel::HMap(i)); self.hsc = None; }
     }
     pub fn e_bn(&self, ui: &mut eg::Ui) { da::vi_tien(ui, &[("xu0", fmt_num(self.st.xu.floor())), ("ngoc", fmt_num(self.st.ngoc.floor())), ("bn", fmt_num(self.st.bn.floor()))]); }
-    fn e_deba(&mut self, ui: &mut eg::Ui) {
-        if let Some(i) = self.co_cho() { self.ke_truyen(i, 0, false); return; }
-        if self.st.db.is_none() {
-            txt(ui, "Cái ghế ở Đế Bá Điện bỏ trống từ ngày Tổ Long mất, giờ là của bạn. Hãy chọn danh hiệu, tên ao và một thiên phú. Thiên phú tăng theo tông cấp, chọn rồi không đổi được.");
-            let bw = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0 - 1.0; let (mut a, mut b) = (false, false);
-            ui.horizontal(|ui| { a = btn(ui, &format!("Danh hiệu: {}", self.db_n), true, bw); b = btn(ui, &format!("Ao: {}", self.db_p), true, bw); });
-            if a { let t = self.db_n.clone(); self.ask_open(AskK::DbN, "Danh hiệu của bạn".into(), t); }
-            if b { let t = self.db_p.clone(); self.ask_open(AskK::DbP, "Tên tiên ao".into(), t); }
-            for (k, n, d) in TP {
-                if row(ui, n, &format!("{} +{}%", d, (self.st.tp_v() * 100.0).round()), "Chọn", true) { self.st.db = Some(Db { n: self.db_n.clone(), p: self.db_p.clone(), tp: k.into() }); self.st.cong = now_ms(); self.say(format!("{} thức tỉnh!", self.db_n)); self.st.save(); return; }
-            }
-            return;
-        }
-        let db = self.st.db.clone().unwrap();
-        let mut l: Vec<usize> = (0..self.st.fish.len()).collect(); l.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap());
-        let won = self.st.wd.iter().filter(|w| w.s >= 5).count(); let cur = (0..10).find(|&i| self.st.wd[i].s < 5);
-        let tp = TP.iter().find(|t| t.0 == db.tp).unwrap();
-        let rows = [
-            ("Chủ nhân", format!("{}, {}, {}", db.n, cg_name(self.st.max_cg().min(CG_MAX)), tp.1)),
-            ("Tiên ao", format!("{}, cấp {}", db.p, self.st.ao)),
-            ("Vị diện", format!("{}{}", if won > 0 { format!("Đã chiếm {}, ", won) } else { String::new() }, cur.map_or("đã phá mọi vị diện".to_string(), |i| format!("đang nhắm {}", WD[i].0)))),
-            ("Thần ngư", l.iter().take(5).map(|&i| { let f = &self.st.fish[i]; format!("{} ({}{}, {})", f.n, if f.hh.is_empty() { String::new() } else { format!("{}, ", hh_name(&f.hh)) }, HB[f.hb.min(6) as usize], cg_name(f.cg)) }).collect::<Vec<_>>().join("; ")),
-            ("Thủy quân", format!("{} quân, sức chiến đấu {}", fmt_num(self.st.army_n()), fmt_num(self.st.army_p()))),
-        ];
-        crate::da::Khung::the().fill(Color32::from_rgba_unmultiplied(64, 51, 26, 150)).corner_radius(10).inner_margin(10).show(ui, |ui| { ui.set_width(ui.available_width());
-            ui.vertical_centered(|ui| ui.label(RichText::new("Đế Bá Bảng").color(C_GOLD).size(18.0).family(eg::FontFamily::Name("serif".into()))));
-            eg::Grid::new("bang").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| { for (k, v) in &rows { ui.label(RichText::new(*k).color(C_GOLD).size(12.5)); ui.add(eg::Label::new(RichText::new(v).size(12.5)).wrap()); ui.end_row(); } });
-        });
-        self.e_co(ui); if self.man.is_some() { return; }
-        h2(ui, tp.1); note(ui, &format!("{} +{}%, tăng theo tông cấp.", tp.2, (self.st.tp_v() * 100.0).round()));
-        h2(ui, &format!("Mở rộng {}", db.p));
-        note(ui, &format!("Cấp {}: kinh nghiệm cá và linh thạch kiếm được +{}%, mỗi quân đoàn chứa {} quân. Bạn có {} bản nguyên.", self.st.ao, self.st.ao * 3, fmt_num(self.st.cap_q()), fmt_num(self.st.bn)));
-        let c = self.st.ao_x();
-        if wide(ui, &format!("Nâng tiên ao, {} bản nguyên", fmt_num(c)), self.st.bn >= c, true) { self.st.bn -= c; self.st.ao += 1; self.st.save(); }
-        note(ui, "Bản nguyên có được khi chinh phạt vị diện và gặp kỳ ngộ. Dùng để nâng tiên ao và thăng căn cốt cho cá (Đệ tử, mục Chỉ số).");
-    }
     fn e_army(&mut self, ui: &mut eg::Ui, k: usize) {
         self.st.qd_fix(); self.e_bn(ui); da::vi_tien(ui, &[("f_thuyquan", format!("{} quân", fmt_num(self.st.army_n()))), ("sn0", format!("Sức chiến đấu {}", fmt_num(self.st.army_p())))]);
         let mut sw = None; let so: Vec<(f64, f64)> = (0..4).map(|i| (self.st.qd[i].n, self.st.pw_q(i).round())).collect();
@@ -1073,21 +1026,6 @@ impl App {
         let mut l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| self.st.fish[i].stage() > 1).collect(); l.sort_by(|a, b| { let (p, q) = (&self.st.fish[*a], &self.st.fish[*b]); (!q.hh.is_empty()).cmp(&!p.hh.is_empty()).then(q.cp().partial_cmp(&p.cp()).unwrap()) }); l.truncate(12);
         if let Some(fi) = self.luoi_ca(ui, &l, |a, i| { let f = &a.st.fish[i]; let o = (0..4).find(|&q| a.st.qd[q].g == f.id); let khac = o.map_or(false, |q| q != k); (if khac { "Quân khác".to_string() } else if !f.hh.is_empty() { hh_name(&f.hh).to_string() } else { fmt_num(f.cp()) }, !khac, o == Some(k)) }) { let id = self.st.fish[fi].id.clone(); let g = &mut self.st.qd[k].g; *g = if *g == id { String::new() } else { id }; self.st.save(); }
     }
-    fn e_worlds(&mut self, ui: &mut eg::Ui) {
-        self.st.qd_fix(); self.e_bn(ui); let an = self.st.army_n(); da::vi_tien(ui, &[("f_thuyquan", format!("{} quân", fmt_num(an))), ("sn0", format!("Sức chiến đấu {}", fmt_num(self.st.army_p())))]); if an <= 0.0 { if row_i(ui, "f_thuyquan", "Chưa có quân", "Chiêu binh trước rồi mới chinh phạt được", "Chiêu binh", true) { self.go(Panel::Army(0)); return; } }
-        let (cx, cb, any_) = self.st.cong(); if any_ && dong_the(ui, "u_qua", WHITE, "Thu", cx > 0.0, |ui| { ui.label(RichText::new("Quà các vị diện gửi về").size(14.5)); da::dong(ui, &[("xu0", fmt_num(cx)), ("bn", fmt_num(cb as f64))], 13.0, C_GOLD); note(ui, "Tích tối đa 12 giờ"); }) { self.st.take_cong(); self.st.save(); }
-        let mut act = None;
-        for i in 0..10 {
-            let q = self.st.wd[i].clone(); let o = self.st.w_open(i); let done = q.s >= 5; let c = hex(WD[i].2); let sub = if done && !q.c.is_empty() { wc_name(&q.c).to_string() } else if o && !done { format!("{}{}", fmt_num(self.st.w_p(i, q.s)), if q.s == 4 { " · Thiên Đạo Ý Chí" } else { "" }) } else { String::new() };
-            let nut: Option<(String, bool, usize)> = if !o { None } else if done { Some(if q.c.is_empty() { (if self.st.co_xem(muoico::CO0 + i) { "Định đoạt" } else { "Nhận cờ" }.into(), true, 1) } else if q.cd > now_ms() { (format!("Chờ {} phút", ((q.cd - now_ms()) / 60000.0).ceil()), false, 0) } else { ("Càn quét".into(), an > 0.0, 0) }) } else { Some(("Xuất chinh".into(), an > 0.0, 0)) }; let ns: Vec<(&str, bool, K)> = nut.iter().map(|n| (n.0.as_str(), n.1, K::Vang)).collect();
-            let l = da::the_hinh(ui, 82.0, 68.0, if o && !done { da::VANG } else { da::THE }, if o { None } else { Some((rgb(0x182427), rgb(0x121c1f))) }, &ns, false, |ui| { ui.label(RichText::new(WD[i].0).size(15.0).color(if o { C_GOLD } else { C_DIM })); note(ui, &if o { WD[i].1.to_string() } else { format!("Phá {} để mở", WD[i - 1].0) }); if o { da::cham(ui, q.s as usize, 5, rgb(0xf3cb6b)); } if !sub.is_empty() { da::dong(ui, &[(if done { "u_ok" } else { "sn0" }, sub.clone())], 12.0, if done { C_GREEN } else { C_DIM }); } });
-            let cat = ui.clip_rect(); da::khoi(cat, l.anh, da::O_DO, if o { c } else { rgb(0x33464b) }, c); let f = Fish { k: WD[i].3.into(), ..Default::default() }; self.ca_tai(cat, l.anh.shrink(2.5), &f, if o { 1.0 } else { 0.2 }); if !o { da::de(cat, "u_khoa", l.anh.center().x, l.anh.center().y, 24.0); }
-            if l.nut.is_some() { act = Some((i, nut.unwrap().2)); }
-        }
-        if let Some((i, a)) = act { if a == 1 { self.dinh_doat(i); } else if let Some(wr) = self.st.war_start(i) { self.war = Some(wr); self.open(Panel::War); self.st.save(); } }
-    }
-
-
     fn e_event(&mut self, ui: &mut eg::Ui) {
         let e = &EV[day_n(0)]; let c = hex(e.2); let w = ui.available_width(); let (r, _) = ui.allocate_exact_size(eg::vec2(w, 118.0), eg::Sense::hover()); let cat = ui.clip_rect(); da::khoi(cat, r, da::VANG, mix(c, BLACK, 0.35), mix(c, BLACK, 0.72));
         da::vua(ui, r.center().x, r.min.y + 19.0, e.0, 19.0, C_GOLD, w - 24.0, 0.5); let pw = 92.0; for (j, k) in e.1.iter().enumerate() { let p = eg::Rect::from_min_size(eg::pos2(r.center().x + if j == 0 { -pw - 6.0 } else { 6.0 }, r.min.y + 34.0), eg::vec2(pw, 54.0)); da::khoi(cat, p, da::O_DO, rgb(0xf3cb6b), rgb(0xf3cb6b)); let f = Fish { k: k.to_string(), ..Default::default() }; self.ca_tai(cat, p.shrink(2.5), &f, 1.0); da::vua(ui, p.center().x, p.max.y + 13.0, sp_name(k), 12.0, C_INK, pw + 20.0, 0.5); }

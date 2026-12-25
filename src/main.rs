@@ -25,6 +25,8 @@ mod skin;
 mod linhvan;
 mod sosuc;
 mod xeptran;
+mod chuvd;
+mod tiento;
 mod daitran;
 mod can;
 mod phaptuong;
@@ -194,7 +196,7 @@ struct App {
     pick: Vec<String>,  // cá chọn để kết đạo lữ
     itab: u8,
     /// thẻ Tuyệt kỹ: ngăn đang xem, có mở sổ tay không
-    ky_ng: u8, ky_st: bool, so_k: bool, /* ô đang chọn ở màn trang bị, thiên y đang mặc thử */ /* khoảng y của vùng cuộn đang hiện */ vung: (f32, f32), tb_o: usize, tb_da: bool, /* món trong túi đang xem trước khi đeo */ tb_mon: Option<usize>, /* màn hình một con: mức phóng to của chủ tướng, ai là chủ tướng, đàn vừa vào đánh thủy quái; trang Xếp trận: vị trí đang chọn, thẻ đang mở */ mhz: f32, /* bề cao thanh đội hình đang hiện, trượt xuống khi độ kiếp hoặc xem cả đàn */ thanh: f32, chu: String, mon_d: Vec<String>, dh_o: usize, dh_t: usize, /* Hộ Tông Đại Trận: phẩm đá đang chọn */ dt_g: usize, tb_xem: Option<usize>, vk_nh: std::collections::BTreeSet<String>,
+    ky_ng: u8, ky_st: bool, so_k: bool, /* ô đang chọn ở màn trang bị, thiên y đang mặc thử */ /* khoảng y của vùng cuộn đang hiện */ vung: (f32, f32), tb_o: usize, tb_da: bool, /* món trong túi đang xem trước khi đeo */ tb_mon: Option<usize>, /* màn hình một con: mức phóng to của chủ tướng, ai là chủ tướng, đàn vừa vào đánh thủy quái; trang Xếp trận: vị trí đang chọn, thẻ đang mở */ mhz: f32, /* bề cao thanh đội hình đang hiện, trượt xuống khi độ kiếp hoặc xem cả đàn */ thanh: f32, chu: String, mon_d: Vec<String>, dh_o: usize, dh_t: usize, /* Hộ Tông Đại Trận: phẩm đá đang chọn */ dt_g: usize, /* tiên tổ đang xem trên Phi Thăng Bảng, vị diện đang xem ở Chinh phạt */ pt_i: usize, vd_i: Option<usize>, tb_xem: Option<usize>, vk_nh: std::collections::BTreeSet<String>,
     ft: usize,          // tab giai đoạn mồi
     bmsg: String,
     upd: Upd,
@@ -401,7 +403,7 @@ impl App {
         if let Some(b) = self.bt.as_mut() {
             let sp = if self.st.sp2 > 0 { 2.0 } else { 1.0 };
             b.nhin = true; if self.st.kocat > 0 { b.cut.0 = 0.0; }
-            b.step(dt as f64 * sp, self.st.a_sk > 0);
+            b.step(dt as f64 * sp, self.st.a_sk > 0); if let Some(i) = b.tto.as_ref().filter(|q| q.t >= 0.0).map(|q| q.i) { self.st.tt_dung(i); }
             let mut q = std::mem::take(&mut b.snd); q.dedup(); for k in q.into_iter().take(3) { sfx(k); }
             if b.end > 0 && !b.done && !b.v.iter().any(|v| v.t < 0.0) { self.fight_end(); }
         }
@@ -669,7 +671,7 @@ impl App {
             Panel::Update => "Cập nhật".into(),
             Panel::Act => "Hoạt động".into(),
             Panel::Tower => "Thí Luyện Tháp".into(),
-            Panel::Fight => match self.bt.as_ref() { Some(b) => if let Some(i) = b.bc { format!("Bí cảnh {}", MP[i].n) } else if b.tg.is_some() { "Boss thế giới".into() } else if b.nb.is_some() { "Tâm ma".into() } else if let Some(i) = b.tb { format!("{} {}", if self.st.nhat() { "Thủ ngôi:" } else { "Khiêu chiến" }, tongbang::TONG[i].n) } else if let Some(i) = b.mb { MP[i].boss.into() } else { match b.ai { Some((c, s)) => format!("Ải {}, cửa {}", cg_name(c), s + 1), None => format!("Tháp tầng {}", b.n) } }, None => String::new() },
+            Panel::Fight => match self.bt.as_ref() { Some(b) => if let Some(i) = b.bc { format!("Bí cảnh {}", MP[i].n) } else if b.tg.is_some() { "Boss thế giới".into() } else if b.nb.is_some() { "Tâm ma".into() } else if let Some(i) = b.tb { format!("{} {}", if self.st.nhat() { "Thủ ngôi:" } else { "Khiêu chiến" }, tongbang::TONG[i].n) } else if let Some(i) = b.mb { MP[i].boss.into() } else if let Some(j) = b.vd { format!("{}{}", if self.st.wd[j].s >= 5 && b.end == 0 { "Luận võ: " } else { "" }, muoico::VD[j].chu) } else { match b.ai { Some((c, s)) => format!("Ải {}, cửa {}", cg_name(c), s + 1), None => format!("Tháp tầng {}", b.n) } }, None => String::new() },
             Panel::Rank => "Bảng chiến lực".into(),
             Panel::Bag => "Kho pháp bảo".into(),
             Panel::Mine => "Khoáng mạch".into(),
@@ -699,7 +701,7 @@ impl App {
             Panel::DeBa => if self.st.db.is_some() { "Đế Bá".into() } else { "Đế Bá thức tỉnh".into() },
             Panel::Army(_) => "Thủy quân".into(),
             Panel::Worlds => "Chinh phạt vị diện".into(),
-            Panel::War => self.war.as_ref().map_or("Chinh phạt".into(), |w| format!("{}{}", WD[w.i].0, if w.sw { String::new() } else { format!(", ải {}", w.s + 1) })),
+            Panel::War => self.war.as_ref().map_or("Chinh phạt".into(), |w| format!("{}{}", WD[w.i].0, if w.sw { String::new() } else { format!(", thủy trại {}", w.s + 1) })),
             Panel::Decide(i) => format!("Định đoạt {}", WD[*i].0),
             Panel::Tde => "Kỳ ngộ".into(),
             Panel::HMap(i) => MP[*i].n.into(),
@@ -730,6 +732,8 @@ impl App {
             "Thành tựu" => { let c = self.st.claims_ach(); if c > 0 { format!("{} quà chưa nhận", c) } else { String::new() } }
             "Nhiệm vụ" => { let c = self.st.claims() - self.st.claims_ach(); if c > 0 { format!("{} quà chưa nhận", c) } else { String::new() } }
             "Đào khoáng" => { let (v, _) = self.st.mo_now(); if v >= RT[self.st.mo.t] * 60.0 { "Có khoáng để thu".into() } else { String::new() } }
+            "Chinh phạt" => { if self.st.team_a().is_empty() { String::new() } else if let Some(j) = self.st.cv_ke() { if self.st.cp_doi() >= self.st.cv_can(j) { format!("Đủ sức hạ {}", muoico::VD[j].chu) } else { String::new() } } else { String::new() } }
+            "Phi Thăng Bảng" => if self.st.pt_ngay() >= 1.0 { "Tiên tổ gửi quà về".into() } else { String::new() },
             "Dược viên" => { let n = self.st.vuon.iter().filter(|p| p.t.is_some() && p.e <= now_ms()).count(); if n > 0 { format!("{} ô chín", n) } else { String::new() } }
             "Vạn Tông Bảng" => { let t = self.st.team_a(); if t.is_empty() { String::new() } else if self.st.nhat() { let n = self.st.thu_con(); if n > 0 { format!("Còn {} lượt thủ ngôi", n) } else { String::new() } } else if self.st.cp_doi() >= self.st.can_tb() * 0.95 { format!("Lên được hạng {}", tongbang::hang_chu(tongbang::TONG[self.st.tb as usize].h)) } else { String::new() } }
             "Thám hiểm" => { let n = self.st.fish.iter().filter(|f| f.tk == "xa" && f.back <= now_ms()).count(); if n > 0 { format!("{} con đã về", n) } else { String::new() } }
@@ -767,6 +771,7 @@ impl App {
             let ids: Vec<String> = b.u.iter().filter(|u| !u.foe).map(|u| u.f.id.clone()).collect(); let (mx, hp) = b.u.iter().find(|u| u.foe && u.boss).map_or((1.0, 0.0), |u| (u.max, u.hp.max(0.0))); let dmg = dmg.max(mx * (1.0 - self.st.tg_mat()) - hp); let p = self.st.tg_xong(dmg, mx, &ids); let con = 100.0 * (1.0 - self.st.tg_mat()); let r = self.st.tg_cho();
             let msg = format!("{} {}{}", if con <= 0.0 { "Boss thế giới đã gục!".to_string() } else { format!("Gây {} sát thương, đánh mất {:.0}% máu, nó còn {:.0}%.", fmt_num(dmg), p, con) }, if r > 0 { format!("Có {} rương chờ nhận.", r) } else { String::new() }, "").trim().to_string(); self.bt.as_mut().unwrap().result = msg; self.st.save(); return;
         }
+        if let Some(j) = b.vd { let msg = self.vd_het(j, win); self.bt.as_mut().unwrap().result = msg; if win { sfx("rare"); } self.st.save(); return; }
         if let Some(id) = b.nb.clone() { let msg = match self.st.find(&id) { Some(i) => if win { self.st.rebirth(i) } else { self.st.nb_thua(i) }, None => String::new() }; if win { sfx("rare"); } self.bt.as_mut().unwrap().result = msg; self.st.save(); return; }
         if let Some(i) = b.mb {
             let ids: Vec<String> = b.u.iter().filter(|u| !u.foe).map(|u| u.f.id.clone()).collect();
@@ -840,7 +845,7 @@ impl App {
         self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() { return; }
         let (h, a) = self.trum_he(i); for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); }
         let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect(); nhatky::tin(format!("Vào trận boss {}, sức x{:.1}/{:.1}", MP[i].boss, h, a));
-        let mut b = tran_trum(i, fs, self.st.trum_thuong(i)); suc::nhan(&mut b, h, a); b.quan = self.st.quan(); b.cpd = sosuc::can_boss(i, (h, a), self.st.trum_thuong(i), self.st.cp_doi()); if h * a > 2.0 { b.ban = Some(("Dốc toàn lực".into(), hex("#ff8a6a"), 1.8, String::new())); } self.bt = Some(b); self.open(Panel::Fight);
+        let mut b = tran_trum(i, fs, self.st.trum_thuong(i)); suc::nhan(&mut b, h, a); b.quan = self.st.quan(); b.tto = self.st.tt_moi(); b.cpd = sosuc::can_boss(i, (h, a), self.st.trum_thuong(i), self.st.cp_doi()); if h * a > 2.0 { b.ban = Some(("Dốc toàn lực".into(), hex("#ff8a6a"), 1.8, String::new())); } self.bt = Some(b); self.open(Panel::Fight);
     }
     fn start_ai(&mut self, c: u32, s: u32) {
         self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() { return; }
@@ -1019,7 +1024,7 @@ fn gcol(c: u32) -> Color { hex(if c > 42 { "#ffe9b0" } else if c > 33 { "#d8b8ff
 /// cảnh giới mở từng tính năng, rải theo chương để người mới không ngợp
 fn unl_of(n: &str) -> Option<u32> {
     match n { "Lịch luyện" | "Vượt ải" | "Cảnh giới" | "Linh Tuyền" => Some(1), "Đan phòng" | "Thương hội" | "Vạn Tông Bảng" | "Vòng quay" | "Bí cảnh" => Some(2), "Thí Luyện Tháp" | "Bảng chiến lực" | "Thỉnh cầu" | "Hộ Tông Đại Trận" => Some(3), "Động phủ" | "Thám hiểm" | "Đèn thần" => Some(4), "Sự kiện" | "Trợ thủ" | "Đua cá" | "Nền bể" => Some(5),
-        "Đế Bá" | "Thủy quân" | "Chinh phạt" => Some(6), "Nghiên cứu" | "Kỳ ngộ" => Some(7), "Boss thế giới" => Some(8), "Tiền trang" => Some(12), "Phi Thăng Bảng" => Some(18), _ => None }
+        "Đế Bá" | "Thủy quân" | "Chinh phạt" => Some(6), "Nghiên cứu" | "Kỳ ngộ" => Some(7), "Boss thế giới" => Some(8), "Tiền trang" => Some(12), "Phi Thăng Bảng" => Some(10), _ => None }
 }
 impl State {
     /// tính năng còn khóa thì trả về cảnh giới cần đạt; đã từng mở thì không khóa lại
@@ -1041,7 +1046,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng, chop: false }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, food: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        ky_ng: 0, ky_st: false, so_k: false, vung: (0.0, 0.0), tb_o: 0, tb_da: false, tb_mon: None, mhz: 1.0, thanh: 0.0, chu: String::new(), mon_d: vec![], dh_o: 0, dh_t: 0, dt_g: 0, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        ky_ng: 0, ky_st: false, so_k: false, vung: (0.0, 0.0), tb_o: 0, tb_da: false, tb_mon: None, mhz: 1.0, thanh: 0.0, chu: String::new(), mon_d: vec![], dh_o: 0, dh_t: 0, dt_g: 0, pt_i: 0, vd_i: None, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, bo_lien: 0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));

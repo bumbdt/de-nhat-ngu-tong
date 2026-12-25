@@ -45,7 +45,7 @@ impl State {
 impl App {
     pub fn tg_vao(&mut self) {
         self.st.tg_ngay(); self.st.cho_doi_an(); let team = self.st.team_a(); if team.is_empty() || self.st.tg_con() == 0 || self.st.tg_mat() >= 1.0 { return; } for &j in &team { let f = &mut self.st.fish[j]; f.hg = (f.hg - 4.0).max(10.0); } let fs: Vec<Fish> = team.iter().map(|&j| self.st.fish[j].clone()).collect();
-        self.st.tg_do(&fs); let mut b = self.st.tg_tran(fs); b.quan = self.st.quan(); b.cpd = self.st.can_tg(); self.st.tgd.n += 1; self.st.st_add("tg", 1.0); self.st.save(); nhatky::tin(format!("Vào trận boss thế giới {}, sức x{:.1}/{:.1}", MP[self.st.tg_ai()].boss, self.st.tgd.h.max(1.0), self.st.tgd.a.max(1.0))); self.bt = Some(b); self.open(Panel::Fight); sfx("thunder");
+        self.st.tg_do(&fs); let mut b = self.st.tg_tran(fs); b.quan = self.st.quan(); b.tto = self.st.tt_moi(); b.cpd = self.st.can_tg(); self.st.tgd.n += 1; self.st.st_add("tg", 1.0); self.st.save(); nhatky::tin(format!("Vào trận boss thế giới {}, sức x{:.1}/{:.1}", MP[self.st.tg_ai()].boss, self.st.tgd.h.max(1.0), self.st.tgd.a.max(1.0))); self.bt = Some(b); self.open(Panel::Fight); sfx("thunder");
     }
     pub fn e_tg(&mut self, ui: &mut eg::Ui) {
         self.st.tg_ngay(); let i = self.st.tg_ai(); let w = ui.available_width(); self.leg(ui, LegK::Tg, w * 0.86); let con = self.st.tg_con(); let mat = self.st.tg_mat(); let team = self.st.team_a();

@@ -20,7 +20,9 @@ pub const PTC: u32 = 19;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
-pub struct Pt { pub n: String, pub k: String, pub g: Option<Gene>, pub cg: u32, pub lv: u32, pub r: usize, pub mu: String, pub hm: String, pub td: u32, pub t: f64 }
+pub struct Pt { pub n: String, pub k: String, pub g: Option<Gene>, pub cg: u32, pub lv: u32, pub r: usize, pub mu: String, pub hm: String, pub td: u32, pub t: f64,
+    /// để vẽ lại đúng dáng (mã cá, vai nhân dạng, nam nữ, thiên y, linh căn); ngày giáng lâm gần nhất
+    pub id: String, pub hh: String, pub gt: u8, pub ao: String, pub aos: u8, pub le: String, pub gl: String }
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 pub struct Evd { pub d: String, pub n: u32 }
@@ -84,9 +86,8 @@ impl State {
         self.unequip(i);
         let f = self.fish.remove(i);
         self.team.retain(|x| *x != f.id); for q in self.qd.iter_mut() { if q.g == f.id { q.g.clear(); } }
-        self.pt.insert(0, Pt { n: f.n.clone(), k: f.k.clone(), g: f.g.clone(), cg: f.cg, lv: f.lv, r: f.rk(), mu: f.mu.as_ref().map_or(String::new(), |m| m.k.clone()), hm: f.hm.as_ref().map_or(String::new(), |h| h.k.clone()), td, t: now_ms() });
+        self.pt.insert(0, Pt { n: f.n.clone(), k: f.k.clone(), g: f.g.clone(), cg: f.cg, lv: f.lv, r: f.rk(), mu: f.mu.as_ref().map_or(String::new(), |m| m.k.clone()), hm: f.hm.as_ref().map_or(String::new(), |h| h.k.clone()), td, t: now_ms(), id: f.id.clone(), hh: f.hh.clone(), gt: f.gt, ao: f.ao.clone(), aos: f.aos, le: f.le.clone(), gl: String::new() }); if self.pt.len() == 1 || self.ptq <= 0.0 { self.ptq = now_ms(); }
         self.tdu += td; self.st_add("pt", 1.0);
-        Some(format!("{} phá không mà đi, tông môn nhận {} Tiên duyên!", f.n, td))
+        Some(format!("{} phá không mà đi! Cả tông nhận {} tiên duyên, từ nay mỗi ngày có linh thạch gửi về.", f.n, td))
     }
-    pub fn td_txt(&self) -> String { format!("Kinh nghiệm +{}%, sức mạnh, máu, linh lực +{}% cho mọi đệ tử", 3 * self.tdu, 2 * self.tdu) }
 }

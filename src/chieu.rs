@@ -81,6 +81,8 @@ pub fn hinh_bt(s: &Sk) -> (&'static str, Color) { (if !s.sp.is_empty() { s.sp } 
 /// chiêu hợp kích của hai hành
 pub fn hk_cua(a: &str, b: &str) -> Option<&'static Sk> { SK.iter().find(|s| matches!(s.ng, Ng::T(x, y) if x == a && y == b || x == b && y == a)) }
 /// chiêu của boss chương i (từ 0): chiêu riêng, rồi chiêu linh căn và cảnh giới hợp với nó
+/// bộ chiêu của chủ vị diện j: chiêu riêng rồi tới chiêu linh căn, cảnh giới
+pub fn chu_sk(j: usize, f: &Fish) -> Vec<String> { let mut r = vec![format!("v{}", j + 1)]; r.extend(sk_set(f).into_iter().filter(|k| matches!(sk_slot(k), "L" | "R"))); r }
 pub fn trum_sk(i: usize, f: &Fish) -> Vec<String> { let mut r = vec![format!("q{}", i + 1)]; r.extend(sk_set(f).into_iter().filter(|k| matches!(sk_slot(k), "L" | "R"))); r }
 
 // ---------------- trạng thái ----------------
@@ -259,7 +261,7 @@ mod thu {
         let mut k: Vec<&str> = SK.iter().map(|s| s.k).collect(); let mut n: Vec<&str> = SK.iter().map(|s| s.n).collect(); let l = SK.len(); k.sort(); k.dedup(); n.sort(); n.dedup(); assert_eq!((k.len(), n.len()), (l, l));
         for sp_ in sp_keys() { let c = SK.iter().filter(|s| matches!(s.ng, Ng::S(l) if l.contains(&sp_))).count(); assert_eq!(c, 1, "loài {}", sp_); } for s in SK.iter() { if let Ng::S(l) = s.ng { for k in l { assert!(sp_keys().contains(k), "không có loài {}", k); } } if let Ng::B(l, _) = s.ng { for k in l { assert!(hx(k).is_some(), "không có huyết mạch {}", k); } } }
         for h in t("HX").as_object().unwrap().keys() { assert!(SK.iter().any(|s| matches!(s.ng, Ng::B(l, 1) if l.contains(&h.as_str()))), "huyết mạch {} chưa có chiêu", h); }
-        for a in LE_KEYS { for b in LE_KEYS { assert!(hk_cua(a, b).is_some(), "{} {}", a, b); } } for i in 1..=25 { assert!(sk(&format!("q{}", i)).is_some()); } for h in crate::deba::HH.iter() { assert_eq!(SK.iter().filter(|s| matches!(s.ng, Ng::H(v, _) if v == h.0)).count(), 2); }
+        for a in LE_KEYS { for b in LE_KEYS { assert!(hk_cua(a, b).is_some(), "{} {}", a, b); } } for i in 1..=25 { assert!(sk(&format!("q{}", i)).is_some()); } for i in 1..=10 { assert!(sk(&format!("v{}", i)).is_some()); } for h in crate::deba::HH.iter() { assert_eq!(SK.iter().filter(|s| matches!(s.ng, Ng::H(v, _) if v == h.0)).count(), 2); }
     }
     #[test]
     fn moi_chieu_deu_chay() { // chiêu nào cũng tung được, máu không vượt mức, không sinh số vô lý

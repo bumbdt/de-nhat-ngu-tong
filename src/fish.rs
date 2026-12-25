@@ -20,6 +20,8 @@ static MOD_QC: AtomicU64 = AtomicU64::new(0);
 pub fn set_qc(v: u32) { MOD_QC.store(v as u64, Ordering::Relaxed); }
 pub fn set_tdu(v: u32) { MOD_TDU.store(v as u64, Ordering::Relaxed); }
 pub fn mod_tdu() -> f64 { MOD_TDU.load(Ordering::Relaxed) as f64 }
+/// tiên duyên v điểm cộng bao nhiêu phần tu luyện, bao nhiêu phần công máu linh lực: điểm sau cộng ít dần, không bao giờ quá +120% và +70%
+pub fn td_x(v: f64) -> (f64, f64) { let q = v / (v + 60.0); (1.2 * q, 0.7 * q) }
 pub fn mod_hp() -> f64 { f64::from_bits(MOD_HP.load(Ordering::Relaxed)) }
 pub fn set_mods(odds: f64, mutm: f64, atk: f64) { MOD_ODDS.store(odds.to_bits(), Ordering::Relaxed); MOD_MUT.store(mutm.to_bits(), Ordering::Relaxed); MOD_ATK.store(atk.to_bits(), Ordering::Relaxed); }
 pub fn mod_odds() -> f64 { f64::from_bits(MOD_ODDS.load(Ordering::Relaxed)) }
@@ -252,7 +254,7 @@ impl Fish {
     pub fn no_breed(&self) -> bool { self.mu.as_ref().map_or(false, |u| t("NGR")[&u.c].as_array().map_or(false, |c| !c[3]["nb"].is_null())) }
     /// hệ số huyết mạch theo thần thú: long=x, ho=a, vu=h, tuoc=l, lan=d
     pub fn hm_f(&self, q: &str) -> f64 {
-        let td = mod_tdu(); let mut m = if q == "x" { 1.0 + 0.03 * td } else if q == "a" || q == "h" || q == "l" { 1.0 + 0.02 * td } else { 1.0 };
+        let td = td_x(mod_tdu()); let mut m = if q == "x" { 1.0 + td.0 } else if q == "a" || q == "h" || q == "l" { 1.0 + td.1 } else { 1.0 };
         if let Some(h) = &self.hm { if let Some(d) = hx(&h.k) { if let Some(v) = d[4][q].as_f64() { m *= 1.0 + v * h.l as f64 * self.xt_hm(); } } }
         m * self.mu_e(q)
     }

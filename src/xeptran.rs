@@ -139,6 +139,7 @@ impl App {
         l.push(("Boss thế giới", MP[self.st.tg_ai()].boss.into(), format!("Hôm nay còn {} lượt", self.st.tg_con()), self.st.can_tg(), Panel::Tg));
         if self.st.ai < 225 { let n = self.st.ai; let c = ai_c(n).min(45); l.push(("Vượt ải", format!("Ải {}, cửa {}/5", cg_name(c), n % 5 + 1), "Rơi vật liệu, mở đường phi thăng".into(), sosuc::can_ai(c, n % 5), Panel::Pass)); }
         l.push(("Thí Luyện Tháp", format!("Tầng {}", self.st.th + 1), "Cứ mười tầng gặp một trùm".into(), sosuc::can_thap(self.st.th + 1), Panel::Tower));
+        if let Some(j) = self.st.cv_ke() { self.st.qd_fix(); l.push(("Chinh phạt", muoico::VD[j].chu.into(), format!("{}, hạ được thì cả đàn mạnh lên mãi", WD[j].0), self.st.cv_can(j), Panel::Worlds)); }
         l.push(("Vạn Tông Bảng", if self.st.nhat() { "Giữ ngôi đầu".into() } else { format!("Tranh hạng {}", tongbang::hang_chu(tongbang::TONG[self.st.tb as usize].h)) }, "Thắng thì lên hạng, có danh vọng".into(), self.st.can_tb(), Panel::Tb));
         note(ui, "Chiến lực ghi bên cạnh là mức đội cần có để đánh ngang sức."); let mut toi = None;
         for (ten, doi, phu, ho, p) in l { let khoa = kh(self, ten); let (mt, mc) = sosuc::muc(ta, ho); let l = da::the_hinh(ui, 46.0, 46.0, if khoa.is_some() { da::THE } else { da::VANG }, if khoa.is_some() { Some((rgb(0x182427), rgb(0x121c1f))) } else { Some((rgb(0x21424a), rgb(0x152b30))) }, &[("Tới", khoa.is_none(), K::Vang)], false, |ui| {
