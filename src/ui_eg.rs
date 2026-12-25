@@ -254,10 +254,11 @@ impl App {
 
     /// vẽ cá vừa trong khung r, phần thừa bị cắt ở mép khung
     pub fn ca_tai(&mut self, cat: eg::Rect, r: eg::Rect, f: &Fish, dim: f32) {
-        let clip = cat.intersect(r.expand(1.0)); if !clip.is_positive() { return; } let (k, lk) = (f.k.clone(), look(f)); let sz = (r.height() * 0.37).min(r.width() * 0.225); let c = r.center() + eg::vec2(sz * 0.42, 0.0); let ph = f.x * 10.0;
-        self.ov.push((clip, Box::new(move |g: &Gfx, t: f32| g.fish(&k, &lk, c.x, c.y, sz, 1.0, t + ph, 0.0, dim))));
+        let la_ng = !f.hh.is_empty() && f.ng == 0; let clip = cat.intersect(if la_ng { r.shrink(0.8) } else { r.expand(1.0) }); if !clip.is_positive() { return; } let (k, lk) = (f.k.clone(), look(f)); let sz = (r.height() * 0.37).min(r.width() * 0.225); let c = r.center() + eg::vec2(sz * 0.42, 0.0); let ph = f.x * 10.0;
+        let ng = la_ng.then(|| nguoi::dang(f)); let nua = r.width().min(r.height()) * 0.5; let gi = r.center(); // đã hóa hình thì hiện khuôn mặt người
+        self.ov.push((clip, Box::new(move |g: &Gfx, t: f32| { if let Some(d) = &ng { if g.nguoi_mat(&lk, d, gi.x, gi.y, nua, t + ph, dim) { return; } } g.fish(&k, &lk, c.x, c.y, sz, 1.0, t + ph, 0.0, dim) })));
     }
-    /// khung chân dung viền màu phẩm, có cá bơi bên trong
+    /// khung chân dung viền màu phẩm, có cá bơi (hay khuôn mặt người đã hóa hình) bên trong
     pub fn chan_dung(&mut self, cat: eg::Rect, r: eg::Rect, f: &Fish, dim: f32) { if !cat.intersects(r) { return; } let c = rk_color(f.rk()); da::khoi(cat, r, da::O_DO, if dim < 0.6 { mix(c, rgb(0x2a383b), 0.7) } else { c }, c); self.ca_tai(cat, r.shrink(2.5), f, dim); }
     /// lưới hai cột các ô cá; `sub(self, i)` cho dòng phụ, chọn được không, đang chọn không. Trả về cá vừa chạm
     pub fn luoi_ca(&mut self, ui: &mut eg::Ui, l: &[usize], sub: impl Fn(&App, usize) -> (String, bool, bool)) -> Option<usize> {

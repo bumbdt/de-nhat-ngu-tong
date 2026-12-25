@@ -110,9 +110,9 @@ impl App {
         if ng && k.m == 1 && k.ph == 3 && k.ok { // lột xác: cá sáng dần rồi co lại, bóng người trắng vươn lên và hiện màu
             let u = (k.t / 0.55).min(1.0); let v = ((k.t - 0.30) / 0.75).clamp(0.0, 1.0); let ve = eo(v);
             if u < 1.0 { let mut l0 = lk.clone(); for c in [&mut l0.a, &mut l0.b, &mut l0.f, &mut l0.k] { *c = mix(*c, WHITE, 0.4 + 0.6 * u); } l0.m.clear(); l0.fm.clear(); g.fish(&k.f.k, &l0, p.x, p.y, l * (1.0 - 0.75 * u * u), 1.0, t * 3.0, -1.1 * u, 1.0); }
-            if v > 0.0 { g.nguoi(&k.f.k, &lk, &crate::nguoi::dang(&k.f), p.x, p.y + l * 0.5 * (1.0 - ve), l * 1.24 * (0.35 + 0.65 * ve), 1.0, t * 1.2, 0.0, 1.0, (1.0 - (k.t - 0.75) / 0.8).clamp(0.0, 1.0)); }
+            if v > 0.0 { g.nguoi(&k.f.k, &lk, &crate::nguoi::dang(&k.f), p.x, p.y + l * 0.5 * (1.0 - ve) - l * 0.40 * ve, l * 1.46 * (0.35 + 0.65 * ve), 1.0, t * 1.2, 0.0, 1.0, (1.0 - (k.t - 0.75) / 0.8).clamp(0.0, 1.0)); }
             if k.t < 1.6 { g.fx_star(p.x, p.y, l * 3.4 * (k.t * 3.0).min(1.0) * (1.0 - k.t / 1.6), WHITE); }
-        } else if ng { g.nguoi(&k.f.k, &lk, &crate::nguoi::dang(&k.f), p.x, p.y, fl * 1.15, 1.0, t * 1.2, tilt, dim, 0.0); } else { g.fish(&k.f.k, &lk, p.x, p.y, fl, 1.0, t * if k.ph == 3 && k.m == 2 { 2.4 } else { 1.2 }, tilt, dim); }
+        } else if ng { g.nguoi(&k.f.k, &lk, &crate::nguoi::dang(&k.f), p.x, p.y - l * 0.18, fl * 1.26, 1.0, t * 1.2, tilt, dim, 0.0); } else { g.fish(&k.f.k, &lk, p.x, p.y, fl, 1.0, t * if k.ph == 3 && k.m == 2 { 2.4 } else { 1.2 }, tilt, dim); }
         // kết giới mòn dần theo số đạo sét
         if k.ph < 3 && k.m != 2 { let u = if k.n > 0 { k.i as f32 / k.n as f32 } else { 0.0 }; let sc = mix(hex("#ffe08a"), hex("#ff7a4a"), u); g.fx_shield(p.x, p.y, l * 1.85 * e0, sc, (1.25 - u * 0.75 + k.fl * 0.9) * e0);
             for j in 0..(k.i as usize * 2).min(12) { let a = j as f32 * 2.1 + 0.6; let d = vec2(a.cos(), a.sin()); let n = vec2(-d.y, d.x); let b = p + d * l * 1.8; let m = p + d * l * 1.35 + n * l * 0.16 * if j % 2 == 0 { 1.0 } else { -1.0 }; let e = p + d * l * (0.95 + 0.2 * (j as f32 * 1.7).sin()); g.line(b.x, b.y, m.x, m.y, 1.5, alpha(WHITE, 0.75)); g.line(m.x, m.y, e.x, e.y, 1.0, alpha(WHITE, 0.55)); } }

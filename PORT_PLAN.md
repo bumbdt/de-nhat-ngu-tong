@@ -221,3 +221,15 @@ Cá, boss, nhân vật đã là tranh nên nền công thức cũ nhìn lệch h
 - Đồ trang trí, đạo cụ: `assets/canh.webp` do `tools/tranh_ai/do.py` đóng gói, alpha nhân sẵn. `Gfx::tranh_dua` vẽ món mềm (rong, sứa, đèn, tán cây) lay theo nước.
 - Cảnh nhỏ (mỏ, lò đan, đèn thần, bong bóng, đua cá) dùng phông của vùng qua `san(i, ...)` trong `tro.rs`. Sàn đấu được cao tới 1,64 lần bề rộng.
 - Sao lưu: `src/saoluu.rs` và phần Java `ngLuuTep`, `ngChonTep`. Ghi vào Tải xuống/DeNhatNguTong bằng MediaStore (Android 10 trở lên, không xin quyền), bảy tệp xoay vòng theo thứ. `slng` ngày đã thử ghi, `slok` ngày ghi được, `slt` 1 là tắt. Máy tính ghi vào thư mục `sao_luu`, `NGU_TEP` giả làm tệp người chơi chọn. `rt/java.sh` dịch thử phần Java.
+
+## 1.22.0 — hình người mới, bản đồ tông môn mới, rồng vàng mới
+Phần còn lại của đợt vẽ lại: những tranh vẽ bằng mã nhìn nhiều nhất mỗi ngày.
+- Nhân dạng: `src/nguoi.rs`, tranh trọn người (không còn giao nhân đuôi cá ghép lớp). `tools/tranh_ai/loi_nguoi.py` tả, `nguoi.py` đóng gói thành `assets/nguoi.webp` (màu), `assets/nguoi_mn.webp` (mặt nạ, nén không mất) và `src/nguoi_bang.rs`; lúc nạp `tranh::doc_nguoi` nối mặt nạ xuống dưới ảnh màu.
+  Trong tranh gốc áo đỏ ngọc là chỗ nhuộm màu thân cá, lụa và vây tai xanh lam là chỗ nhuộm màu vây. `nguoi.json` ghi bằng tay cho từng hình: có phải lật ngang không, đỉnh đầu, gót chân, khuôn mặt (để môi, má không bị nhuộm), chỗ lóe sáng.
+  Vải bay theo lưới 9 x 13, độ bay từng nút tính sẵn: càng xa phần cứng (da, giáp, binh khí) càng bay nhiều. Bản thể là con cá nhỏ bơi quanh người. `Gfx::nguoi_mat` vẽ chân dung trong các ô (`ca_tai`). Shader loại 20 (thân cá công thức) đã bỏ.
+- Bản đồ tông môn: `tools/tranh_ai/map.py` đóng gói núi và 15 tòa nhà thành `assets/nui.webp`, `src/nui_bang.rs`; `CAT` là phần tranh núi được lấy. Vị trí tòa nhà ở `LAU` trong `src/bando.rs`, bản đồ cao 1180. Biển tên vẽ lượt riêng sau cùng. Đèn, khói, tinh thể đặt theo phần của tranh bằng `vt(ngang từ giữa, cao từ chân)`.
+- Rồng vàng 25 vảy (`daurong`, `duoirong`, `lan`, `thanrong`): lời tả ở `loi_map.py rong`, nằm chung boss.webp. `landen` là vảy chưa có, nhuộm tối từ `lan`. Thân rồng là một khúc tranh lặp lại soi gương dọc đường cong (`lan_ve`).
+- Test `ten_co_that` dò mọi tên tranh gọi trong mã xem có trong ảnh không. Bản 1.21.0 bỏ hai lá cờ `co_ta`, `co_dich` mà quên cảnh Kỳ ngộ còn dùng.
+- `tools/nhan_dang` chỉ còn bộ vẽ biểu tượng (`bt.py`, `kit.py`, `toc.py`, `dau.py`).
+- Thử: `NGU_PANEL=nguoi0`, `nguoi1`, `nguoi2`; `NGU_HH=1` cho cả bể hóa hình; `act`, `lau0`..`lau14` (`NGU_HOUR=22` xem ban đêm); `htx`, `ht14`, `vay4`.
+

@@ -2,9 +2,10 @@
 """Xếp tranh boss và nhân vật (đã tách nền, quay mặt sang trái) vào assets/boss.webp, ghi src/boss_bang.rs.
 
 dùng: python3 boss.py nuong <thư mục tranh>
-Tranh nào không có trong thư mục (di vật, vảy, đầu và đuôi rồng) thì lấy ở tools/tranh_ai/goc_boss.webp, vốn cắt từ bộ vẽ bằng mã (tools/nhan_dang/boss.py).
+Tranh nào không có trong thư mục (25 di vật) thì lấy ở tools/tranh_ai/goc_boss.webp, vốn cắt từ bộ vẽ bằng mã trước bản 1.20.
 Cỡ trong game của từng con giữ theo CO: rộng, cao tối đa tính bằng đơn vị.
 Riêng phuon.png (lá cờ lụa trắng) được tách làm hai: phuon_vai là phần vải để nhuộm màu vị diện, phuon_can là cán và chỉ vàng giữ nguyên màu.
+daurong, duoirong, lan (loi_map.py rong) là ba mảnh của rồng vàng 25 vảy: chỗ cổ bị khung cắt thì làm mờ dần, landen là vảy chưa có, nhuộm tối từ lan.
 """
 import os, sys, json, math
 import numpy as np
@@ -20,8 +21,10 @@ CO = {
     "long": (312, 304), "giao": (318, 318), "kinh": (340, 236), "xa": (330, 300), "ho": (322, 240), "hau": (286, 280), "sa": (300, 252), "ve": (252, 300), "do": (280, 296),
     "con": (388, 312), "roi": (214, 292), "sua": (274, 296), "quy": (344, 262), "bang": (324, 312), "mac": (250, 306), "cu": (316, 300), "khu": (350, 350),
     "rua": (170, 226), "ha": (172, 244), "su": (190, 258), "mon": (372, 340), "dien": (384, 340), "phuon_vai": (122, 156), "phuon_can": (122, 156),
+    "daurong": (164, 150), "duoirong": (112, 66), "lan": (52, 58), "landen": (52, 58), "thanrong": (150, 40),
 }
-NET = {"phuon_vai": 3.2, "phuon_can": 3.2}                                # tranh nhỏ mà có lúc phóng to
+NET = {"phuon_vai": 3.2, "phuon_can": 3.2, "daurong": 2.8, "duoirong": 2.8, "lan": 5.6, "landen": 5.6, "thanrong": 4.0}                                # tranh nhỏ mà có lúc phóng to
+TAM = ("lan", "landen")                                                   # xoay quanh giữa tranh chứ không đứng trên chân
 KHUNG = {"phuon_can": "phuon_vai"}                                        # hai tranh chồng lên nhau thì chung một khung
 CHAN = {"kinh": 26, "ho": 24, "con": 26, "cu": 14, "sua": 8}      # con nào bơi, bay lơ lửng thì gốc nằm dưới chân tranh bấy nhiêu đơn vị
 
@@ -49,6 +52,18 @@ def tach_phuon(im):
     return np.dstack([l, l, l, a]), np.dstack([r, g, b, a * vang])
 
 
+def tach_rong(ds):
+    """ba mảnh rồng vàng: cổ mờ dần ở mép phải và mép dưới, đuôi chỉ lấy đoạn từ đỉnh vòng cung tới chóp lửa, vảy chưa có thì tối và ngả tím"""
+    if "daurong" in ds:
+        a = ds["daurong"]; h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w].astype(np.float32); m = lambda d: (lambda t: t * t * (3 - 2 * t))(np.clip(d, 0, 1))
+        a[..., 3] *= m((w - 1 - x) / (w * .10)) * np.where(x > w * .5, m((h - 1 - y) / (h * .11)), 1)
+    if "duoirong" in ds:
+        a = ds["duoirong"]; h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+        a[..., 3] *= np.where(x < w * .46, np.clip((h * .52 - y) / (h * .20), 0, 1), 1) * (y < h * .52)
+    if "lan" in ds:
+        a = ds["lan"].copy(); l = (.3 * a[..., 0] + .59 * a[..., 1] + .11 * a[..., 2])[..., None]; a[..., :3] = np.clip(l * np.array([.40, .34, .66]) + .02, 0, 1); ds["landen"] = a
+
+
 def main():
     d = sys.argv[2]
     M = {}
@@ -61,6 +76,7 @@ def main():
             ds["phuon_vai"], ds["phuon_can"] = tach_phuon(im)
         else:
             ds[os.path.splitext(f)[0]] = im
+    tach_rong(ds)
     for k, im in ds.items():
         ys, xs = np.nonzero(ds[KHUNG.get(k, k)][..., 3] > .04)
         im = im[max(0, ys.min() - 1):ys.max() + 2, max(0, xs.min() - 1):xs.max() + 2].copy()
@@ -82,6 +98,9 @@ def main():
             chan = chan[int(nh * .86):, :, 3]
             cx = float((chan.sum(0) * np.arange(nw)).sum() / max(1e-3, chan.sum()))
         uw, uh = w * s, h * s
+        if k in TAM:
+            M[k] = (a, [round(uw, 1), round(uh, 1), round(uw / 2, 1), round(uh / 2, 1)])
+            continue
         M[k] = (a, [round(uw, 1), round(uh, 1), round(cx / nw * uw, 1), round(uh - 5 + CHAN.get(k, 0), 1)])
     ds = sorted(M.items(), key=lambda q: -q[1][0].shape[0])
     y, dat = 2, []

@@ -26,14 +26,14 @@ impl App {
     }
     /// sân khấu: cá (hoặc nhân dạng) giữa vầng sáng màu phẩm, cảnh giới và kinh nghiệm
     pub fn hs_dau(&mut self, ui: &mut eg::Ui, i: usize) {
-        let f = self.st.fish[i].clone(); let ng = !f.hh.is_empty() && f.ng == 0; let w = ui.available_width(); let h = if ng { 214.0 } else { 168.0 }; let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); let cat = ui.clip_rect(); let c = rk_color(f.rk());
+        let f = self.st.fish[i].clone(); let ng = !f.hh.is_empty() && f.ng == 0; let w = ui.available_width(); let h = if ng { 266.0 } else { 168.0 }; let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); let cat = ui.clip_rect(); let c = rk_color(f.rk());
         da::khoi(cat, r, da::THE, mix(rgb(0x23505a), c, 0.24), rgb(0x0c1a1f));
         let kep = cat.intersect(r.shrink(2.0)); if kep.is_positive() {
             let f = f.clone(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| {
-                let (cx, cy) = (r.center().x, r.center().y + if ng { 22.0 } else { -2.0 }); let lk = look(&f); let dim = if f.ill.is_empty() { 1.0 } else { 0.75 }; let n = f.rk(); let le = hex(vs(&t_("LE")[&f.le][1]));
+                let (cx, cy) = (r.center().x, r.center().y + if ng { 12.0 } else { -2.0 }); let lk = look(&f); let dim = if f.ill.is_empty() { 1.0 } else { 0.75 }; let n = f.rk(); let le = hex(vs(&t_("LE")[&f.le][1]));
                 g.fx_circle(cx, r.max.y - 27.0, r.width() * 0.29, 0.24, alpha(mix(c, WHITE, 0.15), 0.55)); g.fx_aura(cx, cy, 104.0, alpha(mix(c, le, 0.35), 0.42), mix(c, WHITE, 0.6), n.clamp(1, 6), 3.0);
                 for j in 0..(8 + n * 2) { let z = j as f32; let q = (t * 0.16 * (0.7 + (z * 0.37).fract()) + z * 0.618).fract(); g.fx_star(r.min.x + r.width() * (z * 0.379 + 0.05).fract(), r.max.y - q * r.height(), 5.0 + 8.0 * (z * 0.43).fract(), alpha(mix(c, WHITE, 0.3), (q * 3.14).sin() * 0.8)); }
-                if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), cx, cy, 54.0, 1.0, t, 0.0, dim, 0.0); } else { let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.55).min(46.0) * [0.8, 0.9, 1.0][f.stage()]; g.fish(&f.k, &lk, cx + sz * 0.42, cy + (t * 1.3).sin() * 3.0, sz, 1.0, t * 0.9, (t * 0.7).sin() * 0.06, dim); }
+                if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), cx, cy, 77.0, 1.0, t, 0.0, dim, 0.0); } else { let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.55).min(46.0) * [0.8, 0.9, 1.0][f.stage()]; g.fish(&f.k, &lk, cx + sz * 0.42, cy + (t * 1.3).sin() * 3.0, sz, 1.0, t * 0.9, (t * 0.7).sin() * 0.06, dim); }
             })));
         }
         let (x, mut y) = (r.min.x + 9.0, r.min.y + 17.0); let _ = da::vien_tai(ui, x, y, rk_name(f.rk()), c); y += 22.0;
@@ -113,7 +113,7 @@ impl App {
         else if f.cg >= 5 {
             h2(ui, "Hóa hình nhân dạng"); note(ui, &format!("Chọn một vai trò, thiên kiếp sẽ giáng xuống. Tỉ lệ thành {}%. Chọn rồi không đổi được.", self.st.hh_p(i).round())); da::dong(ui, &[("", "Tốn".into()), ("xu0", fmt_num(HH_COST.0)), ("ngoc", format!("{}", HH_COST.1))], 13.0, C_GOLD);
             let ok = self.st.xu >= HH_COST.0 && self.st.ngoc >= HH_COST.1 && f.ill.is_empty() && self.kp.is_none(); let mut chon_ = None; if cong_tac(ui, "f_thuyquan", if nguoi::nu(&f) { "Dáng nữ" } else { "Dáng nam" }, "Chạm để đổi dáng", nguoi::nu(&f)) { self.st.fish[i].gt = if nguoi::nu(&f) { 1 } else { 2 }; self.st.save(); }
-            for (j, (k, n, d)) in HH.iter().enumerate() { let l = da::the_hinh(ui, 78.0, 118.0, da::THE, None, &[("Hóa hình", ok, K::Vang)], false, |ui| { ui.label(RichText::new(*n).size(15.0).color(C_GOLD)); note(ui, d); }); let cat = ui.clip_rect(); let a = l.anh; da::khoi(cat, a, da::O_DO, rgb(0xd8a94e), rgb(0x5f8a92)); let kep = cat.intersect(a.shrink(2.5)); if kep.is_positive() { let mut m = f.clone(); m.hh = k.to_string(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| g.nguoi(&m.k, &look(&m), &nguoi::dang(&m), a.center().x + 3.0, a.center().y + 12.0, 26.0, 1.0, t + j as f32 * 1.3, 0.0, 1.0, 0.0)))); } if l.nut.is_some() { chon_ = Some(*k); } }
+            for (j, (k, n, d)) in HH.iter().enumerate() { let l = da::the_hinh(ui, 78.0, 118.0, da::THE, None, &[("Hóa hình", ok, K::Vang)], false, |ui| { ui.label(RichText::new(*n).size(15.0).color(C_GOLD)); note(ui, d); }); let cat = ui.clip_rect(); let a = l.anh; da::khoi(cat, a, da::O_DO, rgb(0xd8a94e), rgb(0x5f8a92)); let kep = cat.intersect(a.shrink(2.5)); if kep.is_positive() { let mut m = f.clone(); m.hh = k.to_string(); self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| g.nguoi(&m.k, &look(&m), &nguoi::dang(&m), a.center().x + 1.0, a.center().y + 2.0, 35.0, 1.0, t + j as f32 * 1.3, 0.0, 1.0, 0.0)))); } if l.nut.is_some() { chon_ = Some(*k); } }
             if let Some(k) = chon_ { self.kiep_hh(i, k); return; }
         } else { h2(ui, "Hóa hình nhân dạng"); note(ui, "Đạt Tráng Thọ (cấp 50) là hóa hình được."); }
         h2(ui, "Đan dược đặc biệt"); let dan = t("DAN");

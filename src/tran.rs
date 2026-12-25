@@ -69,7 +69,7 @@ impl App {
             g.ell(p.x, vw.p(vec2(0.0, u.y)).y + l * 1.25, l * 0.95 * fd, l * 0.16, 0.0, Color::new(0.0, 0.0, 0.0, 0.28 * fd));
             if g.fx.is_some() { if u.boss { g.fx_circle(p.x, p.y, l * 1.9, 0.94, alpha(hex("#ff4a3a"), 0.4 * fd)); } if n >= 2 { g.fx_aura(p.x, p.y, l * 1.8, alpha(rk_color(n), (0.2 + 0.07 * n as f32) * fd), WHITE, n, ui as f32 * 3.0); } } else if n >= 2 { g.circ(p.x, p.y, l * 1.6, alpha(rk_color(n), 0.12)); }
             vfx::aff_back(g, p, l, tm, &af); let toc = tm * if u.stun > 0.0 { 0.3 } else { 1.3 } + ui as f32; let ng_ = -0.3 * d * hq + u.die * 1.4 * d; let mo = fd * if af.slow { 0.85 } else { 1.0 };
-            if ng { g.nguoi(&u.f.k, &look(&u.f), &nguoi::dang(&u.f), p.x, p.y - l * 0.34, l * 1.0 * (1.0 - u.die * 0.4), d, toc, ng_ * 0.7, mo, 0.0); } else { g.fish(&u.f.k, &look(&u.f), p.x, p.y, l * (1.0 - u.die * 0.5), d, toc, ng_, mo); }
+            if ng { g.nguoi(&u.f.k, &look(&u.f), &nguoi::dang(&u.f), p.x, p.y - l * 0.52, l * 1.20 * (1.0 - u.die * 0.4), d, toc, ng_ * 0.7, mo, 0.0); } else { g.fish(&u.f.k, &look(&u.f), p.x, p.y, l * (1.0 - u.die * 0.5), d, toc, ng_, mo); }
             if hit { g.fx_star(p.x, p.y, l * 2.1, alpha(WHITE, hq * 0.6)); } vfx::aff_front(g, p, l, tm, &af);
             // thanh máu: phần trắng tụt chậm theo sau; thanh nộ mảnh bên dưới
             if fd == 1.0 { let bw = if u.boss { 156.0 } else { 108.0 } * k; let (bx, by) = (vw.o.x + u.x * k - bw / 2.0, vw.o.y + u.y * k + l + 12.0 * k); let q = |v: f64| (v / u.max).clamp(0.0, 1.0) as f32; let c = if u.foe { hex("#ff5a4a") } else { hex("#4fe0a0") };

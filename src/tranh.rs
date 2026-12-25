@@ -8,15 +8,17 @@ use macroquad::prelude::Vertex;
 
 /// ảnh webp (nén mất bớt, alpha nhân sẵn) thành mảng RGBA
 pub fn doc_webp(b: &[u8]) -> Result<Image, String> { let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(b)).map_err(|e| e.to_string())?; let (w, h) = d.dimensions(); let mut v = vec![0; d.output_buffer_size().ok_or("quá lớn")?]; d.read_image(&mut v).map_err(|e| e.to_string())?; if !d.has_alpha() { v = v.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(); } Ok(Image { bytes: v, width: w as u16, height: h as u16 }) }
+/// tranh nhân dạng: ảnh màu ở trên, mặt nạ nhuộm màu (nén không mất) nối ở dưới
+pub fn doc_nguoi() -> Result<Image, String> { let mut a = doc_webp(include_bytes!("../assets/nguoi.webp"))?; let m = doc_webp(include_bytes!("../assets/nguoi_mn.webp"))?; if m.width != a.width { return Err("mặt nạ lệch cỡ".into()); } a.bytes.extend_from_slice(&m.bytes); a.height += m.height; Ok(a) }
 /// giải mã sáu ảnh lớn song song rồi đưa lên card đồ họa (ghi thời gian vào nhật ký)
-pub fn nap(fx: &Option<Material>) -> Option<nguoi::Ve> {
+pub fn nap(fx: &Option<Material>) -> bool {
     let t0 = get_time(); let doc = |b: &'static [u8]| std::thread::spawn(move || Image::from_file_with_format(b, Some(ImageFormat::Png)).map_err(|e| format!("{:?}", e)));
-    let l = [("nhân dạng", "Ng", doc(include_bytes!("../assets/nguoi.png"))), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", std::thread::spawn(|| doc_webp(include_bytes!("../assets/canh.webp")))), ("bản đồ", "Ln", doc(include_bytes!("../assets/nui.png"))), ("boss", "Bs", std::thread::spawn(|| doc_webp(include_bytes!("../assets/boss.webp")))), ("cá", "Ca", std::thread::spawn(|| doc_webp(include_bytes!("../assets/ca.webp"))))]; let mut ng = None;
+    let l = [("nhân dạng", "Ng", std::thread::spawn(doc_nguoi)), ("biểu tượng", "Bt", doc(include_bytes!("../assets/bieu_tuong.png"))), ("tranh cảnh", "Cn", std::thread::spawn(|| doc_webp(include_bytes!("../assets/canh.webp")))), ("bản đồ", "Ln", std::thread::spawn(|| doc_webp(include_bytes!("../assets/nui.webp")))), ("boss", "Bs", std::thread::spawn(|| doc_webp(include_bytes!("../assets/boss.webp")))), ("cá", "Ca", std::thread::spawn(|| doc_webp(include_bytes!("../assets/ca.webp"))))]; let mut ng = false;
     for (ten, lay, h) in l {
         let im = match h.join() { Ok(Ok(i)) => i, Ok(Err(e)) => { nhatky::loi(format!("Không đọc được ảnh {}: {}", ten, e)); continue; } Err(_) => { nhatky::loi(format!("Giải mã ảnh {} bị lỗi", ten)); continue; } };
         let t = unsafe { let c = get_internal_gl().quad_context; let id = c.new_texture_from_data_and_format(&im.bytes, TextureParams { width: im.width as u32, height: im.height as u32, wrap: TextureWrap::Clamp, min_filter: FilterMode::Linear, mag_filter: FilterMode::Linear, mipmap_filter: MipmapFilterMode::Linear, allocate_mipmaps: true, ..Default::default() });
             c.texture_generate_mipmaps(id); c.texture_set_min_filter(id, FilterMode::Linear, MipmapFilterMode::Linear); Texture2D::from_miniquad_texture(id) };
-        if let Some(m) = fx { m.set_texture(lay, t.weak_clone()); } if lay == "Ng" { ng = Some(nguoi::Ve { t }); } else { std::mem::forget(t); }
+        if let Some(m) = fx { m.set_texture(lay, t.weak_clone()); } ng |= lay == "Ng"; std::mem::forget(t);
     }
     nhatky::tin(format!("Nạp sáu ảnh lớn {:.0} ms", (get_time() - t0) * 1000.0)); ng
 }
@@ -124,6 +126,13 @@ impl App {
 #[cfg(test)]
 mod thu {
     use super::*;
+    #[test]
+    fn ten_co_that() { // mọi tên tranh gọi trong mã đều có trong ảnh, kẻo đổi tranh xong thì cảnh thiếu đồ mà không ai biết
+        let mut thieu = vec![]; for f in std::fs::read_dir("src").unwrap() { let f = f.unwrap().path(); let m = std::fs::read_to_string(&f).unwrap(); if f.ends_with("tranh.rs") { continue; }
+            for (goi, co) in [(".tranh(", &(|t: &str| o(t).is_some()) as &dyn Fn(&str) -> bool), (".tranh_dua(", &|t| o(t).is_some()), (".quai(", &|t| quai::o(t).is_some()), (".nui_giua(", &|t| crate::nui_bang::T.iter().any(|p| p.0 == t))] {
+                for d in m.split(goi).skip(1) { let d: String = d.chars().take_while(|&c| c != ',').collect(); for t in d.split('"').skip(1).step_by(2) { if !t.is_empty() && t.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') && !co(t) { thieu.push(format!("{} {}\"{}\"", f.display(), goi, t)); } } } } }
+        assert!(thieu.is_empty(), "{}", thieu.join("; "));
+    }
     #[test]
     fn du_tranh() { for i in 1..T.len() { assert!(T[i - 1].0 < T[i].0); } for m in BAY.iter() { assert!(m.t.is_empty() || o(m.t).is_some(), "thiếu tranh {}", m.t); } for k in crate::data::t("DE").as_object().unwrap().keys() { assert!(BAY.iter().any(|m| m.k == k), "chưa có chỗ bày {}", k); } }
 }

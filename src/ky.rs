@@ -56,11 +56,11 @@ impl App {
                 ta(25.0, x + w * 0.27, y + h * 0.60, 1.0);
             }
             1 => { // sứ giả Đế Chủ đòi cống nạp
-                g.tranh("d_mon", cx, y + h - 6.0, 0.86, 0.0, 1.0, Color::new(0.86, 0.80, 0.80, 1.0)); g.tranh("co_ta", x + 34.0, y + h - 8.0, 0.92, (t * 1.2).sin() * 0.03, 1.0, WHITE); g.tranh("co_dich", x + w - 34.0, y + h - 8.0, 0.92, (t * 1.3).sin() * 0.03, -1.0, WHITE);
+                g.tranh("d_mon", cx, y + h - 6.0, 0.86, 0.0, 1.0, Color::new(0.86, 0.80, 0.80, 1.0)); g.co_bay(x + 8.0, y + h - 6.0, 0.52, t, hex("#3aa0e8"), true, 1.0); g.co_bay(x + w - 62.0, y + h - 6.0, 0.52, t + 1.0, hex("#e0483a"), true, 1.0);
                 let f = vai("xiem", "sat", 1, 4, 350.0, "suagia"); g.fx_quang(x + w * 0.72, cy, 92.0, Color::new(1.0, 0.30, 0.20, 0.42)); g.nguoi_hoac_ca(&f, x + w * 0.72, cy + 4.0 + (t * 1.5).sin() * 2.0, 43.0, -1.0, t + 2.0); ta(27.0, x + w * 0.29, y + h * 0.56, 1.0);
             }
             2 => { // cá già kể chuyện dưới trăng
-                g.fx_quang(cx + 60.0, y + 42.0, 120.0, Color::new(0.55, 0.70, 1.0, 0.45)); g.nui_giua("m_dem", cx + 60.0, y + 42.0, 1.35, WHITE); g.tranh("d_sen", x + w * 0.80, y + h - 4.0, 0.62, 0.0, 1.0, Color::new(0.72, 0.78, 0.96, 1.0));
+                g.fx_quang(cx + 60.0, y + 42.0, 120.0, Color::new(0.55, 0.70, 1.0, 0.45)); for (r, q) in [(64.0, 0.30), (27.0, 0.95)] { g.fx_quang(cx + 60.0, y + 42.0, r, Color::new(0.86, 0.93, 1.0, q)); } g.tranh("d_sen", x + w * 0.80, y + h - 4.0, 0.62, 0.0, 1.0, Color::new(0.72, 0.78, 0.96, 1.0));
                 let f = Fish { k: "vtay".into(), g: Some(crate::fish::Gene { hu: [210.0, 40.0], ..crate::fx::demo_gene("vtay", 2, "scale", "", 210.0) }), ..Default::default() }; let (fx, fy) = (x + w * 0.62, y + h * 0.66 + (t * 0.9).sin() * 3.0); g.fx_aura(fx, fy, 74.0, Color::new(0.65, 0.78, 1.0, 0.35), WHITE, 3, 2.0); g.fish("vtay", &look(&f), fx, fy, 41.0, -1.0, t * 0.8, 0.0, 0.92);
                 for j in 0..5 { let z = j as f32; let q = (t * 0.22 + z * 0.2).fract(); g.ring(fx - 50.0 + (q * 8.0 + z).sin() * 5.0, fy - 6.0 - q * 76.0, 2.0 + 4.5 * q, 1.2, Color::new(0.85, 0.95, 1.0, 0.8 * (1.0 - q))); } ta(22.0, x + w * 0.22, y + h * 0.70, 1.0);
             }

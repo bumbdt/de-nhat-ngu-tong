@@ -31,47 +31,6 @@ float fb(vec2 p) { return ns(p) * 0.6 + ns(p * 2.1 + 7.3) * 0.28 + ns(p * 4.3 + 
 vec3 rain(float x) { return 0.5 + 0.5 * cos(6.2832 * (x + vec3(0.0, 0.33, 0.67))); }
 float caus(vec2 p, float t) { vec2 q = p; float c = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); q += vec2(sin(q.y * 1.3 + t * 0.7 + k), cos(q.x * 1.2 - t * 0.6 + k * 1.7)) * 0.8; c += abs(sin(q.x) * cos(q.y)); } c = 1.0 - c / 2.0; return c * c * c * step(0.0, c); }
 
-vec4 body(float t) {
-  float u = uv.x, v = uv.y, pat = inf.y, seed = floor(inf.w), det = fract(inf.w) * 1.1; float rk = floor(seed / 64.0); seed = mod(seed, 64.0);
-  float av = abs(v); float cv = asin(clamp(v, -0.999, 0.999)) * 0.6366;
-  vec3 n = vec3(0.0, v, sqrt(max(0.0, 1.0 - v * v)));
-  vec3 b = col.rgb; vec3 k = col2;
-  // hoa văn
-  vec2 sp = vec2(u * 5.0 + seed * 3.7, cv * 1.5 + seed); float m = 0.0, edge = 0.0;
-  if (pat < 0.5) m = 0.0;
-  else if (pat < 1.5) { vec2 g = vec2(u * 9.0, cv * 3.2); vec2 id = floor(g); vec2 o = vec2(h1(id + seed), h1(id + seed + 9.0)) * 0.5 + 0.25; float d = length(fract(g) - o); m = smoothstep(0.27, 0.2, d) * step(0.35, h1(id + seed + 4.0)) * smoothstep(0.75, 0.2, v); }
-  else if (pat < 2.5) { float w = (ns(vec2(cv * 3.0, seed)) - 0.5) * 0.05; for (int i = 0; i < 3; i++) { float c = 0.24 + float(i) * 0.25 + w; float d = abs(u - c - v * v * 0.02); m = max(m, smoothstep(0.052, 0.042, d)); edge = max(edge, smoothstep(0.066, 0.054, d) * smoothstep(0.042, 0.05, d)); } }
-  else if (pat < 3.5) { float w = u * 34.0 + (fb(sp * 1.3) - 0.5) * 11.0; m = smoothstep(0.35, 0.62, sin(w)) * smoothstep(0.75, -0.1, v) * smoothstep(0.05, 0.2, u) * smoothstep(0.95, 0.8, u); }
-  else if (pat < 4.5) { float f = fb(sp * vec2(0.9, 1.0)); f -= v * 0.13; m = smoothstep(0.5, 0.54, f); edge = smoothstep(0.46, 0.5, f) * (1.0 - m) * 0.4; }
-  else if (pat < 5.5) { m = smoothstep(0.17, 0.11, abs(cv + 0.12 + sin(u * 9.0) * 0.03)) * smoothstep(0.04, 0.16, u) * smoothstep(0.98, 0.9, u); }
-  else if (pat < 6.5) { float f = fb(vec2(u * 7.0 + t * 0.16, cv * 2.0 - t * 0.1 + seed)); m = smoothstep(0.35, 0.75, f - v * 0.35); }
-  else { vec2 g = vec2(u * 11.0, cv * 4.0); vec2 id = floor(g); vec2 f = fract(g) - 0.5; float tw = 0.5 + 0.5 * sin(t * 2.5 + h1(id + seed) * 40.0); float s = max(0.0, 1.0 - length(f) * 3.2) + max(0.0, 0.12 - abs(f.x) * abs(f.y) * 22.0) * step(length(f), 0.42); m = clamp(s * tw * 1.7, 0.0, 1.0) * step(0.5, h1(id + seed + 2.0)); }
-  b = mix(b, k, m); b *= 1.0 - edge * 0.65;
-  float head = smoothstep(0.745, 0.775, u + v * v * 0.05);
-  // vảy: hàng gần đầu nằm đè lên hàng sau
-  vec2 g = vec2((1.0 - u) * 25.0, cv * 6.2 + 20.0); vec2 lc = vec2(0.0); float sd = 1.0, id = 0.0; float hit = 0.0;
-  for (int i = -1; i < 2; i++) { float cx = floor(g.x) + float(i); float of = mod(cx, 2.0) * 0.5; float cy = floor(g.y - of + 0.5) + of; vec2 q = vec2(g.x - cx, g.y - cy); float d = length(q * vec2(0.68, 1.22)); if (hit < 0.5 && d < 0.95) { hit = 1.0; lc = q; sd = d; id = h1(vec2(cx, cy * 2.0)); } }
-  float sm = det * (1.0 - head) * smoothstep(1.0, 0.8, av);
-  float rim = smoothstep(0.62, 0.93, sd);
-  n = normalize(n + vec3(lc.x * -0.30, lc.y * 0.42, 0.0) * sm);
-  b *= mix(1.0, (0.86 + 0.26 * id) * (1.0 - rim * 0.45), sm);
-  vec3 L = normalize(vec3(0.25, -0.78, 0.6)); float df = clamp(dot(n, L), 0.0, 1.0);
-  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0)); float sH = clamp(dot(n, H), 0.0, 1.0);
-  float gloss = 0.35 + rk * 0.09;
-  vec3 c = b * (0.42 + 0.78 * df) + b * b * 0.25;
-  c += (pow(sH, 26.0) * 0.55 + pow(sH, 7.0) * 0.16) * gloss * 1.6 * mix(vec3(1.0), b + 0.35, 0.45);
-  c += sm * smoothstep(0.25, 0.75, sd) * (1.0 - rim) * df * 0.16 * (b + 0.25);
-  float tw = pow(0.5 + 0.5 * sin(t * 1.7 + id * 60.0 + u * 9.0), 14.0); c += sm * tw * step(0.55, id) * df * (0.25 + 0.14 * rk);
-  c = mix(c, c * (0.62 + 0.8 * rain(u * 1.3 + v * 0.55 + id * 0.12 + t * 0.05)), clamp(0.07 + rk * 0.075, 0.0, 0.5) * (0.35 + 0.65 * sm));
-  // má, mang, miệng
-  float gl = abs(u + v * v * 0.05 - 0.765); c *= 1.0 - smoothstep(0.02, 0.0, gl) * 0.5 * smoothstep(0.9, 0.6, av); c += smoothstep(0.02, 0.0, abs(u + v * v * 0.05 - 0.787)) * 0.12 * smoothstep(0.7, 0.3, av);
-  c *= 1.0 - smoothstep(0.05, 0.0, abs(v - 0.30 - (1.0 - u) * 1.2)) * smoothstep(0.93, 0.96, u) * 0.65;
-  // viền sáng ngược và bóng bụng
-  float fr = pow(1.0 - sqrt(max(0.0, 1.0 - v * v)), 2.2); c = mix(c, c * 0.45, smoothstep(0.1, 1.0, v) * 0.55); c += fr * vec3(0.32, 0.62, 0.66) * (v < 0.0 ? 0.9 : 0.35);
-  c += b * caus(pos * 0.028 * (1.0), t) * 0.35 * clamp(-v + 0.45, 0.0, 1.0);
-  float a = col.a * smoothstep(1.0, 0.94, av);
-  return vec4(c * a, a);
-}
 vec4 fin(float t) {
   float q = uv.x, y = uv.y; float n = 1.0 + inf.y; float sd = floor(inf.w); float rk = floor(sd / 64.0); float det = fract(inf.w) * 1.1;
   float ry = y * n; float ray = abs(fract(ry) - 0.5) * 2.0; float ray2 = abs(fract(ry * 2.0) - 0.5) * 2.0;
@@ -212,13 +171,12 @@ void main() {
   else if (k < 9.5) { if (k < 6.5) o = star(); else if (k < 7.5) o = water(t); else if (k < 8.5) o = floorl(t); else o = rock(t); }
   else if (k < 14.5) { if (k < 10.5) o = slash(inf.z); else if (k < 11.5) o = flame(t); else if (k < 12.5) o = wavek(t); else if (k < 13.5) o = bolt(); else o = ringk(); }
   else if (k < 19.5) { if (k < 15.5) o = shieldk(t); else if (k < 16.5) o = cloud(t); else if (k < 17.5) o = vortex(t); else if (k < 18.5) o = pillar(t); else o = egg(t); }
-  else if (k < 20.5) o = body(t); else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
+  else if (k < 21.5) o = giao(t); else if (k < 22.5) { float a = texture2D(Chu, uv).a * col.a; o = vec4(col.rgb * a, a); }
   else if (k < 23.5) { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 24.5) o = hop(t); else if (k < 25.5) { vec4 a = texture2D(Cn, uv); o = vec4(a.rgb * col.rgb, a.a) * col.a; } else if (k < 27.5) o = nui(); else if (k < 28.5) o = quai(); else o = ca(t);
   gl_FragColor = o;
 }"#;
 
-/// loại hình: thân cá, tranh nhân dạng, chữ, biểu tượng, khung giao diện
-pub const THAN: f32 = 20.0;
+/// loại hình: tranh nhân dạng, chữ, biểu tượng, khung giao diện
 pub const GIAO: f32 = 21.0;
 pub const CHU: f32 = 22.0;
 pub const BT: f32 = 23.0;

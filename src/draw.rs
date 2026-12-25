@@ -20,7 +20,7 @@ pub struct Gfx {
     pub fx: Option<Material>,
     pub lq: bool,
     /// tranh và shader nhân dạng
-    pub ng: Option<crate::nguoi::Ve>,
+    pub ng: bool,
 }
 
 impl Gfx {

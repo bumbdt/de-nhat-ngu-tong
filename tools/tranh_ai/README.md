@@ -24,6 +24,11 @@ Mặt đất trong tranh nằm ở phần nào thì ghi vào `DAT` trong `phong.
 ### Đồ trang trí, đạo cụ
 `loi_do.py` viết lời tả, vẽ rồi tách nền như trên, sau đó `python3 -I do.py nuong <thư mục>` ghi `assets/canh.webp` và `src/canh_bang.rs`.
 
+### Hình người, bản đồ tông môn, rồng vàng
+- Người: `loi_nguoi.py`, tách nền, đo lại `nguoi.json` rồi `python3 -I nguoi.py xem <thư mục> /tmp/x.png` (xem thử bốn cách nhuộm) và `nguoi.py nuong <thư mục>`.
+- Bản đồ: `loi_map.py nui|lau|thang`, rồi `python3 -I map.py nuong <thư mục> <thư mục trọng số Real-ESRGAN>`.
+- Rồng: `loi_map.py rong`, bỏ chung thư mục tranh boss rồi chạy `boss.py`.
+
 ## Cách tả
 - Cá: thân đỏ ngọc, vây xanh lam, bụng trắng. Đó là mã màu, `ca.py` tách thành ba kênh rồi shader nhuộm theo gen. Đừng viết "mask" hay "flat color", tranh sẽ phẳng như hoạt hình.
 - Loài dáng lạ thì tả hình bóng trước ("The silhouette of this fish is a nearly perfect circle: ...") rồi mới tới tên loài.
