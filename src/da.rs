@@ -83,7 +83,7 @@ fn tach1(l: &str) -> Vec<M> {
 
 // ---------- danh sách chờ của bảng egui ----------
 pub struct Khoi { pub cat: eg::Rect, pub r: eg::Rect, pub st: f32, pub c: Color, pub c2: Color }
-pub enum Tren { Bt { bt: String, x: f32, y: f32, z: f32, a: f32, xam: f32 }, Chu { t: String, x: f32, y: f32, z: f32, c: Color, canh: f32 }, Hop { r: eg::Rect, st: f32, c: Color, c2: Color } }
+pub enum Tren { Bt { bt: String, x: f32, y: f32, z: f32, a: f32, xam: f32 }, Chu { t: String, x: f32, y: f32, z: f32, c: Color, canh: f32 }, Hop { r: eg::Rect, st: f32, c: Color, c2: Color }, Ch { t: String, x: f32, y: f32, z: f32, c: Color } }
 thread_local! { static DUOI: RefCell<Vec<Khoi>> = RefCell::new(vec![]); static TREN: RefCell<Vec<(eg::Rect, Tren)>> = RefCell::new(vec![]); static CUOI: RefCell<Vec<(eg::Rect, Tren)>> = RefCell::new(vec![]); }
 pub fn xoa() { DUOI.with(|v| v.borrow_mut().clear()); TREN.with(|v| v.borrow_mut().clear()); CUOI.with(|v| v.borrow_mut().clear()); }
 pub fn lay_duoi() -> Vec<Khoi> { DUOI.with(|v| std::mem::take(&mut *v.borrow_mut())) }
@@ -105,7 +105,16 @@ pub fn de_chu(cat: eg::Rect, t: &str, x: f32, cy: f32, z: f32, c: Color, canh: f
     CUOI.with(|v| { let mut v = v.borrow_mut(); if let Some(n) = nen { let r = eg::Rect::from_min_size(eg::pos2(x - w * canh, cy - z * 0.72), eg::vec2(w, z * 1.44)); v.push((cat, Tren::Hop { r, st: VIEN, c: mix(n, WHITE, 0.10), c2: mix(n, BLACK, 0.16) })); v.push((cat, Tren::Chu { t: t.into(), x: r.center().x, y: cy, z, c, canh: 0.5 })); } else { v.push((cat, Tren::Chu { t: t.into(), x, y: cy, z, c, canh })); } });
 }
 impl Gfx {
-    pub fn ve_tren(&self, h: &Tren) { match h { Tren::Bt { bt, x, y, z, a, xam } => self.bt(bt, *x, *y, *z, *a, *xam), Tren::Chu { t, x, y, z, c, canh } => { let w = self.tw(t, *z); let x0 = x - w * canh; self.text(t, x0 + 0.8, y + z * 0.36 + 0.8, *z, Color::new(0.0, 0.0, 0.0, 0.55 * c.a)); self.text(t, x0, y + z * 0.36, *z, *c); } Tren::Hop { r, st, c, c2 } => self.hop(r.min.x, r.min.y, r.width(), r.height(), *st, *c, *c2) } }
+    pub fn ve_tren(&self, h: &Tren) { match h { Tren::Bt { bt, x, y, z, a, xam } => self.bt(bt, *x, *y, *z, *a, *xam), Tren::Chu { t, x, y, z, c, canh } => { let w = self.tw(t, *z); let x0 = x - w * canh; self.text(t, x0 + 0.8, y + z * 0.36 + 0.8, *z, Color::new(0.0, 0.0, 0.0, 0.55 * c.a)); self.text(t, x0, y + z * 0.36, *z, *c); } Tren::Hop { r, st, c, c2 } => self.hop(r.min.x, r.min.y, r.width(), r.height(), *st, *c, *c2), Tren::Ch { t, x, y, z, c } => self.chieu_bt(t, *x, *y, *z, *c) } }
+}
+/// khung đè lên trên cùng
+pub fn de_hop(cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { if cat.intersects(r) { CUOI.with(|v| v.borrow_mut().push((cat, Tren::Hop { r, st, c, c2 }))); } }
+/// tranh chiêu thức vừa một ô vuông cạnh z; de: đè lên trên cùng
+pub fn hinh_ch(cat: eg::Rect, t: &str, x: f32, y: f32, z: f32, c: Color, de: bool) { if t.is_empty() || !cat.intersects(o_vuong(x, y, z)) { return; } let h = (cat, Tren::Ch { t: t.into(), x, y, z, c }); if de { CUOI.with(|v| v.borrow_mut().push(h)); } else { TREN.with(|v| v.borrow_mut().push(h)); } }
+/// ô tuyệt kỹ: nền theo hành, tranh của chiêu ở giữa, biểu tượng hành ở góc
+pub fn o_chieu(cat: eg::Rect, r: eg::Rect, k: &str, sang: bool) {
+    let Some(s) = crate::chieu::sk(k) else { return }; let c = crate::vfx::el_c(crate::vfx::el_i(s.el)).0; let (a, b) = if sang { (mix(c, BLACK, 0.52), mix(c, BLACK, 0.84)) } else { (rgb(0x2a383b), rgb(0x131c1f)) }; khoi(cat, r, O_DO, a, b); let (t, m) = crate::chieu::hinh_bt(s); let z = r.width().min(r.height());
+    hinh_ch(cat, t, r.center().x, r.center().y, z * 0.88, if sang { m } else { Color::new(m.r * 0.45, m.g * 0.45, m.b * 0.45, 0.8) }, false); de(cat, &format!("le_{}", s.el), r.max.x - z * 0.14, r.max.y - z * 0.14, z * 0.36);
 }
 /// chừa một ô vuông rồi vẽ biểu tượng vào
 pub fn bt(ui: &mut eg::Ui, ten: &str, z: f32) -> eg::Response { let (r, q) = ui.allocate_exact_size(eg::vec2(z, z), eg::Sense::hover()); hinh(ui.clip_rect(), ten, r.center().x, r.center().y, z * 1.12, 1.0, 0.0); q }

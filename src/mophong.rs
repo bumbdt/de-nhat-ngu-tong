@@ -88,7 +88,7 @@ fn mo_phong() {
                     con -= lam_viec(&mut s, &ba); con -= danh_truyen(&mut s, &ba, &mut thua_ch);
                     // đánh: mỗi phút tối đa vài trận
                     for _ in 0..6 { if thua_ai || doi(&s).is_empty() || s.ai >= 225 { break; } s.cho_doi_an(); let n = s.ai; let (ok, t) = danh(Battle::new_ai(ai_c(n).min(45), n % 5, doi(&s))); con -= t; for i in s.team_a() { s.fish[i].hg -= 4.0; } if ok { s.ai_win(ai_c(n).min(45), n % 5, false); } else { thua_ai = true; } }
-                    for _ in 0..3 { if thua_tb || doi(&s).is_empty() || s.nhat() { break; } let ta: f64 = doi(&s).iter().map(|f| f.cp()).sum(); let ho: f64 = s.tb_doi().iter().map(cp_u).sum(); if ta < ho * 0.75 { break; } let (ok, t) = danh(Battle::with_foes(0, doi(&s), s.tb_doi(), None)); con -= t; if ok { s.tb_thang(); } else { thua_tb = true; } }
+                    for _ in 0..3 { if thua_tb || doi(&s).is_empty() || s.nhat() { break; } let ta: f64 = doi(&s).iter().map(|f| f.cp()).sum(); let ho: f64 = s.tb_doi().iter().map(cp_u).sum(); if ta < ho * 0.75 { break; } let (ok, t) = danh({ let mut b = Battle::with_foes(0, doi(&s), s.tb_doi(), None); b.hkd = true; b }); con -= t; if ok { s.tb_thang(); } else { thua_tb = true; } }
                     for _ in 0..4 { if thua_th || s.team_fish().is_empty() { break; } let fs: Vec<Fish> = s.team_fish().iter().map(|&i| s.fish[i].clone()).collect(); let (ok, t) = danh(Battle::new(s.th + 1, fs)); con -= t; if ok { s.th += 1; let x = s.st_pay(40.0 + s.th as f64 * 12.0); s.xu += x; if s.th % 5 == 0 { s.ngoc += 4.0; } if r() < 0.45 { let e = mk_eq(((s.th as f64 / 14.0) as usize).min(6)); s.bag.push(e); } } else { thua_th = true; } }
                     if s.bag.len() > 40 { s.bag.sort_by(|a, b| b.v.partial_cmp(&a.v).unwrap()); s.bag.truncate(30); }
                     lan += 1; let _ = lan;
@@ -111,3 +111,37 @@ fn mo_phong() {
 #[test]
 #[ignore]
 fn bang_luc() { for c in (1..=45).step_by(4) { let a: f64 = ai_foes(c, 3).iter().map(cp_u).sum(); let b: f64 = ai_foes(c, 4).iter().map(cp_u).sum(); println!("cg {:>2}: ải cửa 4 {:>8}, cửa 5 {:>8}", c, fmt_num(a), fmt_num(b)); } for (i, s) in tongbang::TONG.iter().enumerate() { println!("tông {:>2} hạng {:>5} c{:>2} {:<12} {:>8} (người 1: máu {:.0} công {:.0})", i, s.h, s.c, tongbang::DT[s.t].0, fmt_num(tongbang::tb_foes(i, 1.0).iter().map(cp_u).sum()), tongbang::tb_foes(i, 1.0)[0].hp, tongbang::tb_foes(i, 1.0)[0].atk); } }
+/// sức đội cần có (nhân vào máu, công, linh lực của đội chuẩn) để thắng một nửa số trận, dùng so hai bản game: DO_X50=1 cargo test do_x50 -- --ignored --nocapture
+#[test]
+#[ignore]
+fn do_x50() {
+    macroquad::rand::srand(17);
+    let doi = |cg: u32, m: usize| -> Vec<Fish> { let le = [["kim", "moc", "thuy"], ["hoa", "tho", "moc"], ["thuy", "hoa", "kim"], ["moc", "moc", "tho"]][m % 4]; ["koi", "rong", "map"].iter().enumerate().map(|(j, k)| { let mut f = Fish::new(k); f.id = format!("d{}", j); f.cg = cg; f.lv = cg * 10 + 5; f.hg = 90.0; f.pn = "hien".into(); f.s = vec![60.0; 6]; f.le = le[j].into(); f.le2 = String::new(); f.g = Some(crate::fx::demo_gene(k, (cg / 9) as usize, "scale", "", 0.0)); if cg >= 8 { f.hm = Some(Hm { k: ["giaol", "ho", "tuoc"][j].into(), l: (cg / 4).min(12) }); } f }).collect() };
+    let thang = |mk: &dyn Fn(Vec<Fish>) -> Battle, cg: u32, x: f64, n: usize| -> f64 { let mut w = 0.0; for i in 0..n { let mut b = mk(doi(cg, i)); for u in b.u.iter_mut().filter(|u| !u.foe) { u.max *= x; u.hp = u.max; u.atk *= x; u.lin *= x; } let mut k = 0; while b.end == 0 && k < 3000 { b.cut.0 = 0.0; b.step(0.05, true); k += 1; } if b.end == 1 { w += 1.0; } } w / n as f64 };
+    let tim = |mk: &dyn Fn(Vec<Fish>) -> Battle, cg: u32| -> f64 { let (mut lo, mut hi) = (0.05f64, 60.0f64); for _ in 0..9 { let m = (lo * hi).sqrt(); if thang(mk, cg, m, 48) >= 0.5 { hi = m; } else { lo = m; } } (lo * hi).sqrt() };
+    let in_ = |ten: &str, l: Vec<(String, f64)>| println!("X50 {}: {}", ten, l.iter().map(|(a, b)| format!("{}={:.2}", a, b)).collect::<Vec<_>>().join(" "));
+    in_("boss", (0..25).map(|i| (format!("{}", i + 1), tim(&|d| tran_trum(i, d, 0.0), MP[i].b.max(1)))).collect());
+    in_("ai", [3u32, 8, 13, 18, 23, 28, 33, 38, 43].iter().flat_map(|&c| [2u32, 4].iter().map(move |&s| (c, s))).map(|(c, s)| (format!("{}.{}", c, s), tim(&|d| Battle::new_ai(c, s, d), c))).collect());
+    in_("thap", [20u32, 45, 63, 110, 185, 270, 390, 520].iter().map(|&n| (format!("{}", n), tim(&|d| Battle::new(n, d), (n / 12).min(45)))).collect());
+    in_("tong", [3usize, 7, 12, 18, 23, 28, 33, 36].iter().map(|&i| (format!("{}", i), { let c = tongbang::TONG[i].c; tim(&|d| danh_tong(i, d), c) })).collect());
+}
+/// Đội mẫu phải mạnh gấp mấy lần để thắng một nửa số trận với từng boss. Đây là mức khó mong muốn, đổi luật đánh thì chạy lại chinh_boss để boss khớp với bảng này.
+const SUC_BOSS: [f64; 25] = [0.18, 0.88, 1.2, 1.7, 1.95, 2.8, 3.25, 3.7, 4.8, 5.4, 4.9, 5.8, 7.6, 7.8, 7.9, 8.4, 8.3, 9.9, 10.0, 10.5, 11.6, 12.0, 13.4, 13.0, 16.4];
+#[test]
+#[ignore]
+fn chinh_boss() {
+    macroquad::rand::srand(29);
+    let doi = |cg: u32, m: usize| -> Vec<Fish> { let le = [["kim", "moc", "thuy"], ["hoa", "tho", "moc"], ["thuy", "hoa", "kim"], ["moc", "moc", "tho"]][m % 4]; ["koi", "rong", "map"].iter().enumerate().map(|(j, k)| { let mut f = Fish::new(k); f.id = format!("d{}", j); f.cg = cg; f.lv = cg * 10 + 5; f.hg = 90.0; f.pn = "hien".into(); f.s = vec![60.0; 6]; f.le = le[j].into(); f.le2 = String::new(); f.g = Some(crate::fx::demo_gene(k, (cg / 9) as usize, "scale", "", 0.0)); if cg >= 8 { f.hm = Some(Hm { k: ["giaol", "ho", "tuoc"][j].into(), l: (cg / 4).min(12) }); } f }).collect() };
+    let mut o = vec![];
+    for i in 0..25 {
+        let cg = MP[i].b.max(1); let muc = SUC_BOSS[i]; let (mut h, mut a) = (1.0f64, 1.0f64); let mut x = 0.0;
+        for _ in 0..5 {
+            let (mut lo, mut hi) = (muc / 2.6, muc * 2.6);
+            for _ in 0..7 { let m = (lo * hi).sqrt(); let mut w = 0; for j in 0..64 { let mut b = tran_trum(i, doi(cg, j), 0.0); crate::suc::nhan(&mut b, h, a); for u in b.u.iter_mut().filter(|u| !u.foe) { u.max *= m; u.hp = u.max; u.atk *= m; u.lin *= m; } let mut k = 0; while b.end == 0 && k < 3000 { b.cut.0 = 0.0; b.step(0.05, true); k += 1; } if b.end == 1 { w += 1; } } if w >= 32 { hi = m; } else { lo = m; } }
+            x = (lo * hi).sqrt(); let s = muc / x; if s.ln().abs() < 0.045 { break; } h *= s.powf(1.25); a *= s.powf(0.75);
+        }
+        let c = &crate::chuong::CH[i]; println!("CB {} {} x=({:.2}, {:.2}) cũ ({}, {}) đo {:.2} muốn {:.2}", i + 1, c.sp, c.x.0 * h, c.x.1 * a, c.x.0, c.x.1, x, muc); o.push((c.x.0 * h, c.x.1 * a));
+    }
+    println!("CBX {:?}", o.iter().map(|x| ((x.0 * 100.0).round() / 100.0, (x.1 * 100.0).round() / 100.0)).collect::<Vec<_>>());
+}
+fn danh_tong(i: usize, d: Vec<Fish>) -> Battle { let mut b = Battle::with_foes(0, d, tongbang::tb_foes(i, 1.0), None); b.hkd = true; b }

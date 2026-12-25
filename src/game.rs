@@ -394,7 +394,7 @@ mod tests {
     #[test]
     fn thap_va_tuyet_ky() {
         use crate::battle::*;
-        for k in t("SK").as_object().unwrap().keys() { let _ = sk_desc(k); let _ = sk_req(k); }
+        for s in crate::chieu::SK.iter() { assert!(sk_desc(s.k).len() > 8 && sk_req(s.k).len() > 3); }
         let mut wins = 0;
         for n in [1u32, 5, 10, 30] {
             let mut team = vec![];

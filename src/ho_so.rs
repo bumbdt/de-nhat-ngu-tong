@@ -180,18 +180,46 @@ impl App {
         if let Some((q, n, c)) = lam { self.st.ngoc -= c; let mut hdp = self.st.hdp; let mut tot: Option<String> = None; for _ in 0..n { let k = hd_roll(q, &mut hdp); if tot.as_ref().map_or(true, |a| hx_tier(&k) > hx_tier(a)) { tot = Some(k); } } self.st.hdp = hdp; sfx("magic"); self.hd_r = tot.map(|k| (f.id.clone(), k)); self.st.save(); }
         note(ui, "Rút 10 lần thì giữ lại sợi tốt nhất trong mười sợi.");
     }
+    /// tuyệt kỹ: năm ngăn mang ra trận ở trên, chạm ngăn nào thì hiện những chiêu lắp được vào ngăn đó
     fn hs_ky(&mut self, ui: &mut eg::Ui, i: usize) {
-        let f = self.st.fish[i].clone(); note(ui, "Đủ nộ, cá tung lần lượt từng tuyệt kỹ đang dùng. Tuyệt kỹ tung ngay sau tuyệt kỹ của hành sinh ra nó được cộng 25%, nối chuỗi tối đa 75%."); let cur = sk_set(&f);
-        for (sl, name) in [("L", "Tuyệt kỹ linh căn"), ("R", "Tuyệt kỹ cảnh giới"), ("B", "Tuyệt kỹ huyết mạch")] {
-            h2(ui, name); let all = sk_all(sl);
-            let list: Vec<&str> = match sl { "L" => all.into_iter().filter(|k| k.starts_with(&f.le) || (!f.le2.is_empty() && k.starts_with(&f.le2))).collect(), "R" => { let ok: Vec<&str> = all.iter().copied().filter(|k| sk_ok(&f, k)).collect(); let nx = all.iter().copied().find(|k| !sk_ok(&f, k)); ok.into_iter().chain(nx).collect() } _ => all.into_iter().filter(|k| sk_ok(&f, k)).collect() };
-            if list.is_empty() { note(ui, if f.hm.is_some() { "Huyết mạch này chưa có tuyệt kỹ riêng, từ Linh huyết trở lên mới có." } else { "Chưa có huyết mạch. Rút ở Hỗn Độn Trì để có tuyệt kỹ huyết mạch." }); }
-            for k in list {
-                let ok = sk_ok(&f, k); let on = cur.iter().any(|c| c == k); let el = sk_el(k); let col = hex(vs(&t("LE")[el][1]));
-                let l = da::the_hinh(ui, 44.0, 44.0, if on { da::VANG } else { da::THE }, if ok { None } else { Some((rgb(0x182427), rgb(0x121c1f))) }, &[(if on { "Đang dùng" } else if ok { "Dùng" } else { "Chưa mở" }, ok && !on, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{}{}", sk_name(k), if f.sk_i == k { " (kế thừa)" } else { "" })).size(14.5).color(if ok { C_INK } else { C_DIM })); note(ui, &format!("{}.{}", sk_desc(k), if ok { String::new() } else { format!(" {}.", sk_req(k)) })); });
-                da::o_tai(ui.clip_rect(), l.anh, &format!("le_{}", el), col, "", ok); if l.nut.is_some() { self.st.fish[i].sk.insert(sl.into(), k.into()); self.st.save(); }
-            }
+        const TEN: [(&str, &str); 5] = [("Linh căn", "Theo hệ của cá, mở dần theo cảnh giới."), ("Cảnh giới", "Cứ lên vài cảnh giới lại ngộ ra một chiêu. Chỉ mang được một."), ("Bản mệnh", "Loài nào có chiêu của loài đó, từ Khấu Cung. Cá con có thể thừa hưởng chiêu của cha mẹ khác loài."), ("Huyết mạch", "Huyết mạch nào cũng có chiêu riêng. Từ Thánh huyết trở lên, tới cấp 8 thì thức tỉnh thêm chiêu thứ hai."), ("Nhân dạng", "Chỉ cá đã hóa hình người mới dùng được, mỗi vai trò hai chiêu.")];
+        let f = self.st.fish[i].clone(); let cur = sk_set(&f); let ng = (self.ky_ng as usize).min(4); let dang: Vec<Option<String>> = chieu::NGAN.iter().map(|sl| cur.iter().find(|k| sk_slot(k) == *sl).cloned()).collect(); let mut mo = None;
+        da::luoi(ui, 5, 5, 98.0, |ui, j, r| {
+            let q = ui.interact(r, ui.id().with(("ngan", j)), eg::Sense::click()); reg(&q, TEN[j].0, true); if q.clicked() { mo = Some(j); } let cat = ui.clip_rect(); let on = j == ng; da::khoi(cat, r, if on { da::VANG } else { da::THE }, if on { rgb(0x2a5a62) } else { rgb(0x1c3338) }, if on { rgb(0x16343a) } else { rgb(0x122125) });
+            let z = (r.width() - 14.0).min(56.0); let o = eg::Rect::from_center_size(eg::pos2(r.center().x, r.min.y + 7.0 + z / 2.0), eg::vec2(z, z)); match &dang[j] { Some(k) => da::o_chieu(cat, o, k, true), None => { da::khoi(cat, o, da::O_DO, rgb(0x2a383b), rgb(0x141d20)); da::hinh(cat, if j == 2 && f.cg >= 1 || j == 4 && !f.hh.is_empty() { "u_dong" } else { "u_khoa" }, o.center().x, o.center().y, z * 0.5, 0.6, 1.0); } }
+            da::de_chu(cat, &(j + 1).to_string(), o.min.x + 7.0, o.min.y + 7.0, 10.5, WHITE, 0.5, Some(rgb(0x3a6a72))); da::vua(ui, r.center().x, r.max.y - 23.0, TEN[j].0, 11.0, if on { C_GOLD } else { C_INK }, r.width() - 1.0, 0.5); da::vua(ui, r.center().x, r.max.y - 10.0, dang[j].as_deref().map_or("Trống", |k| vs(&t("ELN")[sk_el(k)])), 10.5, C_DIM, r.width() - 4.0, 0.5);
+        });
+        if let Some(j) = mo { sfx("tap"); self.ky_ng = j as u8; }
+        note(ui, "Đầy nộ thì tung lần lượt từ trái sang phải."); let sl = chieu::NGAN[ng]; h2(ui, &format!("Tuyệt kỹ {}", TEN[ng].0.to_lowercase())); note(ui, TEN[ng].1);
+        let all = sk_all(sl); let list: Vec<&str> = match sl {
+            "L" => all.into_iter().filter(|k| sk_el(k) == f.le || !f.le2.is_empty() && sk_el(k) == f.le2).collect(),
+            // chiêu cảnh giới: mới mở lên đầu, kèm hai chiêu sắp mở
+            "R" => { let mut ok: Vec<&str> = all.iter().copied().filter(|k| sk_ok(&f, k)).collect(); ok.reverse(); let sap: Vec<&str> = all.iter().copied().filter(|k| !sk_ok(&f, k)).take(2).collect(); ok.into_iter().chain(sap).collect() }
+            "S" => all.into_iter().filter(|k| sk_ok(&f, k) || matches!(chieu::sk(k).map(|s| s.ng), Some(chieu::Ng::S(l)) if l.contains(&f.k.as_str()))).collect(),
+            "B" => all.into_iter().filter(|k| sk_ok(&f, k) || matches!(chieu::sk(k).map(|s| s.ng), Some(chieu::Ng::B(l, _)) if f.hm.as_ref().map_or(false, |h| l.contains(&h.k.as_str())))).collect(),
+            _ => all.into_iter().filter(|k| matches!(chieu::sk(k).map(|s| s.ng), Some(chieu::Ng::H(v, _)) if v == f.hh)).collect(),
+        };
+        if list.is_empty() { the_chu(ui, if ng == 3 { "rs_dt" } else { "f_thuyquan" }, if ng == 3 { "Chưa có huyết mạch" } else { "Chưa hóa hình" }, C_GOLD, if ng == 3 { "Rút ở Hỗn Độn Trì trong thẻ Huyết mạch, hoặc thừa hưởng từ cha mẹ." } else { "Đạt Tráng Thọ (cấp 50) thì hóa hình được ở thẻ Tu luyện." }); }
+        let b = f.bst(); let goc = b[1] * 1.5 + b[2] * 1.4; let tat = f.sk.get(sl).map_or(false, |k| k == "-");
+        for k in list {
+            let ok = sk_ok(&f, k); let on = cur.iter().any(|c| c == k); let nut = [(if on { "Đang dùng" } else { "Dùng" }, !on, K::Vang)]; let l = da::the_hinh(ui, 58.0, 58.0, if on { da::VANG } else { da::THE }, if ok { None } else { Some((rgb(0x182427), rgb(0x121c1f))) }, if ok { &nut } else { &[] }, false, |ui| {
+                ui.label(RichText::new(format!("{}{}", sk_name(k), if f.sk_i == k { " (kế thừa)" } else { "" })).size(14.5).color(if ok { C_INK } else { C_DIM })); note(ui, &format!("{}.", sk_desc(k)));
+                if ok { da::dong(ui, &[("sn0", format!("100% uy lực là {}", fmt_num((goc * chieu::sk_pw(&f, k)).round())))], 12.0, C_GOLD); } else { ui.label(RichText::new(sk_req(k)).size(12.0).color(C_GOLD)); } });
+            da::o_chieu(ui.clip_rect(), l.anh, k, ok); if l.nut.is_some() { self.st.fish[i].sk.insert(sl.into(), k.into()); self.st.save(); }
         }
+        if ng >= 2 && (dang[ng].is_some() || tat) && cong_tac(ui, "f_chop", "Mang chiêu này ra trận", "Tắt thì ngăn này để trống, các chiêu khác quay vòng nhanh hơn", !tat) { if tat { self.st.fish[i].sk.remove(sl); } else { self.st.fish[i].sk.insert(sl.into(), "-".into()); } self.st.save(); }
+        // hợp kích hệ này làm được với năm hệ
+        h2(ui, "Hợp kích"); note(ui, "Mỗi lần đồng đội tung tuyệt kỹ, thanh hợp kích lại dâng lên. Đầy thì hai con cùng ra một chiêu, hệ của hai con quyết định đó là chiêu gì."); let team: Vec<String> = self.st.team_fish().iter().filter(|&&j| j != i).map(|&j| self.st.fish[j].le.clone()).collect(); let co_doi = self.st.team.contains(&f.id);
+        for e in LE_KEYS { let Some(s) = chieu::hk_cua(&f.le, e) else { continue }; let co = co_doi && team.iter().any(|x| x == e); let l = da::the_hinh(ui, 48.0, 48.0, if co { da::VANG } else { da::THE }, None, &[], false, |ui| { ui.label(RichText::new(s.n).size(14.5).color(if co { C_GOLD } else { C_INK })); note(ui, &format!("Cùng một con hệ {}{}. {}.", vs(&t("ELN")[e]), if co { ", đội hiện tại làm được" } else { "" }, sk_desc(s.k))); }); da::o_chieu(ui.clip_rect(), l.anh, s.k, true); }
+        if wide_i(ui, "f_huongdan", if self.ky_st { "Đóng sổ tay chiến đấu" } else { "Sổ tay chiến đấu" }, true, false) { self.ky_st = !self.ky_st; }
+        if self.ky_st { so_tay(ui); }
     }
+}
+/// phản ứng ngũ hành và các trạng thái trong trận
+pub fn so_tay(ui: &mut eg::Ui) {
+    h2(ui, "Phản ứng ngũ hành"); note(ui, "Trạng thái trên người địch gặp tuyệt kỹ của hành mà nó sinh ra thì bùng lên. Xếp đội có hai hệ tương sinh là dễ gặp nhất.");
+    for (ten, a, b, d) in chieu::PU { let l = da::the_hinh(ui, 56.0, 40.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(ten).size(14.5).color(c32(hex(vs(&t("LE")[b][1]))))); note(ui, &format!("{}.", d)); }); let cat = ui.clip_rect(); da::hinh(cat, &format!("le_{}", a), l.anh.min.x + 15.0, l.anh.center().y, 30.0, 1.0, 0.0); da::hinh(cat, &format!("le_{}", b), l.anh.max.x - 15.0, l.anh.center().y, 30.0, 1.0, 0.0); }
+    h2(ui, "Trạng thái trong trận"); note(ui, "Viền đỏ là trạng thái xấu, viền xanh là trạng thái tốt. Choáng, đóng băng, cấm chiêu lặp lại liên tục thì mỗi lần một ngắn hơn.");
+    for (j, (k, ten, d)) in chieu::TT_TEN.iter().enumerate() { let l = da::the_hinh(ui, 36.0, 36.0, da::THE, None, &[], false, |ui| { ui.label(RichText::new(*ten).size(14.0).color(if j < 10 { C_RED } else { C_GREEN })); note(ui, d); }); da::hinh_ch(ui.clip_rect(), k, l.anh.center().x, l.anh.center().y, 34.0, WHITE, false); }
 }
 fn t_(k: &str) -> &'static Value { t(k) }

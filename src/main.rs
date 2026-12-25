@@ -1,5 +1,9 @@
 // Đệ Nhất Ngư Tông — bản Rust (macroquad). Chuyển dần toàn bộ bản web; xem PORT_PLAN.md
 mod battle;
+mod chieu;
+mod chieu_bang;
+mod hinh;
+mod chieu_anh;
 mod data;
 mod economy;
 mod extras;
@@ -176,6 +180,8 @@ struct App {
     clip: Rect, back: Vec<Panel>, lst: bool, mot: std::collections::HashMap<String, Mot>, fps: (f32, f32), sv: std::collections::HashMap<String, f32>, svel: f32, sdrag: bool, slast: String,
     pick: Vec<String>,  // cá chọn để kết đạo lữ
     itab: u8,
+    /// thẻ Tuyệt kỹ: ngăn đang xem, có mở sổ tay không
+    ky_ng: u8, ky_st: bool,
     ft: usize,          // tab giai đoạn mồi
     bmsg: String,
     upd: Upd,
@@ -380,7 +386,7 @@ impl App {
         // trận đánh
         if let Some(b) = self.bt.as_mut() {
             let sp = if self.st.sp2 > 0 { 2.0 } else { 1.0 };
-            if self.st.kocat > 0 { b.cut.0 = 0.0; }
+            b.nhin = true; if self.st.kocat > 0 { b.cut.0 = 0.0; }
             b.step(dt as f64 * sp, self.st.a_sk > 0);
             let mut q = std::mem::take(&mut b.snd); q.dedup(); for k in q.into_iter().take(3) { sfx(k); }
             if b.end > 0 && !b.done && !b.v.iter().any(|v| v.t < 0.0) { self.fight_end(); }
@@ -798,7 +804,7 @@ impl App {
                 let tg = s.mons.iter().position(|m| m.die == 0.0 && m.x < 640.0);
                 a.0 = if tg.is_some() { 0.8 + r() as f32 * 0.7 } else { 0.3 };
                 if let Some(ti) = tg { a.1 = 0.35; let mo = &mut s.mons[ti]; mo.hp -= 0.25 + r() as f32 * 0.35;
-                    s.v.push(vfx::Vfx { k: vfx::Vk::Hit, el: vfx::el_i(&f.le), a: vec2(200.0, if n == 1 { 190.0 } else { 80.0 + j as f32 * 240.0 / (n as f32 - 1.0).max(1.0) }), b: vec2(mo.x, mo.y), t: -0.18, d: 0.45, big: false, sd: r() as f32 * 40.0, pow: 1.1 });
+                    s.v.push(vfx::Vfx { k: vfx::Vk::Hit, el: vfx::el_i(&f.le), a: vec2(200.0, if n == 1 { 190.0 } else { 80.0 + j as f32 * 240.0 / (n as f32 - 1.0).max(1.0) }), b: vec2(mo.x, mo.y), t: -0.18, d: 0.45, big: false, sd: r() as f32 * 40.0, pow: 1.1, nhe: false });
                     s.fx.push((mo.x + (r() as f32 - 0.5) * 20.0, mo.y - 34.0, format!("-{}", fmt_num((f.cp() * (0.05 + r() * 0.04)).round().max(1.0))), 1.0, WHITE));
                     if mo.hp <= 0.0 { mo.die = 0.001; s.fx.push((mo.x, mo.y - 56.0, "Diệt!".into(), 1.2, hex("#ffe9b0"))); } }
             }
@@ -1040,9 +1046,9 @@ async fn main() {
     macroquad::window::gl_set_drawcall_buffer_capacity(60000, 240000); // gom được nhiều cá vào một lệnh vẽ
     let fx = fx::load(); let ng = tranh::nap(&fx); phong::cho(phong::be(&st.bg)); let mut kc = chu::Chu::new(); kc.gan(&fx);
     let mut app = App {
-        g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng }, st, inp: Input::default(), panel: Panel::None,
+        g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng, chop: false }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, food: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        ky_ng: 0, ky_st: false, t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -1086,7 +1092,7 @@ async fn main() {
     loop {
         let t_dau = macroquad::miniquad::date::now();
         let dt = get_frame_time().min(0.1);
-        app.g.update();
+        app.g.chop = app.st.chop > 0; app.g.update();
         // nạp chữ theo đúng cỡ màn hình; chỉ hai lần, phòng khi khung đầu máy chưa báo đúng bề rộng
         if nap.1 < 2 && nap.0 != app.g.s { nap = (app.g.s, nap.1 + 1); let t0 = get_time(); let (n, tr) = app.g.nap_chu(); nhatky::tin(format!("Nạp sẵn {} chữ (cỡ {:.2}), {} trang, {:.0} ms", n, app.g.s, tr, (get_time() - t0) * 1000.0)); }
         app.read_input(); phong::don(); app.sl_buoc();
