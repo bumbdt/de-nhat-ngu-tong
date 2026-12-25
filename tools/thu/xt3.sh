@@ -1,6 +1,6 @@
 #!/bin/bash
 # như xt.sh nhưng luôn xếp ba ảnh một hàng: xt3.sh <ra.jpg> "giây" trang...
-RA=$1; bash /home/claude/rt/xt.sh /tmp/xt3_tam.jpg "${@:2}" >/dev/null 2>&1; python3 - "$RA" $(( $# - 2 )) <<'PY'
+RA=$1; rm -f /tmp/xt3_tam.jpg; bash /home/claude/rt/xt.sh /tmp/xt3_tam.jpg "${@:2}" >/dev/null 2>&1; python3 - "$RA" $(( $# - 2 )) <<'PY'
 import sys
 from PIL import Image
 im=Image.open('/tmp/xt3_tam.jpg'); n=int(sys.argv[2]); w,h=im.size

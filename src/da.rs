@@ -163,7 +163,8 @@ pub fn dong(ui: &mut eg::Ui, l: &[(&str, String)], z: f32, c: eg::Color32) {
 }
 /// hàng chấm bậc: n sáng trên tổng
 pub fn cham(ui: &mut eg::Ui, n: usize, tong: usize, c: Color) {
-    hang(ui, 8.0, false, |ui| { ui.spacing_mut().item_spacing.x = 4.0; for i in 0..tong { let (r, _) = ui.allocate_exact_size(eg::vec2(16.0, 8.0), eg::Sense::hover()); let cat = ui.clip_rect(); if i < n { khoi(cat, r, DAY, mix(c, WHITE, 0.2), mix(c, BLACK, 0.18)); } else { khoi(cat, r, RANH, rgb(0x0a1518), rgb(0x14262b)); } } });
+    let k = if tong > 6 { 3.0 } else { 4.0 }; let w = ((ui.available_width() - 4.0) / tong.max(1) as f32 - k).clamp(6.0, 16.0); // nhiều nấc thì thu nhỏ lại cho vừa một hàng
+    hang(ui, 8.0, false, |ui| { ui.spacing_mut().item_spacing.x = k; for i in 0..tong { let (r, _) = ui.allocate_exact_size(eg::vec2(w, 8.0), eg::Sense::hover()); let cat = ui.clip_rect(); if i < n { khoi(cat, r, DAY, mix(c, WHITE, 0.2), mix(c, BLACK, 0.18)); } else { khoi(cat, r, RANH, rgb(0x0a1518), rgb(0x14262b)); } } });
 }
 /// thẻ một dòng: ô hình bên trái (trả về để vẽ hình vào), nội dung ở giữa, các nút xếp dọc bên phải.
 /// Mọi phần canh giữa theo chiều cao; chiều cao nội dung lấy từ khung hình trước.

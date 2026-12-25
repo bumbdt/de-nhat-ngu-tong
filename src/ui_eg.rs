@@ -450,10 +450,10 @@ impl App {
         }
     }
     fn e_bank(&mut self, ui: &mut eg::Ui) {
-        note(ui, "Mỗi giới dùng một loại linh thạch để đột phá và mua đồ. Chưa tới giới ấy thì đốt vào Hộ Tông Đại Trận, đá càng quý trận càng mạnh.");
+        note(ui, "Mỗi giới dùng một loại linh thạch để đột phá và mua đồ. Dư đá thì đốt vào Hộ Tông Đại Trận, hoặc luyện ba trận nhãn của trận để cả tông mạnh lên.");
         for g in 0..4 { let q = crate::daitran::TR[g]; let c = Color::from_hex(q.5); let l = da::the_hinh(ui, 46.0, 46.0, da::THE, Some((mix(rgb(0x1f3d45), c, 0.12), rgb(0x12262b))), &[], false, |ui| {
             da::hang(ui, 20.0, true, |ui| { ui.spacing_mut().item_spacing.x = 8.0; ui.label(RichText::new(["Hạ thạch", "Trung thạch", "Thượng thạch", "Tiên thạch"][g]).size(14.5)); ui.label(RichText::new(fmt_num(self.st.bal(g).floor())).size(16.0).color(C_GOLD)); });
-            ui.label(RichText::new(["Mua bán, độ kiếp tới cấp 189", "Mua bán, độ kiếp từ Đạo Tơ, cấp 190", "Mua bán, độ kiếp từ Chân Đồ, cấp 340", "Mua bán, độ kiếp từ Cự Đầu Viễn Cổ, cấp 430"][g]).size(12.8)); note(ui, &format!("Đốt vào {}: tu luyện +{:.0}%{}", q.0, q.1 * 100.0, if q.3 > 0.0 { format!(", sức cả đàn +{:.0}%.", q.3 * 100.0) } else { ".".into() })); }); da::hinh(ui.clip_rect(), xu_bt(g), l.anh.center().x, l.anh.center().y, 48.0, 1.0, 0.0); }
+            ui.label(RichText::new(["Mua bán, độ kiếp tới cấp 189", "Mua bán, độ kiếp từ Đạo Tơ, cấp 190", "Mua bán, độ kiếp từ Chân Đồ, cấp 340", "Mua bán, độ kiếp từ Cự Đầu Viễn Cổ, cấp 430"][g]).size(12.8)); note(ui, &format!("Đốt vào {}: tu luyện +{:.0}%{}", q.0, q.1 * 100.0, if q.3 > 0.0 { format!(", sức cả đàn +{:.0}%.", q.3 * 100.0) } else { ".".into() })); if g > 0 { note(ui, ["", "Luyện Linh Nhãn: trận tăng thêm tu luyện.", "Luyện Chiến Nhãn: trận tăng thêm công, máu.", "Luyện Thiên Nhãn: trận giúp vượt kiếp, đánh thủy quái."][g]); } }); da::hinh(ui.clip_rect(), xu_bt(g), l.anh.center().x, l.anh.center().y, 48.0, 1.0, 0.0); }
         if self.dt_mo() && wide_i(ui, "dtr", "Mở Hộ Tông Đại Trận", true, true) { self.go(Panel::Dt); return; }
         for g in 0..3 {
             h2(ui, &format!("Đổi {} và {}", CU[g], CU[g + 1])); let bw = (ui.available_width() - 14.0) / 3.0; let k = 1100.0; let (co, tren) = (self.st.bal(g), self.st.bal(g + 1)); let mut chon = 0;

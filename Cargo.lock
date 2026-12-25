@@ -474,7 +474,7 @@ dependencies = [
 
 [[package]]
 name = "game"
-version = "1.28.1"
+version = "1.29.0"
 dependencies = [
  "egui-macroquad",
  "fontdue",

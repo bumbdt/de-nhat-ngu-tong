@@ -1,6 +1,7 @@
 #!/bin/bash
 # bấm thử theo kịch bản rồi ghép ảnh: kb.sh <ra.jpg> "<kịch bản>" [ENV=..]
 RA=$1; K=$2; shift 2; D=$(mktemp -d /tmp/kbtest.XXXX); G=${G:-/home/claude/tg125/release/game}; pgrep -f "Xvfb :8 " >/dev/null || (Xvfb :8 -screen 0 1300x2100x24 >/dev/null 2>&1 &); sleep 0.5
+[ -n "$LUU" ] && cp "$LUU" $D/save_denhatngutong2.json # LUU=<tệp>: bắt đầu từ một bản lưu có sẵn
 (cd $D; env PATH=/tmp/xd:$PATH DISPLAY=:8 NGU_W=${W:-600} NGU_H=${H:-1268} NGU_SEED=${S:-5} NGU_BOT=${N:-8000} NGU_BOT_X=1 NGU_KB="$K" "$@" timeout ${TG:-400} $G > out.log 2>&1; grep -E "KB|BUG|panic" out.log | cut -c1-240 | head -60; grep -h "LỖI\|CẢNH" nhatky*.txt | head)
 python3 - $D $RA <<'PY'
 import glob,sys

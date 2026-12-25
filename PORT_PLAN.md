@@ -321,3 +321,12 @@ Người chơi muốn "trên 2 máy fps đạt mức full 120". Nhật ký 1.25.
 - Ảnh thử đứng giờ: `NGU_DUNG=1` cho đồng hồ, bộ gieo số chạy cố định, hai lần chạy ra đúng một ảnh. `tools/thu/giong.sh` so từng điểm ảnh; 39 trang đều lệch 0%. Đây là cách kiểm tra mỗi khi sửa cách vẽ.
 - Đồ nghề thử (trước chỉ nằm ở máy làm việc) nay chép vào `tools/thu`, có README.
 - Đã thử mở bản lưu của 1.25.1 (30 cá, chương 4, có tiên tổ và cờ kiểu cũ) bằng bản này: không mất gì.
+
+## 1.29.0 — ba trận nhãn
+Người chơi giữ hơn 220.000 viên mỗi loại trung, thượng, tiên thạch, mà đại trận mỗi ngày chỉ đốt hơn trăm viên. Mô phỏng cũng cho thấy từ ngày 7 đá quý dồn lại hàng trăm nghìn tới hàng triệu viên.
+- `daitran.rs`: `NH` là ba trận nhãn (đá, giá cấp đầu, hệ số giá), `NH_X` phần cộng mỗi cấp, `State.dtn` cấp của từng nhãn. `dt_cong(g)` là tổng công dụng của trận g đã tính trận nhãn; ai cần số thì gọi `dt_exp`, `dt_kiep`, `dt_suc`, `dt_quai`, đừng đọc thẳng `TR`.
+- `dt_nen`: trận chọn sẵn khi mở trang (`App.dt_g` = 9 là chưa chọn). `nh_bao`: chấm đỏ khi lên được cấp mà tốn chưa tới nửa số đá đang có.
+- `dai_tran(.., mat)`: ba viên đá bay vòng, to dần theo cấp.
+- Mô phỏng (`MP_KNH=1` để tắt): nhịp không đổi đáng kể (vừa 22 ngày, chăm 16 tới 17, ít 38 tới 45), nên không chỉnh lại boss. Cuối game vừa đủ lên hết: trung khoảng ngày 27, tiên khoảng ngày 32.
+- Người chơi ít giờ mà xui, cả đội toàn phẩm thấp, có thể kẹt boss chương 17 hơn mười ngày (có hay không có trận nhãn đều vậy). Đó là do phẩm của đội, không phải do lỗi.
+- Trang thử: `dt`, `dtb` thêm `NGU_NH=5.6.7`. `kb.sh` nhận `LUU=<bản lưu>` để bấm thử từ một bản lưu có sẵn.

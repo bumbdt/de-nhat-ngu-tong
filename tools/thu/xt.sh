@@ -1,6 +1,6 @@
 #!/bin/bash
 # chụp Xuất Thế Kiếp / trang bất kỳ theo giây: xt.sh <ra.jpg> "giây ..." trang[:ENV=..,ENV=..] ...
-RA=$1; GI=$2; shift 2; D=/tmp/xt_$$; mkdir -p $D; cd $D; G=${G:-/home/claude/tg124/release/game}; pgrep -f "Xvfb :8 " >/dev/null || (Xvfb :8 -screen 0 1300x2100x24 >/dev/null 2>&1 &); sleep 0.6; F=""; n=0
+RA=$1; GI=$2; shift 2; D=/tmp/xt_$$; mkdir -p $D; cd $D; G=${G:-/home/claude/tg125/release/game}; pgrep -f "Xvfb :8 " >/dev/null || (Xvfb :8 -screen 0 1300x2100x24 >/dev/null 2>&1 &); sleep 0.6; F=""; n=0
 for c in "$@"; do p=${c%%:*}; e=""; [[ "$c" == *:* ]] && e=$(echo ${c#*:} | tr ',' ' '); n=$((n+1)); for s in $GI; do rm -f save_* nhatky*; o=$D/$n-$p-$s.png; env DISPLAY=:8 NGU_W=${W:-420} NGU_H=${H:-900} NGU_DEMO=1 NGU_SEED=${S:-5} NGU_SHOT=$o NGU_PANEL=$p NGU_KT=$s NGU_FRAMES=${FR:-4} NGU_HOUR=${GIO:-14} $e timeout 60 $G >/tmp/xt.log 2>&1 || tail -3 /tmp/xt.log; F="$F $o"; done; done
 python3 - "$RA" $(echo $GI | wc -w) $F <<'PY'
 import sys
