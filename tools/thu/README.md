@@ -8,8 +8,9 @@ Màn hình ảo: `Xvfb :7` cho bot, `Xvfb :8` cho chụp ảnh.
 | `ckk.sh <cây mã> <thư mục dựng> check\|build\|test` | dựng game, in lỗi gọn. `test` chỉ dựng, chạy bằng `RUST_TEST_THREADS=1 <tệp>` |
 | `xt3.sh <ra.jpg> "giây" trang[:ENV=..,ENV=..] ...` | chụp nhiều trang, ba ảnh một hàng |
 | `khoe.sh <ra.jpg> <số cột> "Tựa\|trang:ENV=..\|giây" ...` | ảnh có tựa để gửi người chơi |
+| `ghepanh.py <ra.jpg> <số cột> "Tựa\|tệp.png" ...` | ghép ảnh có sẵn thành ảnh có tựa |
 | `kiep.sh`, `xt.sh` | một cảnh ở nhiều thời điểm |
-| `kb.sh` | bấm theo kịch bản rồi chụp |
+| `kb.sh <ra.jpg> "<kịch bản>"` | bấm theo kịch bản rồi chụp. `LUU=<bản lưu>` để bắt đầu từ một bản lưu có sẵn, dùng thử việc lên bản mới từ bản cũ |
 | `chaybot2.sh <khung> <hạt...>` | bot bấm bừa, khoảng 500 lần bấm với 4500 khung. Chép game vào `/tmp/game_bot` trước |
 | `chaybot3.sh <khung> <trang,trang> <hạt...>` | như trên nhưng đi lần lượt các trang kê sẵn |
 | `giong.sh "<env A>" <game A> "<env B>" <game B> trang ...` | chụp đứng giờ (`NGU_DUNG=1`) bằng hai cách rồi so từng điểm ảnh. Sửa shader hay cách vẽ mà không định đổi hình thì phải ra 0% |
