@@ -37,6 +37,9 @@ pub fn gio(k: &str, d: f32, r: f32) -> Color { if k == "hoang" || k == "dem" { r
 
 /// màu cột nắng hợp với phông vừa vẽ, độ mờ là độ mạnh: tranh sáng sẵn thì nắng thêm ít thôi, kẻo cháy trắng
 pub fn tia() -> Color { TIA.with(|t| t.get()) }
+thread_local! { static DAT: std::cell::Cell<(usize, Color)> = const { std::cell::Cell::new((0, WHITE)) }; }
+/// ánh sáng quanh cá lấy từ chính phông cảnh của khung hình trước: (màu trời, màu hắt từ đáy). Cá nhờ vậy ăn màu với nơi nó bơi
+pub fn moi_truong() -> (Vec4, Vec4) { let (i, c) = DAT.with(|d| d.get()); let t = tia(); let d = Color::from_hex(B[i].2); let l = 0.45 + 0.55 * c.r.max(c.g).max(c.b); let q = Color::from_hex(B[i].1); let sang = (0.30 * (q.r * c.r + d.r * c.r) + 0.59 * (q.g * c.g + d.g * c.g) + 0.11 * (q.b * c.b + d.b * c.b)) * 0.5; let sang = ((sang - 0.10) / 0.28).clamp(0.0, 1.0); /* cảnh tối thì bớt tương phản, bớt tối góc */ (vec4(t.r * l, t.g * l, t.b * l, sang), vec4(d.r * c.r, d.g * c.g, d.b * c.b, 1.0)) }
 /// màu mặt đất của tranh i
 pub fn dat(i: usize) -> Color { Color::from_hex(B[i].2) }
 impl Gfx {
@@ -44,7 +47,7 @@ impl Gfx {
     pub fn phong(&self, i: usize, x: f32, y: f32, w: f32, h: f32, day: f32, t: f32, c: Color) {
         let s = self.s; let (g, tren, duoi) = B[i]; { let q = Color::from_hex(tren); let (r, gg, b) = (q.r * c.r, q.g * c.g, q.b * c.b); let m = r.max(gg).max(b).max(0.05); let l = 0.30 * r + 0.59 * gg + 0.11 * b; TIA.with(|t| t.set(Color::new(0.5 + 0.5 * r / m, 0.5 + 0.5 * gg / m, 0.5 + 0.5 * b / m, (1.25 - 1.25 * l).clamp(0.26, 1.0)))); } if chup() { cho(i); } let co = xin(i);
         if co.as_ref().map_or(true, |q| q.1 < 1.0) { let m = |h: u32| { let q = Color::from_hex(h); Color::new(q.r * c.r, q.g * c.g, q.b * c.b, 1.0) }; let v = |a: f32, b: f32, c: Color| Vertex::new((x + a * w) * s, (y + b * h) * s, 0.0, 0.0, 0.0, c); let (a, b) = (m(tren), m(duoi)); draw_mesh(&Mesh { vertices: vec![v(0.0, 0.0, a), v(1.0, 0.0, a), v(1.0, 1.0, b), v(0.0, 1.0, b)], indices: vec![0, 1, 2, 0, 2, 3], texture: None }); }
-        let Some((tex, a)) = co else { return }; let cao = (w / TL).max((day - y) / g); let ur = (w / (cao * TL)).min(1.0); let dinh = day - g * cao; let u0 = (1.0 - ur) * 0.5 + (t * 0.09).sin() * ((1.0 - ur) * 0.5).min(0.014); let song = if w > 200.0 { 1.0 } else { 0.0 }; let (nx, ny) = (6usize, 12usize); let n = vec4(0.0, 0.0, 0.0, 0.0); let mut v: Vec<Vertex> = Vec::with_capacity((nx + 1) * (ny + 1)); let mut id: Vec<u16> = Vec::with_capacity(nx * ny * 6);
+        let Some((tex, a)) = co else { return }; let cao = (w / TL).max((day - y) / g); let ur = (w / (cao * TL)).min(1.0); let dinh = day - g * cao; let u0 = (1.0 - ur) * 0.5 + (t * 0.09).sin() * ((1.0 - ur) * 0.5).min(0.014); let song = if w > 200.0 { 1.0 } else { 0.0 }; let (nx, ny) = (6usize, 12usize); let n = vec4(if w > 200.0 && i < GIOI { 32.0 } else { 0.0 }, 0.0, 0.0, 0.0); if w > 200.0 { DAT.with(|d| d.set((i, c))); } let mut v: Vec<Vertex> = Vec::with_capacity((nx + 1) * (ny + 1)); let mut id: Vec<u16> = Vec::with_capacity(nx * ny * 6);
         for j in 0..=ny { let b = j as f32 / ny as f32; let py = y + b * h; let v0 = (py - dinh) / cao; let toi = 1.0 - ((v0 - 1.0) * 5.0).clamp(0.0, 0.72); for q in 0..=nx { let e = q as f32 / nx as f32; let (du, dv) = ((t * 0.62 + v0 * 11.0 + e * 2.0).sin() * 0.0032 * song, (t * 0.47 + e * 7.0 + v0 * 3.0).sin() * 0.0016 * song); v.push(crate::fx::vx(vec2(x + e * w, py) * s, u0 + e * ur + du, v0 + dv, Color::new(c.r * toi, c.g * toi, c.b * toi, a), n)); } }
         for j in 0..ny as u16 { for q in 0..nx as u16 { let o = j * (nx as u16 + 1) + q; let d = o + nx as u16 + 1; id.extend_from_slice(&[o, o + 1, d, o + 1, d + 1, d]); } } draw_mesh(&Mesh { vertices: v, indices: id, texture: Some(tex) });
     }

@@ -1,6 +1,6 @@
 // Đệ Nhất Ngư Tông — bản Rust (macroquad). Chuyển dần toàn bộ bản web; xem PORT_PLAN.md
 mod battle;
-mod bosh;
+mod bosh; mod anhsang;
 mod chieu;
 mod chieu_bang;
 mod hinh;
@@ -597,6 +597,7 @@ impl App {
         let mut nhan: Vec<(f32, f32, &str)> = vec![];
         // hào quang cộng sáng: con nào đang chen giữa đám đông thì hạ bớt, không thì cả đám cháy trắng
         let cho: Vec<(Vec2, f32)> = order.iter().map(|&i| (self.fish_pos(&self.st.fish[i]), self.fsize(&self.st.fish[i]))).collect();
+        for (j, &i) in order.iter().enumerate() { let f = &self.st.fish[i]; if self.kp.as_ref().map_or(false, |k| k.id == f.id) || self.no.as_ref().map_or(false, |k| k.id == f.id) { continue; } let face = self.mot.get(&f.id).map_or(f.face, |m| m.f); let gan = cho.iter().enumerate().filter(|(q, c)| *q != j && (c.0.x - cho[j].0.x).abs() < cho[j].1 * 1.8).count(); g.bong_ca(cho[j].0, cho[j].1, face, f.ph, tank, i as f32, dem, 1.0 / (1.0 + 0.45 * gan as f32)); }
         for (thu, &i) in order.iter().enumerate() {
             let f = &self.st.fish[i];
             let mut p = self.fish_pos(f); if let Some(m) = self.mon.as_ref().filter(|m| m.tk == self.cur) { p += m.lech(&f.id, p, tank); }
@@ -621,6 +622,7 @@ impl App {
             } }
             if f.hl == 1 { g.ring(p.x, p.y, s * 1.6, 2.0, Color::new(1.0, 0.85, 0.54, 0.5)); } else if f.hl > 1 { g.fx_circle(p.x, p.y, s * 1.9, 0.9, Color::new(1.0, 0.84, 0.45, 0.55 * sg)); for j in 0..5 { let a = self.t * 0.8 + j as f32 * 1.2566; g.lan(true, p.x + a.cos() * s * 1.7, p.y + a.sin() * s * 0.75, s * 0.014, a.sin() * 0.4, 0.0, 0.95); } }
             g.mac_sau(&f.o, p.x, p.y, s, face, tilt, self.t, i as f32);
+            if fx && !g.lq { g.vet_nuoc(p, s, face, mo.map(|m| &m.tr), tank, self.t, i as f32, dem, order.len()); }
             let lk = look(f); let dim = if f.ill.is_empty() && f.hg >= 5.0 { 1.0 } else { 0.72 } * (1.0 - hz); let bay = f.id == self.chu && he > 0.3; if bay { g.do_bay(f, p.x, p.y, s * if f.hh.is_empty() || f.ng != 0 { 1.0 } else { 0.72 }, self.t, he, true); }
             let ngd = !f.hh.is_empty() && f.ng == 0; let cao = if ngd { nguoi::DINH * 0.86 } else { 1.05 };
             if ngd { g.nguoi(&f.k, &lk, &nguoi::dang(f), p.x, p.y, s * 0.86, face, f.ph, tilt * face.signum(), dim, 0.0); } else { g.fish(&f.k, &lk, p.x, p.y, s, face, f.ph, tilt, dim); }

@@ -38,7 +38,7 @@ impl App {
                 let (cx, cy) = (r.center().x, r.center().y + if ng { 12.0 } else { -2.0 }); let lk = look(&f); let dim = if f.ill.is_empty() { 1.0 } else { 0.75 }; let n = f.rk(); let le = hex(vs(&t_("LE")[&f.le][1]));
                 g.fx_circle(cx, r.max.y - 27.0, r.width() * 0.29, 0.24, alpha(mix(c, WHITE, 0.15), 0.55)); g.fx_aura(cx, cy, 104.0, alpha(mix(c, le, 0.35), 0.42), mix(c, WHITE, 0.6), n.clamp(1, 6), 3.0);
                 for j in 0..(8 + n * 2) { let z = j as f32; let q = (t * 0.16 * (0.7 + (z * 0.37).fract()) + z * 0.618).fract(); g.fx_star(r.min.x + r.width() * (z * 0.379 + 0.05).fract(), r.max.y - q * r.height(), 5.0 + 8.0 * (z * 0.43).fract(), alpha(mix(c, WHITE, 0.3), (q * 3.14).sin() * 0.8)); }
-                if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), cx, cy, 77.0, 1.0, t, 0.0, dim, 0.0); } else { let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.55).min(46.0) * [0.8, 0.9, 1.0][f.stage()]; g.fish(&f.k, &lk, cx + sz * 0.42, cy + (t * 1.3).sin() * 3.0, sz, 1.0, t * 0.9, (t * 0.7).sin() * 0.06, dim); }
+                if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), cx, cy, 77.0, 1.0, t, 0.0, dim, 0.0); } else { let sz = (vf(&sp(&f.k)["s"]) as f32 * 1.55).min(46.0) * [0.8, 0.9, 1.0][f.stage()]; let y = cy + (t * 1.3).sin() * 3.0; let ve = || g.fish(&f.k, &lk, cx + sz * 0.42, y, sz, 1.0, t * 0.9, (t * 0.7).sin() * 0.06, dim); if g.fx.is_some() { let mat = r.max.y - 34.0; anhsang::guong(mat * g.s, 0.55, t, 1.3 * g.s, || anhsang::mo(0.55, &ve)); g.bong_mem(cx, mat + 5.0, sz * 1.5, sz * 0.26, 0.42); } ve(); }
             })));
         }
         let (x, mut y) = (r.min.x + 9.0, r.min.y + 17.0); let _ = da::vien_tai(ui, x, y, rk_name(f.rk()), c); y += 22.0;

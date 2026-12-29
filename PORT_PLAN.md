@@ -362,3 +362,11 @@ Người chơi: "cấp độ ải ở tam tiên giới không đủ để hình 
 - Tam Tiên Giới, Vô Thượng dày thêm (`gh`, `ga` trong `ai_foes`). Tháp dùng `battle::cg_thap(n)`. Đế Bá và sát thương đánh trại dùng chiến lực gốc (chia `gv_x`).
 - `fmt_num` từ 100 triệu trở lên tự viết gọn (triệu, tỉ, nghìn tỉ). `src/can.rs` đã sinh lại.
 - Nhịp: vừa 47 ngày, chăm 41, ít 80. Boss chương 24 là bức tường thật (thử tới vài chục lần).
+
+## 1.33.0 (code 56): 12 từ khóa đồ họa
+Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào game này. Chuyển sang tranh 2D như sau:
+- Procedural noise, normal map, roughness, AO, HDRI sky, SSS: trong hàm `ca` của `fx.rs`. Pháp tuyến dựng từ toạ độ ngang thân `v` và độ sáng tranh bằng dFdx/dFdy (`GL_OES_standard_derivatives`, máy không có thì dùng hướng cố định). Màu trời và màu đáy là uniform `Tr`, `Da`, lấy từ phông cảnh khung hình trước (`phong::moi_truong`). `Tr.a` là độ sáng cảnh: cảnh tối thì bớt tương phản, bớt tối góc.
+- Color grade: `gr`; phông cảnh dùng `nenc` (thêm vân sáng trên đáy, tối góc), chỉ khi `inf.y = 1` (lưới của `Gfx::phong`).
+- Volumetric light: `water`.
+- Soft shadow, planar reflection, motion blur, particles: `anhsang.rs`. Soi gương lật đỉnh ngay trong `fx::vx` nên cá, người, boss dùng chung. Vẽ bản mờ thì qua `anhsang::mo` (bỏ pháp tướng và skin sau lưng).
+- Số đợt trên Adreno giữ nguyên 8/6/4. Diện tích tô tăng 3 tới 13%. Hàm mới trong FS phải đặt sau hàm nó gọi, vì `nguon` ghép theo thứ tự trong tệp.

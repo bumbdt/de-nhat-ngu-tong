@@ -35,7 +35,7 @@ impl Gfx {
         let (sy, dk, tk) = (1.0 + (lk.h.clamp(0.7, 1.4) - 1.0) * 0.6, 1.0 + (lk.d.clamp(0.5, 2.2) - 1.0) * 0.45, 1.0 + (lk.t.clamp(0.6, 1.9) - 1.0) * 0.45);
         let fc = if face.abs() < 0.16 { 0.16 * if face < 0.0 { -1.0 } else { 1.0 } } else { face }; let (cs, sn) = (tilt.cos(), tilt.sin());
         let tp = |lx: f32, ly: f32| -> Vec2 { let lx = lx * fc; vec2(x + lx * cs - ly * sn, y + lx * sn + ly * cs) * s };
-        let toi = 0.3 + 0.7 * dim; let am = if dim < 0.6 { 0.35 + dim } else { 1.0 }; let dv = |c: Color| Color::new((c.r * toi).clamp(0.03, 0.97), (c.g * toi).clamp(0.03, 0.97), (c.b * toi).clamp(0.03, 0.97), 1.0);
+        let toi = 0.3 + 0.7 * dim; let nhat = anhsang::nhat(); let toi = if nhat < 1.0 { 0.85 } else { toi }; let am = if nhat < 1.0 { nhat } else if dim < 0.6 { 0.35 + dim } else { 1.0 }; let dv = |c: Color| Color::new((c.r * toi).clamp(0.03, 0.97), (c.g * toi).clamp(0.03, 0.97), (c.b * toi).clamp(0.03, 0.97), 1.0);
         // sống lưng: sóng lớn dần về đuôi, qua gốc đuôi thì tăng chậm lại
         let song = |u: f32| { let q = 1.0 - u; let a = if u >= 0.0 { 0.012 + 0.085 * q * q } else { 0.097 + 0.13 * -u }; (t * 6.0 + u * 4.2).sin() * size * a };
         let (len_, bung) = (|u: f32| tram(&b.tr, u) * if u < 0.0 { (1.0 + u * 1.6).max(0.3) } else { 1.0 }, |u: f32| tram(&b.du, u) * if u < 0.0 { (1.0 + u * 1.6).max(0.3) } else { 1.0 });
@@ -44,7 +44,7 @@ impl Gfx {
         let grad = |v: &Vec<Color>, q: f32| { let z = q * (v.len() - 1) as f32; let i = (z.floor() as usize).min(v.len() - 2); mix(v[i], v[i + 1], z - i as f32) };
         let (f0, f1) = if lk.fm.len() >= 2 { (*lk.fm.last().unwrap(), lk.fm[0]) } else { (mix(lk.f, lk.a, 0.35), mix(lk.f, WHITE, 0.25)) }; let (f0, f1) = (dv(mix(f0, lk.f, 0.45)), dv(f1));
         // mặc thiên y thì hoa văn và phẩm nhường chỗ cho số chất liệu
-        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; self.ph_sau(if lk.van { lk.r } else { 0 }, x, y, size, t, dim, ao == 0 || crate::skin::SY[ao - 1].v.0.is_empty()); if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); }
+        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; if nhat >= 1.0 { self.ph_sau(if lk.van { lk.r } else { 0 }, x, y, size, t, dim, ao == 0 || crate::skin::SY[ao - 1].v.0.is_empty()); if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); } }
         let hoa = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
         let sau6 = if ao > 0 { crate::skin::SY[ao - 1].m } else { hoa + 8.0 * lk.r.min(7) as f32 }; let ma = sau6 + 64.0 * (am * 15.0).round() + 1024.0 * (b.mui / 16.0).round().clamp(0.0, 15.0) + 16384.0 * ((b.duoi - b.mui) / 16.0).round().clamp(1.0, 31.0);
         let nor = vec4(loai + 32.0 * ma, pack(dv(lk.k)), pack(f0), pack(f1)); let (cx0, cy0) = ((b.i % COT) as f32 * CW, (b.i / COT) as f32 * CH); let (aw, ah) = (COT as f32 * CW, HANG as f32 * CH); let [bx0, by0, bx1, by1] = b.bo;

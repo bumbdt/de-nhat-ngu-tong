@@ -20,18 +20,23 @@ void main() {
 }"#;
 
 pub const FS: &str = r#"#version 100
+#extension GL_OES_standard_derivatives : enable
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 varying highp vec2 uv; varying lowp vec4 col; varying lowp vec3 col2; varying highp vec4 inf; varying highp vec2 pos;
-uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform sampler2D Ca; uniform sampler2D Ch; uniform sampler2D Nz; uniform float Sc;
+uniform vec4 _Time; uniform sampler2D Texture; uniform sampler2D Ng; uniform sampler2D Chu; uniform sampler2D Bt; uniform sampler2D Cn; uniform sampler2D Ln; uniform sampler2D Bs; uniform sampler2D Ca; uniform sampler2D Ch; uniform sampler2D Nz; uniform float Sc; uniform vec4 Tr; uniform vec4 Da;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(Nz, (i + f + 0.5) * 0.001953125).r; } // bang so ngau nhien tinh san bang h1, mot lan doc thay cho bon lan bam
 float fb(vec2 p) { return ns(p) * 0.6 + ns(p * 2.1 + 7.3) * 0.28 + ns(p * 4.3 + 1.7) * 0.12; }
 vec3 rain(float x) { return 0.5 + 0.5 * cos(6.2832 * (x + vec3(0.0, 0.33, 0.67))); }
 float caus(vec2 p, float t) { vec2 q = p; float c = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); q += vec2(sin(q.y * 1.3 + t * 0.7 + k), cos(q.x * 1.2 - t * 0.6 + k * 1.7)) * 0.8; c += abs(sin(q.x) * cos(q.y)); } c = 1.0 - c / 2.0; return c * c * c * step(0.0, c); }
+// chinh mau kieu phim: tuong phan chu S, vung toi nga lam, vung sang nga am theo mau troi
+vec3 gr(vec3 c) { c = clamp(c, 0.0, 1.0); float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(c, c * c * (3.0 - 2.0 * c), 0.34 * Tr.a); return c * mix(vec3(0.88, 0.98, 1.09), vec3(1.05, 1.01, 0.96) * mix(vec3(1.0), Tr.rgb, 0.25), smoothstep(0.08, 0.72, l)); }
+// phong canh: suong sang troi cham theo nhieu, van sang tren day, toi dan ve bon goc
+vec3 nenc(vec3 c, vec2 p, float t) { c = gr(c) * (1.30 - 0.30 * Tr.a); float f = ns(p * vec2(3.0, 5.0) + vec2(t * 0.05, -t * 0.03)); c += Tr.rgb * (f - 0.35) * 0.10 * (1.0 - p.y); if (p.y > 0.80) c += Tr.rgb * c * caus(vec2((p.x - 0.5) * 9.0 / (0.45 + (1.0 - p.y)), p.y * 34.0), t) * smoothstep(0.80, 0.94, p.y) * 0.85; vec2 q = (p - vec2(0.5, 0.46)) * vec2(1.05, 0.92); return c * (1.0 - (0.30 + 0.62 * Tr.a) * smoothstep(0.16, 0.62, dot(q, q) * 1.25)); }
 
 vec4 fin(float t) {
   float q = uv.x, y = uv.y; float n = 1.0 + inf.y; float sd = floor(inf.w); float rk = floor(sd / 64.0); float det = fract(inf.w) * 1.1;
@@ -83,7 +88,7 @@ vec4 eye(float t) {
 vec4 water(float t) { // cột sáng và lưới sáng mặt nước, phủ lên cả bể
   vec2 p = uv; float x = p.x + p.y * 0.22; float s = 0.0;
   float k = 0.5 + 0.5 * sin(x * 11.0 + t * 0.21 + sin(x * 4.0 - t * 0.13) * 1.6), k2 = k * k, l = 0.5 + 0.5 * sin(x * 23.0 - t * 0.17 + sin(x * 7.0 + t * 0.1) * 2.0), l2 = l * l; s = k2 * k2 * k + l2 * l2 * l2 * 0.55;
-  float z = max(0.0, 1.0 - p.y * 1.2), a = s * z * sqrt(z) * 0.182; float asp = inf.w;
+  float z = max(0.0, 1.0 - p.y * 1.08), a = s * z * sqrt(z) * 0.26 * (0.55 + 0.9 * ns(vec2(x * 9.0 - t * 0.06, p.y * 7.0 - t * 0.10))); float asp = inf.w;
   if (p.y < 0.17) a += caus(vec2(p.x * 15.0, p.y * 26.0 * asp), t * 1.1) * smoothstep(0.17, 0.0, p.y) * 0.5;
   return vec4(col.rgb * a * col.a, 0.0);
 }
@@ -194,22 +199,32 @@ vec4 ca(float t) {
   b = mix(b, col2, m);
 #endif
   float q = clamp((1.0 - a.a) * 2.38, 0.0, 1.0), g1 = a.g / max(a.a, 0.01); vec3 f = mix(f0, f1, q * q * (3.0 - 2.0 * q));
-  vec3 cb = b * (0.52 + 1.02 * l), cf = f * (0.46 + 0.92 * g1);
+  float nh1 = ns(vec2(u * 30.0, cv * 9.0)); b *= 0.90 + 0.20 * nh1; vec3 cb = b * (0.52 + 1.02 * l), cf = f * (0.46 + 0.92 * g1);
 #ifdef THIEN_Y
   float wy; vec3 y2; yk(n, b, f, col2, l, g1, u, cv, t, cb, y2, wy); cf = mix(cf, y2, 0.60); rk = 0.0;
 #endif
+  cf *= 0.66 + 0.34 * smoothstep(0.0, 0.30, q); cf = mix(cf, f * Tr.rgb * (1.05 + 0.45 * g1), 0.42 * q);
   vec3 c = a.r * cb + a.g * cf + a.b * mix(vec3(1.0), b, 0.50) * (0.80 + 0.20 * v) * (ap < 14.5 ? 0.05 + 0.047 * ap : 1.0);
   c = max(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 1.28), vec3(0.0));
   float w = clamp(0.04 + rk * 0.065, 0.0, 0.42); c = mix(c, c * (0.58 + 0.86 * rain(u * 1.3 + v * 0.55 + l * 0.35 + t * 0.05)), w * (0.40 + 0.60 * l));
   c += (a.r * b + a.b * 0.15) * caus(pos * 0.028, t) * 0.36 * clamp(0.45 - v, 0.0, 1.0);
+  vec2 gv = vec2(0.0, -0.01), gl = vec2(0.0);
+#ifdef GL_OES_standard_derivatives
+  gv = vec2(dFdx(v), dFdy(v)); gl = vec2(dFdx(l), dFdy(l));
+#endif
+  float gm = max(length(gv), 0.0015); vec2 n2 = gv / gm * v * 0.86 - clamp(gl / gm * 0.17, -0.55, 0.55); vec3 N = normalize(vec3(n2, sqrt(max(0.06, 1.0 - dot(n2, n2)))));
+  float ro = clamp(0.18 + 0.72 * nh1, 0.0, 1.0); vec3 L = normalize(vec3(0.42 * sin(t * 0.31), 0.80, 0.60)); float df = dot(N, L); vec3 H = normalize(L + vec3(0.0, 0.0, 1.0)); float sp = pow(max(dot(N, H), 0.0), mix(64.0, 9.0, ro)) * (1.15 - ro);
+  float fr = 1.0 - N.z; fr *= fr; vec3 ev = mix(Da.rgb, Tr.rgb, clamp(N.z * N.y + 0.5, 0.0, 1.0)); float bo = a.r * smoothstep(0.02, 0.25, a.r);
+  c *= mix(1.0, 0.70 + 0.50 * clamp(df * 0.7 + 0.3, 0.0, 1.0), bo); c *= 1.0 - 0.26 * bo * smoothstep(0.35, 1.0, v);
+  c += bo * (ev * (0.05 + 0.50 * fr) * (1.1 - 0.6 * ro) + Tr.rgb * sp * 0.62);
   if (rk > 1.5) { vec2 g = vec2(u * 17.0, cv * 5.0); vec2 id = floor(g); float tw = pow(0.5 + 0.5 * sin(t * 1.7 + h1(id) * 60.0), 18.0); c += a.r * tw * smoothstep(0.30, 0.0, length(fract(g) - 0.5)) * step(0.62, h1(id + 5.0)) * (0.20 + 0.14 * rk); }
-  vec4 o = vec4(min(c, vec3(a.a * 1.25)), a.a) * (ap / 15.0);
+  c = gr(c / max(a.a, 0.05)) * a.a + max(c - a.a, 0.0) * 0.5; vec4 o = vec4(min(c, vec3(a.a * 1.35)), a.a) * (ap / 15.0);
 #ifdef THIEN_Y
   o *= mix(1.0, wy, a.r / max(a.r + a.b, 0.01));
 #endif
   return o;
 }
-vec4 phang() { vec4 c = texture2D(Texture, uv) * col; return vec4(c.rgb * c.a, c.a); }
+vec4 phang(float t) { vec4 c = texture2D(Texture, uv) * col; if (inf.y > 0.5) c.rgb = nenc(c.rgb, uv, t); return vec4(c.rgb * c.a, c.a); }
 vec4 chu() { float a = texture2D(Chu, uv).a * col.a; return vec4(col.rgb * a, a); }
 vec4 bieu() { vec4 a = texture2D(Bt, uv); a.rgb = mix(a.rgb, vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11)) * 0.62), inf.z); return vec4(a.rgb * col.rgb, a.a) * col.a; }
 vec4 canh() { vec4 a = texture2D(Cn, uv); return vec4(a.rgb * col.rgb, a.a) * col.a; }"#;
@@ -226,7 +241,7 @@ pub const CA: f32 = 29.0;
 pub const CHIEU: f32 = 30.0;
 pub const CAY: f32 = 31.0; // cá mặc thiên y: như CA, 6 bit hoa văn và phẩm thành số chất liệu
 pub fn pack(c: Color) -> f32 { let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round(); q(c.r) * 65536.0 + q(c.g) * 256.0 + q(c.b) }
-pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }
+pub fn vx(p: Vec2, u: f32, v: f32, c: Color, n: Vec4) -> Vertex { let p = crate::anhsang::soi(p); let mut w = Vertex::new(p.x, p.y, 0.0, u, v, c); w.normal = n; w }
 pub fn grid(vs: Vec<Vertex>, w: usize) { // w: số đỉnh mỗi hàng
     let rows = vs.len() / w; let mut ids: Vec<u16> = Vec::with_capacity(rows * w * 6);
     for i in 0..rows - 1 { for j in 0..w - 1 { let a = (i * w + j) as u16; let b = a + w as u16; ids.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]); } }

@@ -12,7 +12,7 @@ impl Gfx {
     pub fn ph_sau(&self, rk: usize, x: f32, y: f32, size: f32, t: f32, dim: f32, vong: bool) {
         if rk < 3 || self.fx.is_none() || dim < 0.35 || size * self.s < 24.0 { return; } let (ten, co, qu, lac, m) = PT_[(rk - 3).min(3)]; let m = Color::from_hex(m); let tho = 1.0 + 0.022 * (t * 1.7).sin();
         self.fx_quang(x, y, size * co * 0.60, alpha(m, if rk == 6 { 0.14 } else { 0.26 } * dim));
-        if rk == 6 && !self.lq { self.fx_beam(vec2(x, y - size * 2.7), vec2(x, y + size * 1.1), size * 0.95, alpha(m, 0.13 * dim), 1.0, 0.1); }
+        if rk == 6 && !self.lq { self.fx_beam(vec2(x, y - size * 2.7), vec2(x, y + size * 1.1), size * 0.95, alpha(m, 0.13 * dim), 0.1, 1.0); }
         if vong { self.chieu(ten, Dat { g: t * qu + lac * (t * 0.8).sin(), c: if rk == 6 { Color::new(0.70, 0.75, 0.94, 0.88 * dim) } else { alpha(WHITE, 0.92 * dim) }, sang: if rk == 6 { 0.0 } else { 0.06 }, ..Dat::moi(vec2(x, y - size * 0.05), size * co * tho, WHITE, m) }); }
         if self.lq || size * self.s < 60.0 { return; }
         for i in 0..(4 + 2 * (rk - 3)) {

@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 
 /// loại hình k (thuộc tính normal.x) gọi hàm nào trong fx.rs
 const GOI: [&str; 32] = [
-    "phang()", "fin(t)", "aura(t)", "eye(t)", "circ(t)", "trail(t)", "star()", "water(t)", "floorl(t)", "rock(t)", "slash(inf.z)", "flame(t)", "wavek(t)", "bolt()", "ringk()", "shieldk(t)",
+    "phang(t)", "fin(t)", "aura(t)", "eye(t)", "circ(t)", "trail(t)", "star()", "water(t)", "floorl(t)", "rock(t)", "slash(inf.z)", "flame(t)", "wavek(t)", "bolt()", "ringk()", "shieldk(t)",
     "cloud(t)", "vortex(t)", "pillar(t)", "egg(t)", "giao(t)", "giao(t)", "chu()", "bieu()", "hop(t)", "canh()", "nui()", "nui()", "quai()", "ca(t)", "chieu()", "ca(t)",
 ];
 /// loại hình rẻ: phông cảnh, mặt nước, khung, chữ, biểu tượng, tranh chiêu. Chiếm phần lớn diện tích màn hình
@@ -97,7 +97,7 @@ pub fn load() -> Option<Material> {
     let ghi = std::env::var("NGU_GHI_SH").ok(); let mut ma = vec![vs.clone()];
     let mut dung = |i: usize, ks: &[u8]| -> Option<Sh> {
         let fs = nguon(&fs, ks); let anh: Vec<&str> = ANH.into_iter().filter(|a| fs.contains(&format!("texture2D({},", a))).collect(); ma.push(fs.clone());
-        let r = load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: anh.iter().map(|x| x.to_string()).collect(), uniforms: vec![UniformDesc::new("Sc", UniformType::Float1)], ..Default::default() });
+        let r = load_material(ShaderSource::Glsl { vertex: &vs, fragment: &fs }, MaterialParams { pipeline_params: PipelineParams { color_blend: Some(b), alpha_blend: Some(b), ..Default::default() }, textures: anh.iter().map(|x| x.to_string()).collect(), uniforms: vec![UniformDesc::new("Sc", UniformType::Float1), UniformDesc::new("Tr", UniformType::Float4), UniformDesc::new("Da", UniformType::Float4)], ..Default::default() });
         match r { Ok(m) => Some(Sh { m, anh }), Err(e) => { eprintln!("shader {}: {:?}", TEN[i], e); crate::nhatky::loi(format!("Shader {} không chạy: {:?}", TEN[i], e)); None } }
     };
     let moi: Vec<u8> = (0..32).collect(); let nhe = dung(BO_NHE, &NHE); let mut thuong = dung(BO_THUONG, &moi[..CAY as usize]); let y = dung(BO_Y, &moi[CAY as usize..]);
@@ -112,7 +112,7 @@ pub fn gan(ten: &str, t: &Texture2D) { SH.with(|v| for s in v.borrow().iter() { 
 
 // ---------- chọn shader lúc vẽ ----------
 /// đầu khung hình: báo tỉ lệ màn hình cho cả ba rồi bật shader nhẹ
-pub fn vao_khung(s: f32) { SH.with(|v| for q in v.borrow().iter() { q.m.set_uniform("Sc", s); }); bat(BO_NHE); }
+pub fn vao_khung(s: f32) { let (tr, da) = crate::phong::moi_truong(); SH.with(|v| for q in v.borrow().iter() { q.m.set_uniform("Sc", s); q.m.set_uniform("Tr", tr); q.m.set_uniform("Da", da); }); bat(BO_NHE); }
 fn bat(i: usize) { SH.with(|v| if let Some(s) = v.borrow().get(i) { gl_use_material(&s.m); }); DANG.with(|d| d.set(i)); }
 /// sắp vẽ một mảng rộng bấy nhiêu điểm ảnh bằng loại hình rẻ: từ một phần hai mươi màn hình thì đáng đổi sang shader nhẹ (mỗi lần đổi là thêm một lệnh vẽ)
 pub fn mang_lon(dt: f32) { if dt > 0.05 * screen_width() * screen_height() && DANG.with(|d| d.get()) != BO_NHE { bat(BO_NHE); } }
