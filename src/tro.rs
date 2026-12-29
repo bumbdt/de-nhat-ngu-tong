@@ -13,7 +13,7 @@ impl Gfx {
     /// chữ có viền tối, canh giữa; dùng cỡ phóng nên không nạp chữ mới khi đổi cỡ
     pub fn chu_noi(&self, t: &str, x: f32, y: f32, z: f32, c: Color) { let w = self.ttw_zoom(t, z); let v = z * 0.07; for (a, b) in [(-v, 0.0), (v, 0.0), (0.0, -v), (0.0, v * 1.3)] { self.title_zoom(t, x - w / 2.0 + a, y + b, z, Color::new(0.04, 0.02, 0.03, 0.85 * c.a)); } self.title_zoom(t, x - w / 2.0, y, z, c); }
     /// phông tranh i của một cảnh nhỏ, mặt đất nằm sát đáy; c nhân màu
-    fn san(&self, i: usize, x: f32, y: f32, w: f32, h: f32, t: f32, c: u32) { self.phong(i, x, y, w, h, y + h * 0.94, t, rgb(c)); }
+    pub fn san(&self, i: usize, x: f32, y: f32, w: f32, h: f32, t: f32, c: u32) { self.phong(i, x, y, w, h, y + h * 0.94, t, rgb(c)); }
 }
 pub const DA_MAU: [&str; 7] = ["#6a7078", "#8a6a50", "#7a8090", "#8a7a4a", "#4a7a72", "#6a5a88", "#8a8a9a"];
 
@@ -67,22 +67,6 @@ impl App {
         let ic = format!("{}{}", RCP[l.i].0, l.t); for j in 0..4 { let on = j < du; g.bt(&ic, x + 26.0 + j as f32 * 30.0, y + 54.0, 29.0, if on { 1.0 } else { 0.28 }, if on { 0.0 } else { 1.0 }); }
         if l.end { let n = l.n as usize; for j in 0..n { let a = -1.57 + (j as f32 - (n as f32 - 1.0) / 2.0) * 0.55; let p = vec2(cx + a.cos() * 108.0 * k, day - 118.0 * k + a.sin() * 96.0 * k + (t * 2.0 + j as f32).sin() * 4.0); g.fx_star(p.x, p.y, 86.0, alpha(mau, 0.8)); g.bt(&ic, p.x, p.y, 60.0, 1.0, 0.0); } if n == 0 { for j in 0..5 { let z = j as f32; g.fx_cloud(cx + (z - 2.0) * 26.0, day - 190.0 * k + (t + z).sin() * 5.0, 40.0, 26.0, Color::new(0.12, 0.10, 0.12, 0.7), WHITE, 0.1, z * 2.0); } } }
         else { let giu = self.inp.down && self.inp.pos.y > y; let (bx, by, bw) = (x + 12.0, y + h - ck + 6.0, w - 24.0); g.nut_ve(bx, by, bw, ck - 18.0, "", K::Vang, giu); let d = if giu { 1.0 } else { 0.0 }; g.bt("the3", bx + bw * 0.5 - 98.0, by + (ck - 18.0) / 2.0 + d, 50.0, 1.0, 0.0); g.text_c(if giu { "Đang thổi lửa" } else { "Giữ để thổi lửa" }, bx + bw * 0.5 + 18.0, by + (ck - 18.0) / 2.0 + 6.5 + d, 18.0, rgb(0x35200a)); note_btn(bx, by, bw, ck - 18.0, "Thổi lửa", false); }
-    }
-    // ---------------- đèn thần ----------------
-    pub fn e_den(&mut self, ui: &mut eg::Ui) {
-        self.e_wallet(ui); let w = ui.available_width(); let h = (ui.clip_rect().height() - 250.0).clamp(190.0, 330.0); let pity = self.st.pity.min(9) as f32 / 9.0;
-        let o = self.eg_draw(ui, w, h, Box::new(move |g: &Gfx, t: f32, o: eg::Pos2| {
-            let (cx, by) = (o.x + w / 2.0, o.y + h - 30.0); let k = ((h - 60.0) / 150.0).min(1.35); g.san(phong::VUNG + 4, o.x, o.y, w, h, t, 0x7c6a98); for j in 0..12 { let a = j as f32 * 0.5236 + t * 0.10; let d = vec2(a.cos(), a.sin()); g.fx_beam(vec2(cx, by - 60.0 * k), vec2(cx, by - 60.0 * k) + d * h * 0.9, 12.0, alpha(hex("#ffd88a"), 0.05 + 0.05 * pity), 1.0, 0.0); }
-            g.fx_star(cx, by - 56.0 * k, 260.0 * k, alpha(hex("#ffb84a"), 0.26 + 0.16 * pity)); g.ell(cx, by + 2.0, 92.0 * k, 11.0, 0.0, Color::new(0.0, 0.0, 0.0, 0.5)); g.fx_circle(cx, by + 2.0, 128.0 * k, 0.20, alpha(hex("#ffd88a"), 0.8));
-            // khói linh khí bay ra từ vòi
-            let voi = vec2(cx - 91.0 * k, by - 69.0 * k); for j in 0..9 { let z = j as f32; let q = (t * 0.17 + z / 9.0).fract(); let p = voi + vec2((q * 5.0 + t * 0.7).sin() * 20.0 * q + q * 58.0, -q * h * 0.52); g.fx_cloud(p.x, p.y, 14.0 + 38.0 * q, 11.0 + 26.0 * q, alpha(mix(hex("#b48aff"), hex("#7ad8ff"), (z * 0.37).fract()), 0.55 * (1.0 - q)), WHITE, 0.75, z * 2.3); }
-            g.tranh("den_than", cx, by + (t * 1.4).sin() * 2.0, k, 0.0, 1.0, WHITE); for j in 0..12 { let z = j as f32; let q = (t * 0.22 * (0.6 + (z * 0.37).fract()) + z * 0.618).fract(); g.fx_star(o.x + w * (z * 0.379 + 0.04).fract(), o.y + h * (1.0 - q), 12.0 * (z * 0.43).fract() + 4.0, alpha(hex("#ffe8a8"), (q * 3.14).sin())); } g.khung(o.x, o.y, w, h);
-        }));
-        let con = 10 - self.st.pity.min(9); da::thanh(ui, w, 16.0, self.st.pity.min(10) as f32 / 10.0, rgb(0xb47dff), &format!("Còn {} lượt chắc chắn ra Thánh phẩm trở lên", con));
-        da::hang(ui, 18.0, true, |ui| { ui.spacing_mut().item_spacing = eg::vec2(4.0, 4.0); for (n, v) in LAMP.iter().enumerate() { da::vien(ui, &format!("{} {}%", rk_name(n).replace(" phẩm", ""), v.to_string().replace('.', ",")), rk_color(n)); } });
-        let ok = self.st.ngoc >= 10.0 && self.st.room() && self.st.fish_room();
-        if wide_i(ui, "f_denthan", if !self.st.fish_room() { "Các hồ hết chỗ" } else if !self.st.room() { "Hết chỗ cho linh noãn" } else { "Xoa đèn, 10 ngọc" }, ok, true) { if let Some(n) = self.st.lamp() { let i = self.st.eggs.len() - 1; self.hatch(i); self.burst(o.x + w / 2.0, o.y + 60.0, rk_color(n), 30 + n * 8, 240.0); self.st.save(); } }
-        note(ui, "Xoa đèn để gọi một con cá ngẫu nhiên, nở ngay không cần ấp.");
     }
     // ---------------- vòng quay ----------------
     pub fn e_quay(&mut self, ui: &mut eg::Ui) {

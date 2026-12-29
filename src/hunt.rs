@@ -43,7 +43,8 @@ impl State { /// đã hạ trong truyện thì đánh lại được, boss của
 /// trận với boss vùng i, boss đang bớt `thuong` phần máu
 pub fn tran_trum(i: usize, doi: Vec<Fish>, thuong: f64) -> Battle { let mut l = mb_foes(i); for u in l.iter_mut() { u.hp *= 1.0 - thuong; u.max = u.hp; u.hv = u.hp; } let mut b = Battle::with_foes(0, doi, l, None); b.mb = Some(i); b.luat = crate::luat::dang(crate::chuong::CH[i].l); b }
 /// boss của chương đang đi gặp đội quá mạnh: nó dốc toàn lực, hệ số (máu, công)
-pub fn trum_suc(i: usize, doi: &[Fish], thuong: f64) -> (f64, f64) { crate::suc::vua_suc(&|| tran_trum(i, doi.to_vec(), thuong), crate::suc::GIAY_TRUM, crate::suc::MAT_TRUM) }
+/// từ 1.30: boss chương giữ đúng sức của nó, đội vượt xa thì thắng nhanh (người chơi: cá mạnh mà đánh không thấy lợi)
+pub fn trum_suc(_i: usize, _doi: &[Fish], _thuong: f64) -> (f64, f64) { (1.0, 1.0) }
 #[cfg(test)]
 pub fn boss_cp(i: usize) -> f64 { cp_u(&mb_foes(i)[0]) }
 pub const HON: [&str; 7] = ["Phàm phẩm Yêu Hồn", "Linh phẩm Yêu Hồn", "Thánh phẩm Yêu Hồn", "Hoàng phẩm Yêu Hồn", "Đế phẩm Yêu Hồn", "Tổ phẩm Yêu Hồn", "Tiên phẩm Yêu Hồn"];
@@ -100,7 +101,7 @@ impl State {
             f.hq -= n; f.kq += n;
             let t = m_t(i); let top = lv_top(i);
             let o = if f.lv > top { (1.0 - (f.lv - top) as f64 * 0.08).max(0.1) } else { 1.0 };
-            if let Some(m) = State::add_exp(f, n * need_x(top) * 0.025 / cham(MP[i].b) * o * bfe) { out.push(m); }
+            if let Some(m) = State::add_exp(f, xp_doi(f.lv) * n * need_cu(top) * 0.025 / cham(MP[i].b) * o * bfe) { out.push(m); }
             let nm = f.n.clone();
             self.st_add("quai", n);
             self.add_l(n * RT[t] * 0.3 * mods, GT[t]);

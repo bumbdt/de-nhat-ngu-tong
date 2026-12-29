@@ -70,4 +70,11 @@ pub fn brk(c: u32) -> (f64, usize) {
     else if c < 42 { ((20.0 * 1.3f64.powi(c as i32 - 33)).round(), 2) }
     else { ([40.0, 90.0, 200.0][(c - 42).min(2) as usize], 3) }
 }
-pub fn need_x(lv: u32) -> f64 { (12.0 * (lv as f64).powf(1.9) * 1.012f64.powi(lv as i32)).round() }
+/// kinh nghiệm để qua cấp lv: 1 ở cấp đầu, vài nghìn tỉ ở cấp cuối
+pub fn need_x(lv: u32) -> f64 { ((lv as f64).powf(1.9) * 1.0391f64.powi(lv as i32 - 1)).round().max(1.0) }
+/// thước cũ (bản 1.29 trở về trước): các nguồn kinh nghiệm vẫn cân theo thước này rồi đổi sang bằng `xp_doi`
+pub fn need_cu(lv: u32) -> f64 { (12.0 * (lv as f64).powf(1.9) * 1.012f64.powi(lv as i32)).round() }
+/// một điểm theo thước cũ bằng mấy điểm bây giờ, ở cấp lv
+pub fn xp_doi(lv: u32) -> f64 { need_x(lv) / need_cu(lv) }
+/// càng lên cao lên cấp càng chậm: mấy lần so với bản 1.29
+pub fn xp_cham(lv: u32) -> f64 { 1.0 + 3.0 * ((lv as f64 - 20.0) / 440.0).clamp(0.0, 1.0).powf(0.8) }

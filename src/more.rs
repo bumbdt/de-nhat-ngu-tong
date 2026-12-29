@@ -155,16 +155,6 @@ impl State {
         Some(format!("{} theo tông môn bạn đi, nhận {} {} và {} ngọc.", n, fmt_num(v), crate::economy::CU[g], o.n))
     }
     pub fn od_skip(&mut self, i: usize) { self.od[i].t = now_ms() + 120000.0; }
-    /// đèn thần: trả về số phẩm, linh noãn được thêm (nở ngay)
-    pub fn lamp(&mut self) -> Option<usize> {
-        if self.ngoc < 10.0 || !self.room() || !self.fish_room() { return None; }
-        self.ngoc -= 10.0; self.pity += 1;
-        let mut q = r() * 100.0; let mut n = 0; while n < 6 { q -= LAMP[n]; if q < 0.0 { break; } n += 1; }
-        if self.pity >= 10 && n < 2 { n = 2; } if n > 1 { self.pity = 0; }
-        let ks: Vec<&str> = sp_keys().into_iter().filter(|k| { let s = vs(&sp(k)["src"]); s != "sk" && s != "mu" }).collect();
-        let k = any(&ks).to_string(); self.egg1(&k, n, "đèn thần"); if let Some(e) = self.eggs.last_mut() { e.t = 0.0; }
-        Some(n)
-    }
     pub fn xa_out(&self) -> usize { self.fish.iter().filter(|f| f.tk == "xa").count() }
     pub fn xa_send(&mut self, fi: usize, z: usize) -> bool {
         let f = &self.fish[fi];

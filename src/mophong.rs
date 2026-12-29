@@ -62,6 +62,17 @@ fn danh_x(b: &mut Battle) -> (bool, f64) { let mut t = 0.0; while b.end == 0 && 
 fn doi(s: &State) -> Vec<Fish> { s.team_a().iter().map(|&i| s.fish[i].clone()).collect() }
 fn cp3(s: &State) -> f64 { let mut v: Vec<f64> = s.fish.iter().map(|f| f.cp()).collect(); v.sort_by(|a, b| b.partial_cmp(a).unwrap()); v.iter().take(3).sum() }
 
+/// Linh Noãn Đài như người chơi thường làm: nhắm loài của con yếu phẩm nhất đội, quay khi dư, ghép đôi, ép phẩm khi đủ
+fn gom_noan(s: &mut State, ba: &[String]) {
+    if let Some(i) = ba.iter().filter_map(|x| s.find(x)).filter(|&i| vs(&sp(&s.fish[i].k)["src"]) != "mu").min_by_key(|&i| s.fish[i].rk()) { s.gn = s.fish[i].k.clone(); }
+    while s.ngoc > 80.0 && s.ga_quay(false, 1).is_ok() {} let (x, g) = crate::gacha::gia_da(s.max_tier()); while s.ga_da_con() > 0 && s.bal(g) > x * 6.0 { if s.ga_quay(true, 1).is_err() { break; } }
+    if std::env::var("MP_KEP").is_ok() { return; }
+    let co = |s: &State, k: &str, r: usize| s.fish.iter().any(|f| ba.contains(&f.id) && f.k == k && f.rk() == r);
+    for (k, r, n) in s.kn_ds().into_iter().rev() { let giu = if co(s, &k, r) { 1 } else { 0 }; for _ in 0..(n.saturating_sub(giu)) / 2 { let _ = s.kn_ghep(&k, r); } }
+    // viên phẩm cao hơn con yếu nhất nhà thì ấp
+    if let Some((k, r, _)) = s.kn_ds().into_iter().next() { let m = ba.iter().filter_map(|x| s.find(x)).map(|i| s.fish[i].rk()).min().unwrap_or(0); if r > m && s.fish_room() && s.room() { let _ = s.kn_ap(&k, r); } }
+    for id in ba { if let Some(i) = s.find(id) { if s.ep_can(i).iter().all(|(k, t, n)| s.vk_co_(k, *t) - n >= s.vk_giu(k, *t)) && s.ep_lam(i) == Ok(true) { s.st_add("mp_ep", 1.0); } } }
+}
 thread_local! { /// tổng vật liệu kiếm được trong mô phỏng, theo loại và phẩm
     pub static THU_NHAP: std::cell::RefCell<std::collections::BTreeMap<(String, usize), i64>> = Default::default(); }
 #[test]
@@ -100,7 +111,7 @@ fn mo_phong() {
                     // xây động phủ khi dư gấp ba
                     for i in 0..DL.len() { if s.xu > s.dl_x(i) * 3.0 && s.ngoc >= s.dl_n(i) * 2.0 { s.dl_up(i); } } for q in ["qc", "mt", "dt"] { let l = s.rs(q) as usize; if l < 5 && s.xu > RC5[l] * 3.0 { s.research(q); } }
                     // ngọc: niết bàn con phẩm thấp đã cao cấp, dư thì xoa đèn
-                    if s.ngoc > 80.0 && s.room() && s.fish_room() { s.lamp(); }
+                    gom_noan(&mut s, &ba);
                     if std::env::var("MP_KDT").is_err() && s.max_cg() >= 3 && s.dt_con() < 1.0 { for g in (0..4).rev() { let c = s.dt_gia(g); let n = if s.bal(g) >= c * 24.0 * 2.5 { 24.0 } else if s.bal(g) >= c * 8.0 * 2.5 { 8.0 } else { continue }; let _ = s.dt_them(g, n); *s.st.entry("mp_dt".into()).or_insert(0.0) += n * TR_G[g]; break; } }
                     if std::env::var("MP_KNH").is_err() && s.max_cg() >= 3 { for i in 0..3 { while s.nh_gia(i).map_or(false, |c| s.bal(crate::daitran::NH[i].1) >= c * 1.5) { let _ = s.nh_len(i); } } }
                     con -= lam_viec(&mut s, &ba); con -= danh_truyen(&mut s, &ba, &mut thua_ch);

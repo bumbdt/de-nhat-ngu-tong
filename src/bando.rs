@@ -21,7 +21,7 @@ pub const LAU: [Lau; 16] = [
     l("Dược Viên", "l_vuon", 68.0, 563.0, 0.94, &["Dược viên"]),
     l("Động Phủ", "l_dong", 303.0, 563.0, 0.94, &["Động phủ", "Trợ thủ", "Nền bể"]),
     l("Thương Hội", "l_thuong", 66.0, 695.0, 0.96, &["Thương hội", "Khu chợ"]),
-    l("Hội Tiên Đài", "l_hoi", 185.0, 672.0, 0.96, &["Sự kiện", "Đèn thần", "Đua cá", "Vòng quay"]),
+    l("Hội Tiên Đài", "l_hoi", 185.0, 672.0, 0.96, &["Sự kiện", "Linh Noãn Đài", "Đua cá", "Vòng quay"]),
     l("Tiền Trang", "l_tien", 303.0, 695.0, 0.98, &["Hộ Tông Đại Trận", "Tiền trang"]),
     l("Lịch Luyện", "l_cong", 185.0, 838.0, 1.02, &["Lịch luyện", "Bí cảnh", "Boss thế giới", "Thám hiểm"]),
     l("Linh Tuyền", "l_tuyen", 67.0, 842.0, 0.98, &["Linh Tuyền"]),
