@@ -1,6 +1,6 @@
 {
- "code": 53,
- "name": "1.31.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.31.0.apk",
- "notes": "Màn chính mới: khung chủ tướng ở góc trái, ô nhiệm vụ Chính và Phụ ngay bên dưới, bốn nút tròn bên phải (cho ăn, cả đàn, linh noãn, đại trận). Nút Thế giới ở giữa mở bản đồ: bốn giới, mỗi giới một bản đồ và một loại linh thạch, vùng chưa tới thì mây che. Chạm vào vùng để lịch luyện, vào bí cảnh hay đánh boss. Mỗi vùng có ba sao thám cảnh, đủ sao thì lịch luyện ở đó thêm 20%, gom sao trong giới để mở ba rương có linh noãn phẩm cao. Bước sang giới mới có cảnh chào, tặng linh thạch của giới, ngọc và nền bể mới; linh thạch cũ vẫn giữ và đổi được ở Tiền trang. Đạo lữ nay nằm trong trang Đệ tử."
+ "code": 54,
+ "name": "1.31.1",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.31.1.apk",
+ "notes": "Sửa lỗi bấm Xem ở hộp báo bản mới không ăn trong lúc cá đang độ kiếp. Lúc độ kiếp, nở trứng hay đánh thủy quái, hộp báo nằm trên đỉnh màn hình, không đè lên chữ và nút nữa."
 }
