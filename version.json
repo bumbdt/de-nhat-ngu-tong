@@ -1,6 +1,6 @@
 {
- "code": 52,
- "name": "1.30.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.30.0.apk",
- "notes": "Ấp trứng thành gacha. Đèn thần đổi thành Linh Noãn Đài: quay 1 hoặc 10 viên bằng ngọc hay linh thạch, chọn được loài muốn nhắm, mười lượt chắc chắn có Thánh phẩm trở lên, tám mươi lượt chắc chắn có Đế phẩm trở lên. Noãn quay ra nằm trong kho riêng, không chiếm chỗ hồ; hai viên giống hệt nhau ghép được một viên phẩm cao hơn. Ép phẩm: hồ sơ cá, thẻ Chỉ số, dùng một viên noãn hoặc một con cùng loài cùng phẩm, thêm yêu hồn, yêu đan và linh thạch để nâng phẩm mà giữ nguyên cấp và đồ. Thiếu món gì thì ngay dưới có dòng chỉ chỗ kiếm và nút Đi tới. Kinh nghiệm lên cấp nay từ 1 ở cấp đầu tới vài nghìn tỉ ở cấp cuối, càng lên cao càng chậm, cá đang có giữ nguyên cấp. Boss trong cốt truyện giữ đúng sức của nó, không còn mạnh lên theo đội."
+ "code": 53,
+ "name": "1.31.0",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.31.0.apk",
+ "notes": "Màn chính mới: khung chủ tướng ở góc trái, ô nhiệm vụ Chính và Phụ ngay bên dưới, bốn nút tròn bên phải (cho ăn, cả đàn, linh noãn, đại trận). Nút Thế giới ở giữa mở bản đồ: bốn giới, mỗi giới một bản đồ và một loại linh thạch, vùng chưa tới thì mây che. Chạm vào vùng để lịch luyện, vào bí cảnh hay đánh boss. Mỗi vùng có ba sao thám cảnh, đủ sao thì lịch luyện ở đó thêm 20%, gom sao trong giới để mở ba rương có linh noãn phẩm cao. Bước sang giới mới có cảnh chào, tặng linh thạch của giới, ngọc và nền bể mới; linh thạch cũ vẫn giữ và đổi được ở Tiền trang. Đạo lữ nay nằm trong trang Đệ tử."
 }
