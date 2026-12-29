@@ -341,3 +341,13 @@ Người chơi yêu cầu: "ấp trứng nên làm thành gacha", "ghép cá 2 c
 - Nhịp đo bằng `nhip.sh`: vừa 45 ngày, chăm 40, ít 73 (bản trước 22, 16, 38). `MP_KEP=1` tắt ghép và ép.
 - Nút quản trị "lên 10 cấp" bỏ qua cổng phi thăng, nên đọc nhật ký của người chơi có quyền quản trị thì đừng suy ra nhịp chơi từ cấp cá.
 - Trang thử: `gac` (NGU_N, NGU_GT), `ep` (NGU_EP=0..2).
+
+## 1.31.0 — bản đồ thế giới, màn chính mới, đổi giới
+Người chơi duyệt hình mẫu ngày 29/12 (hình mẫu dựa trên cách bố trí của game tham khảo, tranh tự vẽ).
+- `src/gioi.rs`: `Panel::Gioi`. `CHO` là tâm 25 đảo, dùng chung cho game và `tools/tranh_ai/bando.py` (ghép tranh biển với từng đảo đã tách nền), nên đổi bảng thì phải ghép lại tranh. Tranh là `phong::GIOI + giới` (g1..g4), nạp khi cần như phông cảnh.
+- Giới tính theo cốt truyện: `State::gioi()` = quyển của chương đang đi; tiền hiện ở đầu màn hình theo giới này. `my_g()` (theo cảnh giới) vẫn dùng cho giá đột phá.
+- Thám cảnh: `tck` quái đã diệt theo vùng, `tcb` số lần hạ boss, `tcn` sao đã nhận quà, `tcg` rương đã mở, `gx` giới đã chào. Bản lưu cũ đếm quái từ 0, boss đã hạ trong truyện tính một lần. Đủ ba sao: `tc_x` = 1,2 trong `hunt_tick`.
+- `dinh::Canh::Gi(g)`: cảnh bước sang giới, chạy ngay sau khi nhận vảy của boss chặn cổng; bản lưu đang ở giới cao hơn `gx` thì hiện một lần khi mở game (`gioi_chao`).
+- `src/man.rs`: màn chính. Bể vẽ từ mép trên màn hình (`tank().y` = 0). Các ô nổi chỉ hiện khi `noi()`; chỗ chạm của chúng khai ở `noi_chan` để không rải mồi nhầm. `man::DAY` là bề cao thanh dưới. Thanh tiền cũ (`hud`) chỉ còn hiện khi mở bảng.
+- Thẻ các hồ và hộp báo bản mới chuyển xuống ngay trên thanh dưới (`y_ho`, `y_tin`).
+- Trang thử: `gioi` (NGU_CH, NGU_GG, NGU_GV), `gich` (NGU_GG, NGU_KT).
