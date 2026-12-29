@@ -357,8 +357,8 @@ mod thu {
             if b.cho == THANG { thang += 1; assert_eq!(b.di.len(), TANG); assert!(b.tui.xu > 0.0 && !b.tui.eq.is_empty()); } } } } assert!((25..290).contains(&thang), "chọn bừa mà thắng {} chuyến trong 300", thang);
     }
     #[test]
-    fn dich_manh_theo_doi_qua_manh() { // đội vượt xa thì bí cảnh, boss chương và boss thế giới đều mạnh lên; đội vừa sức thì gặp đúng sức gốc
-        macroquad::rand::srand(9); let mut s = State::default(); s.fish = doi(20); for f in s.fish.iter_mut() { f.hb = 60; } s.team = s.fish.iter().map(|f| f.id.clone()).collect(); s.ch = 2; let (h, a) = s.bi_he(2); assert!(h > 2.0 && a > 1.0, "{} {}", h, a); s.ch = 6; let k = s.bi_he(2); assert!(k.0 < h * 0.6, "vùng cũ phải nới tay hơn"); s.ch = 0; let d = s.fish.clone(); let (h, a) = trum_suc(3, &d, 0.0); assert!(h > 1.5 && a > 1.0); s.tg_do(&d); assert!(s.tgd.h > 1.0); let c = s.tgd.h; s.fish[0].hb = 0; s.tg_do(&d); assert_eq!(s.tgd.h, c, "đo một lần mỗi ngày");
+    fn dich_manh_theo_doi_qua_manh() { // đội vượt xa thì bí cảnh và boss thế giới mạnh lên, boss chương thì không; đội vừa sức thì gặp đúng sức gốc
+        macroquad::rand::srand(9); let mut s = State::default(); s.fish = doi(20); for f in s.fish.iter_mut() { f.hb = 60; } s.team = s.fish.iter().map(|f| f.id.clone()).collect(); s.ch = 2; let (h, a) = s.bi_he(2); assert!(h > 2.0 && a > 1.0, "{} {}", h, a); s.ch = 6; let k = s.bi_he(2); assert!(k.0 < h * 0.6, "vùng cũ phải nới tay hơn"); s.ch = 0; let d = s.fish.clone(); assert_eq!(trum_suc(3, &d, 0.0), (1.0, 1.0), "boss chương phải giữ đúng sức"); s.tg_do(&d); assert!(s.tgd.h > 1.0); let c = s.tgd.h; s.fish[0].hb = 0; s.tg_do(&d); assert_eq!(s.tgd.h, c, "đo một lần mỗi ngày");
         let mut y = State::default(); y.fish = doi(5); y.team = y.fish.iter().map(|f| f.id.clone()).collect(); assert_eq!(y.bi_he(6), (1.0, 1.0)); let d = y.fish.clone(); assert_eq!(trum_suc(6, &d, 0.0), (1.0, 1.0)); y.tg_do(&d); assert_eq!(y.tgd.h, 1.0);
     }
     #[test]

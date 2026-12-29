@@ -330,3 +330,14 @@ Người chơi giữ hơn 220.000 viên mỗi loại trung, thượng, tiên th�
 - Mô phỏng (`MP_KNH=1` để tắt): nhịp không đổi đáng kể (vừa 22 ngày, chăm 16 tới 17, ít 38 tới 45), nên không chỉnh lại boss. Cuối game vừa đủ lên hết: trung khoảng ngày 27, tiên khoảng ngày 32.
 - Người chơi ít giờ mà xui, cả đội toàn phẩm thấp, có thể kẹt boss chương 17 hơn mười ngày (có hay không có trận nhãn đều vậy). Đó là do phẩm của đội, không phải do lỗi.
 - Trang thử: `dt`, `dtb` thêm `NGU_NH=5.6.7`. `kb.sh` nhận `LUU=<bản lưu>` để bấm thử từ một bản lưu có sẵn.
+
+## 1.30.0 — gacha trứng, ép phẩm, kinh nghiệm mới, boss giữ đúng sức
+Người chơi yêu cầu: "ấp trứng nên làm thành gacha", "ghép cá 2 con giống nhau + vật phẩm để ép ra cá phẩm cấp cao hơn", "gia tăng tỉ lệ exp từ 1 lên nghìn tỉ", vật phẩm phải có gợi ý chỗ tìm, boss đừng tự mạnh lên theo đội.
+- `src/gacha.rs` thay đèn thần (`lamp` đã bỏ, `Panel::Den` giữ tên). `State.kn` kho noãn theo khóa "loài|phẩm", `gn` loài đang nhắm, `pity` và `pk` hai bộ đếm chắc chắn, `ep` số lần ép hỏng theo mã cá, `day.ok["ga"]` lượt quay bằng linh thạch trong ngày. Bảng số: `TI_DA`, `CHAC`, `CHAC2`, `NHAM`, `EP`.
+- Hỏng khi ép: mất nguyên liệu và linh thạch, noãn hay con trùng còn nguyên. Con bị hòa phải ngoài đội, đang rảnh, không đeo đồ; bấm hai lần mới làm.
+- `cho_kiem(loại)` là nơi duy nhất ghi món nào kiếm ở đâu; `App::chi_cho` vẽ các dòng "Thiếu ... Đi tới", dùng ở thẻ ép phẩm và thẻ vật hộ kiếp.
+- Kinh nghiệm: `need_x` mới; `need_cu` là thước cũ, các nguồn vẫn cân theo thước cũ rồi nhân `xp_doi(lv)`. `add_exp` chia cho `xp_cham(lv)` (1 tới 4 lần); `add_exp_x` cộng đúng số. Nguồn mới tính theo phần của `need()` thì không cần đổi. `State.xpv` đánh dấu bản lưu đã đổi thước, `fixup` đổi một lần.
+- `trum_suc` nay luôn trả (1, 1). Bí cảnh, boss thế giới, đấu lại chủ vị diện vẫn đo theo đội.
+- Nhịp đo bằng `nhip.sh`: vừa 45 ngày, chăm 40, ít 73 (bản trước 22, 16, 38). `MP_KEP=1` tắt ghép và ép.
+- Nút quản trị "lên 10 cấp" bỏ qua cổng phi thăng, nên đọc nhật ký của người chơi có quyền quản trị thì đừng suy ra nhịp chơi từ cấp cá.
+- Trang thử: `gac` (NGU_N, NGU_GT), `ep` (NGU_EP=0..2).

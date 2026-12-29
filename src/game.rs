@@ -378,6 +378,11 @@ fn ghi_tep(v: Viec) {
 /// đợi ghi xong mọi bản lưu đang chờ (lúc thoát)
 pub fn cho_ghi() { let (t, r) = std::sync::mpsc::channel(); ghi_tep(Viec::Bao(t)); let _ = r.recv_timeout(std::time::Duration::from_secs(5)); }
 
+/// số rất lớn viết gọn: 4,9 nghìn tỉ
+pub fn so_gon(v: f64) -> String {
+    for (m, n) in [(1e12, "nghìn tỉ"), (1e9, "tỉ"), (1e6, "triệu")] { if v >= m { return format!("{} {}", format!("{:.1}", v / m).replace(".0", "").replace('.', ","), n); } }
+    if v < 100.0 && v.fract() > 0.0 { format!("{:.1}", v).replace('.', ",") } else { fmt_num(v) }
+}
 pub fn fmt_num(v: f64) -> String {
     let v = v.round() as i64;
     let s = v.abs().to_string();
@@ -574,6 +579,13 @@ mod tests {
         for p in PT { assert!(s.buy_pet(p.0)); } assert_eq!(s.mo_slot(), 4);
         for b in BG { assert!(s.set_bg(b.0)); } assert_eq!(s.bg, "tien");
         assert!(s.mon_kill("chinh").contains("thủy quái"));
+    }
+    #[test]
+    fn kinh_nghiem_tu_mot_toi_nghin_ti() {
+        assert_eq!(need_x(1), 1.0); assert!(need_x(458) > 1e12, "{}", need_x(458)); for lv in 1..458 { assert!(need_x(lv + 1) > need_x(lv)); }
+        // bản lưu cũ: giữ cấp, giữ phần trăm thanh kinh nghiệm, chỉ đổi một lần
+        let mut s = State::default(); let mut f = Fish::new("koi"); f.lv = 200; f.cg = 19; f.xp = need_cu(200) * 0.4; s.fish = vec![f]; s.xpv = 0; s.fixup(); let p = s.fish[0].xp / s.fish[0].need(); assert!((p - 0.4).abs() < 1e-9 && s.fish[0].lv == 200 && s.xpv == 1); s.fixup(); assert!((s.fish[0].xp / s.fish[0].need() - 0.4).abs() < 1e-9);
+        let cu: State = serde_json::from_str("{}").unwrap(); assert_eq!(cu.xpv, 0); assert_eq!((so_gon(4.92e12).as_str(), so_gon(1234.0).as_str(), so_gon(2e6).as_str()), ("4,9 nghìn tỉ", "1.234", "2 triệu"));
     }
     #[test]
     fn ket_dao_lu() {

@@ -67,6 +67,9 @@ pub fn trang(app: &mut App, p: &str) -> Panel {
         "dua1" => { app.st.xu += 50.0; app.dua_moi(0); app.race.as_mut().unwrap().ps[0].b = 6.0; Panel::Dua },
         "xa" => { let n = app.st.fish.len(); app.st.fish[n - 1].lv = 20; app.st.fish[n - 1].hg = 80.0; app.st.xa_send(n - 1, 1); Panel::Xa },
         "den" => { app.st.ngoc = 100.0; Panel::Den },
+        // Linh Noãn Đài: NGU_N số viên vừa quay; ép phẩm: NGU_EP=0 thiếu đồ, 1 đủ nhờ noãn, 2 hòa con trùng
+        "gac" => { let n = std::env::var("NGU_N").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0); app.st.tut = Some(99); app.toast.1 = 0.0; app.st.ngoc = 1260.0; app.st.xu = 5e6; app.st.pity = 6; app.st.pk = 41; let ks = app.st.ga_loai(); app.st.gn = ks[0].clone(); for (j, k) in ks.iter().take(5).enumerate() { app.st.kn_them(k, [0, 1, 2, 4, 5][j], [6, 3, 2, 2, 1][j]); } app.ga_kq = [(0, 1), (1, 0), (2, 2), (0, 0), (3, 1), (0, 3), (1, 1), (4, 0), (0, 5), (2, 1)].iter().rev().take(n).rev().map(|(j, r)| (ks[*j % ks.len()].clone(), *r)).collect(); app.ga_t = std::env::var("NGU_GT").ok().and_then(|v| v.parse().ok()).unwrap_or(-9.0); Panel::Den }
+        "ep" => { let n = std::env::var("NGU_EP").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0); app.st.tut = Some(99); app.toast.1 = 0.0; app.itab = 1; app.st.xu = 5e6; let (k, r, id) = { let f = &app.st.fish[0]; (f.k.clone(), f.rk(), f.id.clone()) }; if n > 0 { app.st.put("hon", r, 20); app.st.put("yd", r, 60); } if n == 1 { app.st.kn_them(&k, r, 2); app.st.ep.insert(id.clone(), 1); } if n == 2 { let mut f = app.st.fish[0].clone(); f.id = "doi".into(); f.n = "Bạch Vân".into(); f.eq.clear(); app.st.fish.push(f); } Panel::Info(id) }
         "ng" => Panel::Ng,
         "ban" => { app.st.xu = 1e5; app.st.ngoc = 100.0; for k in ["oc", "rua", "muc", "cua"] { app.st.buy_pet(k); } Panel::Ban },
         "nen" => Panel::Nen,

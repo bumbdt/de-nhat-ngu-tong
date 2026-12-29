@@ -46,7 +46,7 @@ impl App {
         for (j, l) in [&f.le, &f.le2].iter().enumerate() { if !l.is_empty() { da::hinh(cat, &format!("le_{}", l), r.max.x - 22.0 - j as f32 * 30.0, r.min.y + 21.0, 32.0, 1.0, 0.0); } }
         da::hinh(cat, "sn0", r.min.x + 20.0, r.max.y - 18.0, 28.0, 1.0, 0.0); da::vua(ui, r.min.x + 36.0, r.max.y - 18.0, &fmt_num(f.cp()), 18.0, C_GOLD, 120.0, 0.0); da::vua(ui, r.max.x - 11.0, r.max.y - 17.0, &format!("Cỡ {}%", (f.g.as_ref().map_or(1.0, |g| g.z) * 100.0).round()), 12.0, C_INK, 120.0, 1.0);
         let (r2, _) = ui.allocate_exact_size(eg::vec2(w, 20.0), eg::Sense::hover()); let rw = da::vua(ui, r2.max.x, r2.center().y, &format!("Cấp {} · {}", f.lv, STAGE[f.stage()]), 13.0, C_INK, 150.0, 1.0); da::vua(ui, r2.min.x + 2.0, r2.center().y, &format!("{}{}", match f.hl { 0 => "", 1 => "Giao Long, ", _ => "Chân Long, " }, f.realm()), 15.5, C_GOLD, w - rw - 12.0, 0.0);
-        let day = f.full9(); let xn = if day { if f.cg >= CG_MAX { "Đã tới đỉnh cảnh giới".to_string() } else { format!("Đầy, chờ độ kiếp lên {}", cg_name(f.cg + 1)) } } else { format!("{}/{} · mỗi giây +{:.1}", fmt_num(f.xp.floor()), fmt_num(f.need()), self.st.exp_rate(i)).replace("+", "+") };
+        let day = f.full9(); let xn = if day { if f.cg >= CG_MAX { "Đã tới đỉnh cảnh giới".to_string() } else { format!("Đầy, chờ độ kiếp lên {}", cg_name(f.cg + 1)) } } else { format!("{}/{} · mỗi giây +{}", so_gon(f.xp.floor()), so_gon(f.need()), so_gon(self.st.exp_rate(i) / xp_cham(f.lv))) };
         da::thanh(ui, w, 17.0, (f.xp / f.need()) as f32, if day { rgb(0xf3b93b) } else { rgb(0x3fa7b8) }, &xn);
     }
     fn hs_cham(&mut self, ui: &mut eg::Ui, i: usize) {
