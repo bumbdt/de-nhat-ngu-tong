@@ -1,6 +1,6 @@
 // Sinh ra bởi tools/tranh_ai/phong.py, đừng sửa tay.
 /// mỗi tranh: mặt đất nằm ở phần nào (0 trên, 1 dưới), màu trên và màu dưới để hiện trong lúc tranh đang nạp
-pub const B: [(f32, u32, u32); 30] = [
+pub const B: [(f32, u32, u32); 34] = [
     (0.860, 0x4eccd6, 0x589f93), // be0
     (0.860, 0xca876a, 0x865f44), // be1
     (0.860, 0x326a53, 0x1e3b29), // be2
@@ -31,4 +31,8 @@ pub const B: [(f32, u32, u32); 30] = [
     (0.850, 0x000000, 0x2e4146), // v23
     (0.950, 0x08070c, 0x382e48), // v24
     (0.940, 0x0d0d0d, 0x372a20), // v25
+    (0.900, 0x2f9fa8, 0x2f9fa8), // g1
+    (0.900, 0x6a5a90, 0x202a60), // g2
+    (0.900, 0xd8d0b0, 0xb8b090), // g3
+    (0.900, 0x181028, 0x181028), // g4
 ];

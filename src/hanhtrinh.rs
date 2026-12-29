@@ -6,8 +6,6 @@ use crate::ui_eg::*;
 use egui_macroquad::egui as eg;
 use eg::RichText;
 
-/// chỗ thẻ chương ở màn chính
-pub fn o_the(lw: f32) -> Rect { Rect::new(7.0, 52.0, lw - 14.0, 51.0) }
 /// việc nên làm tiếp theo
 #[derive(Clone, Copy, PartialEq)] pub enum Buoc { Mo, Lam(usize), Trum, Vay, Het }
 impl State {
@@ -64,26 +62,6 @@ impl App {
     /// chạm thẻ chương: làm đúng việc kế tiếp
     pub fn chuong_toi(&mut self) {
         let i = self.st.chi(); match self.st.buoc_ke() { Buoc::Mo => self.ke_truyen(i, 0, false), Buoc::Vay => self.ke_truyen(i, 2, false), Buoc::Lam(j) => { let k = CH[i].nv[j].k; if k == "+fed" { self.nv_toi(k); } else { self.back.clear(); self.nv_toi(k); } } Buoc::Trum | Buoc::Het => self.open(Panel::Ht) }
-    }
-    /// thẻ chương: ảnh boss, tên chương, việc đang làm và tiến độ
-    pub fn the_chuong(&mut self) {
-        let g = &self.g; let o = o_the(g.lw); let t = self.t; let i = self.st.chi(); let c = &CH[i]; let b = self.st.buoc_ke(); let goi = matches!(b, Buoc::Mo | Buoc::Trum | Buoc::Vay); let trong = |p: Vec2| o.contains(p); let giu = self.inp.down && trong(self.inp.pos) && self.inp.moved < 12.0; let n = if goi { 0.5 + 0.5 * (t * 3.4).sin() } else { 0.0 };
-        let (a, d) = match b { Buoc::Trum => (mix(rgb(0x6a2a26), rgb(0xa8453a), n), rgb(0x2c1214)), Buoc::Mo | Buoc::Vay => (mix(rgb(0x5a4720), rgb(0x8a6c2e), n), rgb(0x2a2110)), _ => (rgb(0x21484f), rgb(0x11282d)) }; g.hop(o.x, o.y + if giu { 1.0 } else { 0.0 }, o.w, o.h, da::VANG, a, d);
-        // ảnh
-        let r = Rect::new(o.x + 5.0, o.y + 5.0, 41.0, 41.0); g.hop(r.x, r.y, r.w, r.h, da::O_DO, if b == Buoc::Trum { rgb(0xcf5a4c) } else { rgb(0xc9a050) }, rgb(0x3a4a50)); let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
-        match b { Buoc::Vay => { g.fx_quang(cx, cy, 30.0, Color::new(1.0, 0.85, 0.5, 0.6)); g.lan(true, cx, cy, 0.72, (t * 1.4).sin() * 0.15, 0.0, 1.0); } Buoc::Het => g.bt("f_tongbang", cx, cy, 38.0, 1.0, 0.0), _ => g.quai_o(c.sp, r.x + 3.0, r.y + 3.0, r.w - 6.0, r.h - 6.0, 0.0, if b == Buoc::Trum { 0.0 } else { 0.45 }, WHITE) }
-        let x = r.x + r.w + 9.0; let w = o.x + o.w - x - 30.0; let y1 = o.y + 16.0; let y2 = o.y + 35.5;
-        match b {
-            Buoc::Het => { g.text_vua("Hành trình viên mãn", x, y1, 14.0, w, 0.0, rgb(0xfbe3a6)); g.text_vua(&if self.st.nhat() { "Thủ ngôi đầu và săn boss thế giới mỗi ngày".to_string() } else { format!("Đích cuối: Vạn Tông Bảng, đang hạng {}", tongbang::hang_chu(self.st.hang())) }, x, y2, 12.5, w, 0.0, INK); }
-            _ => {
-                let so = self.st.nv_so(); let l = g.text_vua(&format!("Chương {} · {}", i + 1, c.t), x, y1, 14.0, w - 48.0, 0.0, rgb(0xfbe3a6)); let _ = l;
-                if matches!(b, Buoc::Lam(_)) { for j in 0..4 { let on = self.st.chq & 1 << j != 0; g.hop(o.x + o.w - 72.0 + j as f32 * 11.0, y1 - 4.5, 9.0, 9.0, da::DAY, if on { rgb(0xf3cb6b) } else { rgb(0x2a4148) }, if on { rgb(0xb27a28) } else { rgb(0x1a2a2f) }); } }
-                match b { Buoc::Lam(j) => { let (v, m) = self.st.nv_tien(j); let q = (v / m) as f32; let pw = w - 4.0; g.hop(x, y2 - 8.5, pw, 17.0, da::RANH, rgb(0x0a1518), rgb(0x14262b)); let f = ((pw - 2.0) * q).max(if v > 0.0 { 15.0 } else { 0.0 }); if f > 0.0 { g.hop(x + 1.0, y2 - 7.5, f, 15.0, da::DAY, rgb(0x3f8f86), rgb(0x22585a)); } let r = format!("{}/{}", fmt_num(v.floor()), fmt_num(m)); let rw = g.tw(&r, 11.5); g.text(&r, x + pw - rw - 7.0, y2 + 4.0, 11.5, GOLD); g.text_vua(c.nv[j].t, x + 8.0, y2, 12.0, pw - rw - 24.0, 0.0, INK); let _ = so; }
-                    _ => { let s = match b { Buoc::Mo => format!("Chuyện mới: {}", c.dan), Buoc::Trum => if self.st.st.get("thuach").copied().unwrap_or(0.0) as usize == i + 1 { format!("Chưa thắng {}, xem cách mạnh lên", MP[i].boss) } else { format!("{} đang chờ bạn", MP[i].boss) }, _ => format!("Nhận vảy rồng thứ {}", i + 1) }; g.text_vua(&s, x, y2, 12.8, w, 0.0, INK); } }
-            }
-        }
-        g.bt("u_toi", o.x + o.w - 15.0 + if goi { n * 2.0 } else { 0.0 }, o.y + o.h / 2.0, 16.0, 0.95, 0.0);
-        let hit = self.inp.click.map_or(false, trong); note_btn(o.x, o.y, o.w, o.h, "Thẻ chương", hit); if hit { sfx("tap"); self.inp.click = None; self.chuong_toi(); }
     }
     /// hệ số của boss chương với đội đang chọn; boss cũ đánh lại thì giữ nguyên sức gốc. Nhớ theo đội, đội đổi thì đo lại
     pub fn trum_he(&mut self, i: usize) -> (f64, f64) {

@@ -2,7 +2,7 @@
 use super::*;
 use crate::da::{self, rgb, K};
 
-#[derive(Clone, Copy, PartialEq)] pub enum Canh { Dau, Mo(usize), Ngoi, /* chương, phần, câu, đang xem lại */ Tr { i: usize, phan: usize, cau: usize, lai: bool }, Vay { i: usize }, /* nhận di vật: vùng, số sao */ Dv { i: usize, s: u8 } }
+#[derive(Clone, Copy, PartialEq)] pub enum Canh { /** bước sang giới mới */ Gi(usize), Dau, Mo(usize), Ngoi, /* chương, phần, câu, đang xem lại */ Tr { i: usize, phan: usize, cau: usize, lai: bool }, Vay { i: usize }, /* nhận di vật: vùng, số sao */ Dv { i: usize, s: u8 } }
 /// t: đã chạy bao lâu, ra: lớn hơn 0 là đang mờ dần để vào game
 pub struct Man { pub k: Canh, pub t: f32, pub ra: f32 }
 const MO: [(&str, [&str; 3]); 4] = [
@@ -28,13 +28,14 @@ impl App {
             Canh::Mo(i) => if let Some(p) = tap {
                 if i == 3 { let (y, bw) = (h - 150.0, w - 60.0); if p.y > y && p.y < y + 46.0 && p.x > 30.0 && p.x < 30.0 + bw { dat = true; } else if p.y > y + 54.0 && p.y < y + 106.0 { m.ra = 0.01; sfx("bloom"); } } else if m.t < 2.0 { m.t = 2.0; } else { m.k = Canh::Mo(i + 1); m.t = 0.0; sfx("tap"); }
             },
+            Canh::Gi(_) => { for (q, n) in [(0.4, "magic"), (1.4, "rare"), (1.9, "tick"), (2.05, "tick"), (2.2, "tick"), (2.35, "bloom")] { if cu < q && m.t >= q { sfx(n); } } cham = tap; }
             Canh::Tr { .. } | Canh::Vay { .. } => { if let Canh::Vay { .. } = m.k { for (q, s) in [(0.3, "tick"), (1.25, "thunder"), (1.4, "rare"), (2.0, "bloom")] { if cu < q && m.t >= q { sfx(s); } } } cham = tap; }
             Canh::Dv { s, .. } => { for (q, n) in [(0.2, "cast"), (0.9, "rare"), (1.3, "tick"), (1.52, if s > 1 { "tick" } else { "" }), (1.74, if s > 2 { "tick" } else { "" }), (2.1, "bloom")] { if cu < q && m.t >= q && !n.is_empty() { sfx(n); } } cham = tap; }
             Canh::Ngoi => { for (q, s) in [(1.2, "thunder"), (2.6, "bloom"), (3.4, "rare"), (4.6, "win")] { if cu < q && m.t >= q { sfx(s); } } if tap.is_some() { if m.t < 5.2 { m.t = 5.2; } else if m.t > 6.2 { m.ra = 0.01; } } }
         } }
-        if let Some(p) = cham { match self.man { Some(Man { k: Canh::Vay { .. }, .. }) => self.vay_cham(p), Some(Man { k: Canh::Dv { .. }, .. }) => self.dv_cham(p), _ => self.tr_cham(p) } return; }
+        if let Some(p) = cham { match self.man { Some(Man { k: Canh::Gi(_), .. }) => self.gi_cham(p), Some(Man { k: Canh::Vay { .. }, .. }) => self.vay_cham(p), Some(Man { k: Canh::Dv { .. }, .. }) => self.dv_cham(p), _ => self.tr_cham(p) } return; }
         if dat { let t = self.st.ten_tong(); self.ask_open(AskK::Tong, "Đặt tên tông môn".into(), t); }
-        if xong { let k = self.man.take().unwrap().k; match k { Canh::Tr { i, phan, lai, .. } => self.tr_xong(i, phan, lai), Canh::Dv { .. } => { self.qua.clear(); self.back = std::mem::take(&mut self.bdu.ve); self.open(Panel::Bc); } Canh::Vay { i } => { self.qua.clear(); if self.vay_moi { if i + 1 < crate::chuong::SO { self.ke_truyen(i + 1, 0, false); } else { self.open(Panel::Ht); } } } Canh::Mo(_) => { self.st.dau = 1; self.st.save(); self.ke_truyen(0, 0, false); } Canh::Ngoi => { self.say(format!("{} đứng đầu thiên hạ! Mỗi ngày có {} lượt thủ ngôi, giữ càng lâu danh vọng càng cao.", self.st.ten_tong(), tongbang::THU)); self.toast.1 = 6.0; self.st.save(); } _ => { if self.st.dau == 0 && self.st.tut.map_or(true, |t| t == 0) { self.man = Some(Man { k: Canh::Mo(0), t: 0.0, ra: 0.0 }); } } } }
+        if xong { let k = self.man.take().unwrap().k; match k { Canh::Tr { i, phan, lai, .. } => self.tr_xong(i, phan, lai), Canh::Dv { .. } => { self.qua.clear(); self.back = std::mem::take(&mut self.bdu.ve); self.open(Panel::Bc); } Canh::Gi(g) => self.gi_xong(g), Canh::Vay { i } => { self.qua.clear(); if self.st.gioi() > self.st.gx as usize { self.man = Some(Man { k: Canh::Gi(self.st.gioi()), t: 0.0, ra: 0.0 }); } else if self.vay_moi { if i + 1 < crate::chuong::SO { self.ke_truyen(i + 1, 0, false); } else { self.open(Panel::Ht); } } } Canh::Mo(_) => { self.st.dau = 1; self.st.save(); self.ke_truyen(0, 0, false); } Canh::Ngoi => { self.say(format!("{} đứng đầu thiên hạ! Mỗi ngày có {} lượt thủ ngôi, giữ càng lâu danh vọng càng cao.", self.st.ten_tong(), tongbang::THU)); self.toast.1 = 6.0; self.st.save(); } _ => { if self.st.dau == 0 && self.st.tut.map_or(true, |t| t == 0) { self.man = Some(Man { k: Canh::Mo(0), t: 0.0, ra: 0.0 }); } } } }
     }
     pub fn man_draw(&self) {
         let Some(m) = &self.man else { return }; let g = &self.g; let (w, h) = (g.lw, g.lh); let t = m.t; let tt = self.t; let ra = hien(m.ra, 0.0, 0.38); let gl: f32 = if self.st.chop > 0 { 0.35 } else { 1.0 };
@@ -42,7 +43,7 @@ impl App {
         let mut ds: Vec<usize> = (0..self.st.fish.len()).collect(); ds.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap_or(std::cmp::Ordering::Equal));
         match m.k {
             Canh::Tr { i, phan, cau, .. } => self.tr_ve(i, phan, cau, t, m.ra),
-            Canh::Vay { i } => self.vay_ve(i, t, m.ra),
+            Canh::Vay { i } => self.vay_ve(i, t, m.ra), Canh::Gi(g) => self.gi_ve(g, t, m.ra),
             Canh::Dv { i, s } => self.dv_ve(i, s, t, m.ra),
             Canh::Dau => {
                 let (d, r) = self.st.dem_nay(); let bg = if self.st.nhat() && self.st.bg.is_empty() { "tien" } else { self.st.bg.as_str() }; g.nen(0.0, 0.0, w, h, tt, bg, d, r); let y = h * 0.21; g.fx_star(w / 2.0, y + 26.0, 330.0, Color::new(1.0, 0.86, 0.55, 0.40 * phong::tia().a));

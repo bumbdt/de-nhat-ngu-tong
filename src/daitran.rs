@@ -78,15 +78,9 @@ impl Gfx {
 }
 
 impl App {
-    /// nút Đại trận ở mép trái đầu bể, chỉ có khi đã mở tính năng
-    pub fn o_dt(&self) -> Rect { Rect::new(8.0, DINH + 44.0, 60.0, 50.0) }
     pub fn dt_mo(&self) -> bool { self.st.khoa("Hộ Tông Đại Trận").is_none() }
     /// trận đồ ở đáy bể, vẽ trước đàn cá
     pub fn dt_be(&self) { if let Some(g) = self.st.dt_chay() { let o = self.tank(); let m = (self.st.dt_con() as f32 * 60.0).clamp(0.35, 1.0); self.g.dai_tran(o.x + o.w / 2.0, o.y + o.h * 0.865, o.w * 0.98, 0.25, g, self.t, m, self.st.dtn); } }
-    pub fn dt_nut(&mut self) {
-        if !self.dt_mo() { return; } let r = self.o_dt(); let chay = self.st.dt_chay(); let nhan = match chay { Some(_) => { let p = (self.st.dt_con() * 60.0).ceil() as u32; if p >= 60 { format!("Còn {}g", p / 60) } else { format!("Còn {}p", p) } } None => "Đại trận".into() }; let tat = chay.is_none() && self.st.dtr.e > 0.0 || self.st.nh_bao();
-        if self.nut_lon(r.x, r.y, r.w, r.h, "dtr", &nhan, tat as usize) { self.inp.click = None; self.open(Panel::Dt); }
-    }
     pub fn e_dt(&mut self, ui: &mut eg::Ui) {
         let w = ui.available_width(); let chay = self.st.dt_chay(); let ch = if self.dt_g > 3 { self.st.dt_nen() } else { self.dt_g }; let nh = self.st.dtn; let h = 206.0; let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); let cat = ui.clip_rect(); let mau = Color::from_hex(TR[chay.unwrap_or(ch)].5); da::khoi(cat, r, da::THE, mix(rgb(0x17414b), mau, 0.16), rgb(0x081418));
         let kep = cat.intersect(r.shrink(2.0)); if kep.is_positive() { let f = self.chu_ca(); let g0 = chay.unwrap_or(ch); let m = if chay.is_some() { 1.0 } else { 0.40 }; self.ov.push((kep, Box::new(move |g: &Gfx, t: f32| {

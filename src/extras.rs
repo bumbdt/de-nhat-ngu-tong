@@ -121,7 +121,7 @@ impl State {
         let n = [3.0, 8.0, 20.0][tier]; self.ngoc += n; self.ach.insert(k.into(), tier as u8 + 1);
         format!("Thành tựu {}: nhận {} ngọc.", vs(&a[1]), n)
     }
-    /// số việc có thể nhận thưởng (hiện trên nút Hoạt động)
+    /// số việc có thể nhận thưởng (hiện trên nút Tông môn)
     pub fn claims_ach(&self) -> usize {
         let a = t("ACH").as_array().unwrap();
         a.iter().filter(|x| { let k = vs(&x[0]); let tr = self.ach.get(k).copied().unwrap_or(0) as usize; ach_ok(k) && tr < 3 && self.ach_v(k) >= vf(&x[2][tr]) }).count()

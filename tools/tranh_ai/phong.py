@@ -5,9 +5,9 @@ import os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 DAY = os.path.dirname(os.path.abspath(__file__)); RA = os.path.join(DAY, "..", "..", "assets", "phong"); CHAT = 80
-TEN = [f"be{i}" for i in range(5)] + [f"v{i:02d}" for i in range(1, 26)]
+TEN = [f"be{i}" for i in range(5)] + [f"v{i:02d}" for i in range(1, 26)] + [f"g{i}" for i in range(1, 5)]
 # mặt đất của tranh nằm ở phần nào tính từ trên xuống: game đặt chỗ này trùng với chân cảnh
-DAT = {"v02": .88, "v03": .90, "v04": .94, "v05": .90, "v06": .90, "v07": .90, "v08": .90, "v09": .90, "v11": .95, "v12": .92, "v13": .93, "v14": .96, "v16": .84, "v17": .91, "v18": .95, "v19": .90, "v20": .92, "v21": .95, "v22": .90, "v23": .85, "v24": .95, "v25": .94}
+DAT = {"g1": .90, "g2": .90, "g3": .90, "g4": .90, "v02": .88, "v03": .90, "v04": .94, "v05": .90, "v06": .90, "v07": .90, "v08": .90, "v09": .90, "v11": .95, "v12": .92, "v13": .93, "v14": .96, "v16": .84, "v17": .91, "v18": .95, "v19": .90, "v20": .92, "v21": .95, "v22": .90, "v23": .85, "v24": .95, "v25": .94}
 
 if __name__ == "__main__":
     d, goc = sys.argv[1], sys.argv[2]; ds = sys.argv[3].split(",") if len(sys.argv) > 3 else TEN; tam = tempfile.mkdtemp(); os.makedirs(RA, exist_ok=True)

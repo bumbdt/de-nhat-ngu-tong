@@ -54,32 +54,16 @@ impl App {
         let t = self.tank(); let mut x = t.x + t.w * (0.5 + 0.085 * (self.t * 0.33).sin());
         // cá đuôi dài thì nhích về phía mũi cho đuôi không lòi khỏi màn hình
         if let Some(i) = self.st.find(&self.chu) { let f = &self.st.fish[i]; if f.hh.is_empty() || f.ng != 0 { let (a, b) = ca::dai(&f.k, &look(f), self.fsize(f)); let (l, r) = if f.face >= 0.0 { (a, b) } else { (b, a) }; let (lo, hi) = (t.x + l + 8.0, t.x + t.w - r - 8.0); x = if lo > hi { (lo + hi) / 2.0 } else { x.clamp(lo, hi) }; } }
-        vec2(x, t.y + t.h * (if self.st.tut == Some(0) { 0.22 } else { 0.50 } + 0.014 * (self.t * 0.9).sin()))
+        vec2(x, t.y + t.h * (if self.st.tut == Some(0) { 0.50 } else { 0.57 } + 0.014 * (self.t * 0.9).sin()))
     }
     /// con f có hiện trong bể không
     pub fn hien_ca(&self, f: &Fish) -> bool {
         if !self.don() && self.mhz <= 0.0 { return self.here(f); } if f.id == self.chu { return self.kp.is_none(); } if self.play.as_ref().map_or(false, |p| p.0 == f.id) { return true; } if self.mhz >= 1.0 || away(f) { return false; }
         if !self.don() { self.here(f) } else if let Some(m) = &self.mon { m.doi.contains(&f.id) } else { self.mon_d.is_empty() || self.mon_d.contains(&f.id) }
     }
-    /// nút chuyển giữa một con và cả đàn
-    fn o_doi_man(&self) -> Rect { Rect::new(self.g.lw - 68.0, DINH + 44.0, 60.0, 50.0) }
-    /// chạm vào thanh đội hình, nút chuyển: để phần vẽ xử lý, không rải mồi
-    pub fn chu_chan(&self, c: Vec2) -> bool { self.panel == Panel::None && self.kp.is_none() && self.mon.is_none() && (self.o_doi_man().contains(c) || self.dt_mo() && self.o_dt().contains(c)) }
-    /// tên, phẩm, cảnh giới, chiến lực của chủ tướng ở đầu bể
-    pub fn chu_bang(&mut self) {
-        if self.panel != Panel::None || self.kp.is_some() { return; } let r = self.o_doi_man();
-        if self.mon.is_none() { let don = self.don(); if self.nut_lon(r.x, r.y, r.w, r.h, if don { "t_detu" } else { "u_sao" }, if don { "Cả đàn" } else { "Một con" }, 0) { self.st.mh = 1 - self.st.mh.min(1); self.food.clear(); self.play = None; self.inp.click = None; self.st.save(); } self.dt_nut(); }
-        let e = self.chu_e(); if e < 0.05 || matches!(self.upd, Upd::Avail(_)) { return; } let Some(f) = self.st.find(&self.chu).map(|i| self.st.fish[i].clone()) else { return }; let g = &self.g; let cx = g.lw / 2.0; let y = DINH + 6.0; let c = rk_color(f.rk());
-        g.fx_suong(cx, y + 30.0, 176.0, 52.0, Color::new(0.0, 0.07, 0.10, 0.62 * e)); let mut z = 23.0; while z > 14.0 && g.ttw_zoom(&f.n, z) > g.lw - 170.0 { z -= 0.5; } g.chu_noi(&f.n, cx, y + 20.0, z, alpha(mix(c, WHITE, 0.55), e));
-        let s = format!("{} · {}, cấp {}", rk_name(f.rk()), cg_name(f.cg), f.lv); g.text_c(&s, cx, y + 37.0, 12.5, alpha(INK, e)); let so = fmt_num(f.cp()); let w = g.ttw_zoom(&so, 19.0) + 24.0; g.bt("f_lichluyen", cx - w / 2.0 + 9.0, y + 52.0, 22.0, e, 0.0); g.chu_noi(&so, cx + 12.0, y + 58.5, 19.0, alpha(rgb(0xffe08a), e));
-        // thanh kinh nghiệm mảnh
-        let q = if f.full9() { 1.0 } else { (f.xp / f.need().max(1.0)).clamp(0.0, 1.0) as f32 }; let (bw, by) = (168.0, y + 66.0); g.hop(cx - bw / 2.0, by, bw, 7.0, da::RANH, alpha(rgb(0x0a1518), e), alpha(rgb(0x14262b), e)); if q * bw > 6.0 { g.hop(cx - bw / 2.0 + 1.0, by + 1.0, (bw - 2.0) * q, 5.0, da::DAY, alpha(if f.full9() { rgb(0xffe08a) } else { rgb(0x7fe0c0) }, e), alpha(if f.full9() { rgb(0xd89a2a) } else { rgb(0x2f9a80) }, e)); }
-        let tt = if f.tk == "map" { format!("Đang lịch luyện ở {}", MP[f.mp as usize % MP.len()].n) } else if f.tk == "xa" { "Đang đi thám hiểm".into() } else if f.bq > 0 { "Đang bế quan".into() } else if !f.ill.is_empty() { "Đang bệnh, cần chữa".into() } else if f.full9() && f.cg < CG_MAX { "Đầy cấp, chờ độ kiếp".into() } else if f.hg < 25.0 { "Đang đói".into() } else { String::new() };
-        if !tt.is_empty() { let w = g.tw(&tt, 12.0) + 20.0; g.hop(cx - w / 2.0, by + 12.0, w, 21.0, da::VIEN, alpha(rgb(0x3b3016), 0.92 * e), alpha(rgb(0x1c180c), 0.92 * e)); g.text_c(&tt, cx, by + 26.8, 12.0, alpha(rgb(0xffe0a0), e)); }
-    }
     /// thanh đội hình ngay trên thanh dưới: ba chân dung, chiến lực đội, nút Xếp trận
     pub fn doi_thanh(&mut self) {
-        if self.thanh < 1.0 { return; } let g = &self.g; let lw = g.lw; let y0 = g.lh - 124.0 - self.thanh; g.hop(-12.0, y0, lw + 24.0, THANH + 16.0, da::THE, rgb(0x1f454e), rgb(0x102a30)); g.rect(0.0, y0 - 0.6, lw, 1.3, alpha(rgb(0xd8a94e), 0.75)); let o = self.st.doi_o(); let t = self.t; let mut mo = None;
+        if self.thanh < 1.0 { return; } let g = &self.g; let lw = g.lw; let y0 = g.lh - crate::man::DAY - self.thanh; g.hop(-12.0, y0, lw + 24.0, THANH + 16.0, da::THE, rgb(0x1f454e), rgb(0x102a30)); g.rect(0.0, y0 - 0.6, lw, 1.3, alpha(rgb(0xd8a94e), 0.75)); let o = self.st.doi_o(); let t = self.t; let mut mo = None;
         for j in 0..3 {
             let r = Rect::new(9.0 + j as f32 * 62.0, y0 + 7.0, 54.0, 54.0); let f = o[j].map(|i| self.st.fish[i].clone()); let giu = self.inp.down && r.contains(self.inp.pos); let c = f.as_ref().map_or(rgb(0x46606a), |f| rk_color(f.rk())); g.hop(r.x, r.y + if giu { 1.0 } else { 0.0 }, r.w, r.h, da::O_DO, c, c);
             if let Some(f) = &f {

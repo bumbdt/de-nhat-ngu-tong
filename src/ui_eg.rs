@@ -125,7 +125,7 @@ impl App {
     }
     /// biểu tượng cạnh tiêu đề của từng bảng
     fn bt_bang(&self) -> &'static str {
-        match &self.panel { Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Bd => "f_bicanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
+        match &self.panel { Panel::Gioi => "t_map", Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Bd => "f_bicanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
             p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
     }
     /// chỗ vẽ tự do trong bảng, cắt gọn trong ô
@@ -214,7 +214,7 @@ impl App {
                 }
                 ui.add_space(4.0);
                 // cuộn tự làm: egui trượt quá xa sau mỗi lần vuốt và còn trôi tiếp cả khi bảng đã đóng
-                if let (Panel::Info(id), 3) = (self.panel.clone(), self.itab) { if let Some(i) = self.st.find(&id) { self.tb_ghim(ui, i); } } if self.panel == Panel::Doi { self.doi_ghim(ui); }
+                if let (Panel::Info(id), 3) = (self.panel.clone(), self.itab) { if let Some(i) = self.st.find(&id) { self.tb_ghim(ui, i); } } if self.panel == Panel::Doi { self.doi_ghim(ui); } if self.panel == Panel::Gioi { self.gioi_ghim(ui); }
                 let key = self.khoa_cuon();
                 if key != self.slast { self.svel = 0.0; self.sdrag = false; self.slast = key.clone(); }
                 let off0 = self.sv.get(&key).copied().unwrap_or(0.0);
@@ -232,7 +232,7 @@ impl App {
                         Panel::Shop(t) => self.e_shop(ui, t), Panel::List => self.e_list(ui), Panel::Breed => self.e_breed(ui), Panel::Hatched(id) => self.e_hatched(ui, &id),
                         Panel::Rank => self.e_rank(ui), Panel::Dex => self.e_dex(ui), Panel::Decide(i) => self.e_decide(ui, i), Panel::Tde => self.e_tde(ui), Panel::Xa => self.e_xa(ui),
                         Panel::Info(id) => self.e_info(ui, &id), Panel::Fight => self.e_fight(ui), Panel::Furnace => self.e_lo(ui), Panel::Cau(i) => self.e_cau(ui, i), Panel::Dua => self.e_dua(ui), Panel::Bubble => self.e_bong(ui),
-                        Panel::War => self.e_tran_chien(ui), Panel::HMap(i) => self.e_hmap(ui, i), Panel::Wheel => self.e_quay(ui), Panel::None => {}
+                        Panel::War => self.e_tran_chien(ui), Panel::HMap(i) => self.e_hmap(ui, i), Panel::Gioi => self.e_gioi(ui), Panel::Wheel => self.e_quay(ui), Panel::None => {}
                     }
                     ui.add_space(16.0);
                 });
@@ -528,15 +528,16 @@ impl App {
             ("f_thegioi", "Boss thế giới", "Mỗi ngày một con, ba lượt đánh, sát thương cộng dồn. Đây là nguồn Niết Bàn Hỏa đều nhất. Boss chặn cổng phi thăng thì chỉ gặp trong Hành trình."),
             ("f_lichluyen", "Trận đấu", "Mỗi con mang tối đa năm tuyệt kỹ: linh căn, cảnh giới, bản mệnh, huyết mạch, nhân dạng. Đầy nộ là tung được. Đồng đội tung chiêu làm đầy thanh hợp kích, đầy thì hai con cùng ra một chiêu. Chọn chiêu ở thẻ Tuyệt kỹ của từng con; ý nghĩa các trạng thái nằm trong Sổ tay chiến đấu cuối trang này."),
             ("f_tongbang", "Vạn Tông Bảng", "Đích cuối: đưa tông môn từ hạng 10.000 lên hạng nhất. Thắng tông nào thì chiếm hạng của tông đó, mỗi bậc thêm mãi 1% kinh nghiệm và linh thạch. Xem hệ và đặc tính của đối thủ để chọn đội."),
-            ("nd_no", "Cho ăn", "Chạm mặt nước để rải mồi, hoặc bấm nút Cho ăn để cả hồ no một lượt. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình."),
+            ("nd_no", "Cho ăn", "Chạm mặt nước để rải mồi, hoặc bấm nút Cho ăn để cả hồ no một lượt; cá đang no thì nút này mở trang chọn mồi. Mồi chia theo giai đoạn: cá chỉ ăn mồi đúng giai đoạn của mình."),
             ("t_detu", "Đệ tử", "Mỗi con cá là một đệ tử: có phẩm (Phàm đến Tiên), tính cách, linh căn và 6 chỉ số. Chạm vào cá để chăm sóc, đeo pháp bảo, rút huyết mạch, chọn tuyệt kỹ, hóa hình, phi thăng."),
             ("sn3", "Lên cấp nhanh", "Cá trong hồ tự tăng kinh nghiệm, nhưng nhanh nhất là gửi đi Lịch luyện: đánh quái liên tục, tắt game vẫn đánh. Tu vi đan và vượt ải cũng cho kinh nghiệm. Càng lên cao, mỗi cấp càng cần nhiều quái."),
             ("f_canhgioi", "Độ kiếp", "Đầy kinh nghiệm ở cấp cuối mỗi cảnh giới và có vật hộ kiếp đúng loại thì độ kiếp để lên cảnh giới mới. Xem trước loại kiếp ở tab Tu luyện. Phá Cảnh Đan tăng tỉ lệ vượt qua, thua thì hao kinh nghiệm và mất vật hộ kiếp. Có 45 cảnh giới, 4 giới."),
             ("t_ket", "Kết đạo lữ", "Ghép 2 con cá từ cấp 10 để ra linh noãn. Linh noãn có thể ra phẩm cao hơn cha mẹ, dị biến hoặc huyết mạch. Đây là đường nâng phẩm chính."),
             ("nbh", "Niết bàn trùng sinh", "Nâng phẩm một con cá, đổi lại phải tu từ cấp 1. Cá phải viên mãn cảnh giới yêu cầu, có Niết Bàn Hỏa do boss rơi, rồi một mình thắng tâm ma. Thua thì mất lửa và nghỉ 12 giờ. Tâm ma không chép được pháp bảo, nên đeo đồ tốt trước khi thử."),
-            ("t_map", "Hoạt động", "Mọi tính năng nằm ở nút Hoạt động, trên bản đồ tông môn. Tính năng mở dần theo cảnh giới cao nhất của đàn cá. Ô có dấu chấm than là đang có việc cần làm."),
+            ("t_map", "Thế giới", "Bốn giới, mỗi giới một bản đồ và một loại linh thạch. Chạm vào vùng để lịch luyện, vào bí cảnh, đánh boss. Mỗi vùng có ba sao thám cảnh; đủ sao thì mở rương của giới."),
+            ("f_dongphu", "Tông môn", "Mọi tính năng nằm ở nút Tông môn, trên bản đồ tông môn. Tính năng mở dần theo cảnh giới cao nhất của đàn cá. Ô có dấu chấm than là đang có việc cần làm."),
             ("u_gio", "Khi vắng mặt", "Tắt game đi, cá vẫn tu luyện, lịch luyện vẫn đánh và mỏ vẫn đào (tối đa 8 giờ). Nhớ quay lại cho cá ăn."),
-            ("f_saoluu", "Sao lưu", "Vào Hoạt động, mục Sao lưu, mã quà để chép mã tiến trình, giữ ở nơi an toàn phòng khi đổi máy."),
+            ("f_saoluu", "Sao lưu", "Vào Tông môn, mục Sao lưu, mã quà để chép mã tiến trình, giữ ở nơi an toàn phòng khi đổi máy."),
         ];
         for (b, tt, d) in items { dong_the(ui, b, WHITE, "", false, |ui| { ui.label(RichText::new(tt).size(15.0).color(C_GOLD)); ui.label(RichText::new(d).size(13.0)); }); }        if wide_i(ui, "f_huongdan", if self.ky_st { "Đóng sổ tay chiến đấu" } else { "Sổ tay chiến đấu" }, true, false) { self.ky_st = !self.ky_st; } if self.ky_st { ho_so::so_tay(ui); }
     }
@@ -794,6 +795,7 @@ impl App {
     }
     fn e_list(&mut self, ui: &mut eg::Ui) {
         if self.tien.is_some() { self.e_tien(ui); return; }
+        let no = self.st.eggs.iter().filter(|e| e.t <= now_ms()).count(); if wide_i(ui, "t_ket", &if no > 0 { format!("Đạo lữ ({} linh noãn chờ nở)", no) } else { "Kết đạo lữ".to_string() }, true, no > 0) { let s = &self.st; self.pick.retain(|id| s.find(id).map_or(false, |i| s.fish[i].why().is_empty())); self.go(Panel::Breed); return; }
         let dp = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count();
         if dp > 0 && wide_i(ui, "f_canhgioi", &format!("Đột phá cả đàn ({} con)", dp), true, true) {
             let cu = self.st.nl_tong(); let (a, b) = self.st.dot_pha_het(false); let moi = self.st.nl_tong(); let ton: Vec<String> = [(0, "thảo dược"), (1, "khoáng thạch"), (2, "yêu đan"), (3, "yêu hồn")].iter().filter(|(k, _)| cu[*k] > moi[*k]).map(|(k, n)| format!("{} {}", fmt_num((cu[*k] - moi[*k]) as f64), n)).collect(); let ton = if ton.is_empty() { String::new() } else { format!(" Hết {}.", ton.join(", ")) }; self.say(if b == 0 { format!("{} đệ tử vượt thiên kiếp!{}", a, ton) } else { format!("{} đệ tử vượt thiên kiếp, {} con thất bại, hao 30% kinh nghiệm.{}", a, b, ton) }); self.st.save();

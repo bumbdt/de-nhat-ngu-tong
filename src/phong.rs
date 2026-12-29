@@ -7,9 +7,9 @@ use std::cell::RefCell;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// tranh 0..5 là kiểu bể theo thứ tự KIEU, VUNG + i là vùng của chương i
-pub const VUNG: usize = 5; pub const SO_TRANH: usize = 30; const KIEU: [&str; VUNG] = ["", "hoang", "rung", "dem", "tien"];
+pub const VUNG: usize = 5; /** bốn bản đồ giới */ pub const GIOI: usize = 30; pub const SO_TRANH: usize = 34; const KIEU: [&str; VUNG] = ["", "hoang", "rung", "dem", "tien"];
 macro_rules! tep { ($($n:literal)*) => { [$(include_bytes!(concat!("../assets/phong/", $n, ".webp"))),*] } }
-static TEP: [&[u8]; SO_TRANH] = tep!("be0" "be1" "be2" "be3" "be4" "v01" "v02" "v03" "v04" "v05" "v06" "v07" "v08" "v09" "v10" "v11" "v12" "v13" "v14" "v15" "v16" "v17" "v18" "v19" "v20" "v21" "v22" "v23" "v24" "v25");
+static TEP: [&[u8]; SO_TRANH] = tep!("be0" "be1" "be2" "be3" "be4" "v01" "v02" "v03" "v04" "v05" "v06" "v07" "v08" "v09" "v10" "v11" "v12" "v13" "v14" "v15" "v16" "v17" "v18" "v19" "v20" "v21" "v22" "v23" "v24" "v25" "g1" "g2" "g3" "g4");
 /// tỉ lệ rộng trên cao của tranh; giữ sẵn mấy tranh; bao lâu không dùng thì bỏ; hiện dần trong bao lâu
 const TL: f32 = 9.0 / 16.0; const GIU: usize = 3; const LAU: f64 = 5.0; const HIEN: f64 = 0.30;
 
@@ -60,8 +60,8 @@ fn chup() -> bool { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::n
 mod thu {
     use super::*;
     #[test]
-    fn du_tranh() { // đủ 30 tranh, đọc được, đúng cỡ, không nặng quá
-        let mut nang = 0; for (i, b) in TEP.iter().enumerate() { let m = tranh::doc_webp(b).unwrap_or_else(|e| panic!("tranh {}: {}", i, e)); assert_eq!((m.width, m.height), (1152, 2048), "tranh {}", i); nang += b.len(); } assert!(nang < 6 << 20, "{} KB", nang >> 10);
+    fn du_tranh() { // đủ tranh, đọc được, đúng cỡ, không nặng quá
+        let mut nang = 0; for (i, b) in TEP.iter().enumerate() { let m = tranh::doc_webp(b).unwrap_or_else(|e| panic!("tranh {}: {}", i, e)); assert_eq!((m.width, m.height), (1152, 2048), "tranh {}", i); nang += b.len(); } assert!(nang < 9 << 20, "{} KB", nang >> 10);
         for k in KIEU { assert!(!t("BG")[k].is_null()); assert_eq!(KIEU[be(k)], k); } assert!(B.iter().all(|d| (0.5..0.98).contains(&d.0)));
     }
 }

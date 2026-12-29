@@ -52,7 +52,7 @@ impl State {
     }
     pub fn gift(&mut self, code: &str) -> String {
         let c: String = code.trim().to_uppercase().split_whitespace().collect();
-        if c == ADM_CODE { self.adm = 1; return "Đã bật quyền quản trị. Vào Hoạt động, mục Sao lưu, mã quà để dùng công cụ quản trị.".into(); }
+        if c == ADM_CODE { self.adm = 1; return "Đã bật quyền quản trị. Vào Tông môn, mục Sao lưu, mã quà để dùng công cụ quản trị.".into(); }
         match GIFT.iter().find(|g| g.0 == c) {
             None => "Mã không đúng.".into(),
             Some(_) if self.gc.contains_key(&c) => "Bể này đã nhận mã này rồi.".into(),

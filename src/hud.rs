@@ -1,6 +1,6 @@
-// Phần khung quanh bể: thanh trên (tông cấp, tiền, thẻ chương), thanh dưới (mồi, năm nút lớn), thẻ các hồ, dòng thông báo.
+// Phần khung quanh bể: thanh trên khi mở bảng (tông cấp, tiền), thanh dưới (năm nút lớn), thẻ các hồ, dòng thông báo.
 use super::*;
-use crate::da::{self, rgb, K};
+use crate::da::{self, rgb};
 
 /// số dài rút gọn thành nghìn, triệu, tỷ
 pub fn gon(v: f64) -> String { let (d, u) = if v >= 1e9 { (1e9, " tỷ") } else if v >= 1e6 { (1e6, " tr") } else { (1e3, "k") }; format!("{:.1}{}", (v / d * 10.0).floor() / 10.0, u).replace('.', ",") }
@@ -16,24 +16,23 @@ impl Gfx {
 }
 
 /// khung nút thứ j ở thanh dưới; nút giữa cao hơn một chút
-pub fn o_nut(lw: f32, lh: f32, j: usize) -> Rect { let w = (lw - 16.0 - 24.0) / 5.0; let g = if j == 2 { 7.0 } else { 0.0 }; Rect::new(8.0 + j as f32 * (w + 6.0), lh - 68.0 - g, w, 60.0 + g) }
+pub fn o_nut(lw: f32, lh: f32, j: usize) -> Rect { let w = (lw - 16.0 - 24.0) / 5.4; let gi = w * 1.4; let g = if j == 2 { 13.0 } else { 0.0 }; let x = 8.0 + j as f32 * (w + 6.0) + if j > 2 { gi - w } else { 0.0 }; Rect::new(x, lh - 72.0 - g, if j == 2 { gi } else { w }, 63.0 + g) }
 impl App {
     /// tiền: viên bo tròn có biểu tượng; trả về bề rộng
     fn vien_tien(&self, x: f32, y: f32, b: &str, t: &str) -> f32 { let g = &self.g; let w = g.tw(t, 15.0) + 37.0; g.hop(x, y, w, 25.0, da::VIEN, rgb(0x0b181c), rgb(0x18353c)); g.bt(b, x + 14.0, y + 12.5, 26.0, 1.0, 0.0); g.text(t, x + 28.0, y + 18.0, 15.0, INK); w }
     pub fn hud(&mut self) {
-        let g = &self.g; let lw = g.lw; g.hop(-12.0, -14.0, lw + 24.0, DINH + 13.0, da::THE, rgb(0x1a3a42), rgb(0x0a171b)); g.rect(0.0, DINH - 1.6, lw, 1.3, alpha(rgb(0xd8a94e), 0.75));
+        let g = &self.g; let lw = g.lw; g.hop(-12.0, -14.0, lw + 24.0, 78.0, da::THE, rgb(0x1a3a42), rgb(0x0a171b)); g.rect(0.0, 62.0, lw, 1.3, alpha(rgb(0xd8a94e), 0.75));
         // huy hiệu tông cấp với vòng kinh nghiệm
         let (cx, cy) = (29.0, 26.0); g.hop(cx - 21.0, cy - 21.0, 42.0, 42.0, da::VIEN, rgb(0x2c565f), rgb(0x0c1b1f)); g.ring(cx, cy, 17.6, 3.2, Color::new(0.0, 0.0, 0.0, 0.45)); g.cung(cx, cy, 17.6, 3.2, (self.st.xp / self.st.sect_need()) as f32, rgb(0xf3cb6b));
         let s = self.st.lv.to_string(); let z = if s.len() > 2 { 14.0 } else { 17.5 }; g.title_text(&s, cx - g.ttw(&s, z) / 2.0, cy + 4.5, z, rgb(0xfbe3a6)); g.text_c("cấp", cx, cy + 12.8, 8.0, DIM);
         // tiền
-        let mg = self.st.my_g(); let phai = 50.0; let cho = lw - 60.0 - phai; let (mut xs, mut ns) = (fmt_num(self.st.bal(mg).floor()), fmt_num(self.st.ngoc.floor())); let rong = |a: &str, b: &str| g.tw(a, 15.0) + g.tw(b, 15.0) + 80.0;
+        let mg = self.st.gioi(); let phai = 50.0; let cho = lw - 60.0 - phai; let (mut xs, mut ns) = (fmt_num(self.st.bal(mg).floor()), fmt_num(self.st.ngoc.floor())); let rong = |a: &str, b: &str| g.tw(a, 15.0) + g.tw(b, 15.0) + 80.0;
         if rong(&xs, &ns) > cho && self.st.bal(mg) >= 1e6 { xs = gon(self.st.bal(mg)); } if rong(&xs, &ns) > cho && self.st.ngoc >= 1e4 { ns = gon(self.st.ngoc); }
         let w = self.vien_tien(58.0, 13.0, ["xu0", "xu1", "xu2", "xu3"][mg.min(3)], &xs); self.vien_tien(64.0 + w, 13.0, "ngoc", &ns);
-        self.the_chuong();
         if self.nut_tron(lw - 25.0, 26.0, 36.0, "f_huongdan", "?") { self.open(Panel::Help); }
     }
     /// nút tròn chỉ có biểu tượng
-    fn nut_tron(&self, x: f32, y: f32, z: f32, b: &str, nhan: &str) -> bool { let r = z / 2.0; let giu = self.inp.down && self.inp.pos.distance(vec2(x, y)) < r + 4.0; self.g.bt(b, x, y + if giu { 1.0 } else { 0.0 }, z * if giu { 1.0 } else { 1.08 }, 1.0, 0.0); let hit = self.inp.click.map_or(false, |c| c.distance(vec2(x, y)) < r + 6.0); note_btn(x - r, y - r, z, z, nhan, hit); if hit { sfx("tap"); } hit }
+    pub fn nut_tron(&self, x: f32, y: f32, z: f32, b: &str, nhan: &str) -> bool { let r = z / 2.0; let giu = self.inp.down && self.inp.pos.distance(vec2(x, y)) < r + 4.0; self.g.bt(b, x, y + if giu { 1.0 } else { 0.0 }, z * if giu { 1.0 } else { 1.08 }, 1.0, 0.0); let hit = self.inp.click.map_or(false, |c| c.distance(vec2(x, y)) < r + 6.0); note_btn(x - r, y - r, z, z, nhan, hit); if hit { sfx("tap"); } hit }
     /// nút lớn ở thanh dưới: biểu tượng trên, chữ dưới, số việc ở góc
     pub fn nut_lon(&self, x: f32, y: f32, w: f32, h: f32, b: &str, nhan: &str, so: usize) -> bool {
         let g = &self.g; let trong = |p: Vec2| p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h; let giu = self.inp.down && trong(self.inp.pos) && self.inp.moved < 12.0; let d = if giu { 1.0 } else { 0.0 };
@@ -43,54 +42,45 @@ impl App {
         let hit = self.inp.click.map_or(false, trong); note_btn(x, y, w, h, nhan, hit); if hit { sfx("tap"); } hit
     }
     pub fn toolbar(&mut self) {
-        let g = &self.g; let lw = g.lw; let y0 = g.lh - 124.0; g.hop(-12.0, y0, lw + 24.0, 140.0, da::THE, rgb(0x1a3a42), rgb(0x0a171b)); g.rect(0.0, y0 - 0.6, lw, 1.3, alpha(rgb(0xd8a94e), 0.75));
-        // chọn mồi
-        let k = self.st.fk.clone(); let tt = fo_tier(&k).unwrap_or(0); let mw = lw * 0.55 - 10.0; let (mx, my, mh) = (10.0, y0 + 8.0, 40.0); let trong = |p: Vec2| p.x >= mx && p.x <= mx + mw && p.y >= my && p.y <= my + mh; let giu = self.inp.down && trong(self.inp.pos);
-        g.hop(mx, my, mw, mh, da::THE, if giu { rgb(0x2f626a) } else { rgb(0x244b53) }, rgb(0x14292e)); g.hop(mx + 4.0, my + 4.0, 32.0, 32.0, da::O_DO, rk_color(tt), rk_color(tt)); g.bt(&format!("fo_{}", k), mx + 20.0, my + 20.0, 29.0, 1.0, 0.0);
-        g.text_vua(vs(&fo(&k)["n"]), mx + 43.0, my + 13.0, 14.0, mw - 66.0, 0.0, INK); g.bt(["xu0", "xu1", "xu2", "xu3"][GT[tt].min(3)], mx + 50.0, my + 28.5, 17.0, 1.0, 0.0); g.text(&format!("{} mỗi viên", fmt_num(vf(&fo(&k)["c"]))), mx + 60.0, my + 32.8, 11.5, DIM); g.bt("u_toi", mx + mw - 13.0, my + 20.0, 15.0, 0.8, 0.0);
-        let mo_moi = self.inp.click.map_or(false, trong); note_btn(mx, my, mw, mh, "Chọn mồi", mo_moi); if mo_moi { sfx("tap"); }
-        // cho cả hồ ăn
-        let doi: Vec<usize> = (0..self.st.fish.len()).filter(|&i| { let f = &self.st.fish[i]; !away(f) && self.here(f) && f.hg < 75.0 && f.ill != "bung" }).collect(); let bx = mx + mw + 8.0; let bw = lw - 10.0 - bx; let co = !doi.is_empty();
-        let trong = |p: Vec2| p.x >= bx && p.x <= bx + bw && p.y >= my && p.y <= my + mh; let giu = co && self.inp.down && trong(self.inp.pos); g.nut_ve(bx, my, bw, mh, "", if co { K::Vang } else { K::Tat }, giu); let d = if giu { 1.0 } else { 0.0 };
-        let nh = if self.cur == "ap" { "Hồ linh noãn".to_string() } else if co { format!("Cho ăn ({})", doi.len()) } else { "Cá đang no".into() }; g.bt("u_tha", bx + 19.0, my + mh / 2.0 + d, 30.0, if co { 1.0 } else { 0.45 }, if co { 0.0 } else { 1.0 }); g.text_vua(&nh, bx + 36.0 + (bw - 42.0) / 2.0, my + mh / 2.0 + d, 14.0, bw - 44.0, 0.5, if co { rgb(0x35200a) } else { rgb(0x86979a) });
-        let an = co && self.inp.click.map_or(false, trong); if co { note_btn(bx, my, bw, mh, "Cho cả hồ ăn", an); }
-        // năm nút lớn, Hành trình ở giữa
+        let g = &self.g; let lw = g.lw; let y0 = g.lh - crate::man::DAY; g.hop(-12.0, y0, lw + 24.0, 110.0, da::THE, rgb(0x1a3a42), rgb(0x0a171b)); g.rect(0.0, y0 - 0.6, lw, 1.3, alpha(rgb(0xd8a94e), 0.75));
+        // năm nút lớn, Thế giới ở giữa
         let no = self.st.eggs.iter().filter(|e| e.t <= now_ms()).count(); let kiep = (0..self.st.fish.len()).filter(|&i| self.st.kp_ok(i)).count(); let goi = !self.st.het_truyen() && (self.st.chx != 1 || self.st.nv_so() == 4); let mut act = None;
-        for (i, (b, l, n)) in [("t_detu", "Đệ tử", kiep), ("t_ket", "Đạo lữ", no), ("t_hanh", "Hành trình", goi as usize), ("t_shop", "Cửa hàng", 0), ("t_map", "Hoạt động", self.st.claims() as usize)].into_iter().enumerate() { let o = o_nut(self.g.lw, self.g.lh, i); if self.nut_lon(o.x, o.y, o.w, o.h, b, l, n) { act = Some(i); } }
-        if an { self.cho_ho_an(&doi); }
-        if mo_moi { self.ft = tt; self.open(Panel::Food); }
+        for (i, (b, l, n)) in [("t_detu", "Đệ tử", kiep + no), ("f_tui", "Túi đồ", 0), ("t_map", "Thế giới", goi as usize + self.st.g_viec()), ("t_shop", "Cửa hàng", 0), ("f_dongphu", "Tông môn", self.st.claims() as usize)].into_iter().enumerate() { let o = o_nut(self.g.lw, self.g.lh, i); if self.nut_lon(o.x, o.y, o.w, o.h, b, l, n) { act = Some(i); } }
         match act {
             Some(0) => self.open(Panel::List),
-            Some(1) => { let s = &self.st; self.pick.retain(|id| s.find(id).map_or(false, |i| s.fish[i].why().is_empty())); self.open(Panel::Breed); }
-            Some(2) => self.open(Panel::Ht),
+            Some(1) => self.open(Panel::Tui(0)),
+            Some(2) => self.mo_gioi(),
             Some(3) => self.open(Panel::Shop(0)),
             Some(4) => self.open(Panel::Act),
             _ => {}
         }
     }
     /// cho mọi con đói trong hồ ăn no một lượt, trả tiền như thả từng viên
-    fn cho_ho_an(&mut self, ds: &[usize]) {
+    pub fn cho_ho_an(&mut self, ds: &[usize]) {
         sfx("drop"); let (con, vien, thieu) = self.st.cho_an_ds(ds, 90.0);
         self.st.st_add("anho", 1.0); if con == 0 { return self.say("Không đủ linh thạch mua mồi. Đi đào khoáng hoặc vượt ải để kiếm thêm."); }
         for &i in ds { let f = &self.st.fish[i]; if f.ex > 0.0 && self.hien_ca(f) { let p = self.fish_pos(f); self.burst(p.x, p.y - 10.0, rgb(0xffd9a0), 7, 90.0); } }
         self.say(if thieu { format!("Đã cho {} con ăn, hết linh thạch mua mồi cho số còn lại.", con) } else { format!("Đã cho {} con ăn no, hết {} viên mồi.", con, vien) }); self.st.save();
     }
     /// thẻ các hồ trên mặt bể
+    pub fn y_ho(&self) -> f32 { self.g.lh - crate::man::DAY - self.thanh - 40.0 }
+    /// hộp báo có bản mới nằm ngay trên thanh dưới
+    pub fn y_tin(&self) -> f32 { self.g.lh - crate::man::DAY - self.thanh - if !self.don() && TK.iter().filter(|t| self.st.own(t.0)).count() > 1 { 88.0 } else { 48.0 } }
     pub fn the_ho(&mut self) {
         let owned: Vec<&str> = TK.iter().map(|t| t.0).filter(|t| self.st.own(t)).collect(); if owned.len() < 2 || self.panel != Panel::None { return; }
-        let g = &self.g; let tw = (g.lw - 20.0 - 6.0 * (owned.len() as f32 - 1.0)) / owned.len() as f32;
+        let y0 = self.y_ho(); let g = &self.g; let tw = (g.lw - 20.0 - 6.0 * (owned.len() as f32 - 1.0)) / owned.len() as f32;
         for (j, t) in owned.iter().enumerate() {
             let bx = 10.0 + j as f32 * (tw + 6.0); let on = *t == self.cur; let warn = if *t == "ap" { self.st.eggs.iter().any(|e| e.t <= now_ms()) } else { self.st.fish.iter().any(|f| !away(f) && State::home(f) == *t && (!f.ill.is_empty() || f.hg < 25.0)) };
-            if on { g.hop(bx, DINH + 5.0, tw, 32.0, da::VANG, alpha(rgb(0x7a5e28), 0.96), alpha(rgb(0x3f3016), 0.96)); } else { g.hop(bx, DINH + 5.0, tw, 32.0, da::THE, alpha(rgb(0x1f454c), 0.86), alpha(rgb(0x0f2327), 0.86)); }
-            g.text_vua(tk_name(t), bx + tw / 2.0, DINH + 15.5, 12.0, tw - 8.0, 0.5, if on { rgb(0xfbe3a6) } else { INK }); g.text_c(&format!("{}/{}", self.st.cnt(t), self.st.cap_t(t)), bx + tw / 2.0, DINH + 32.0, 10.5, DIM); if warn { g.bt("u_canh", bx + tw - 4.0, DINH + 7.0, 17.0, 1.0, 0.0); }
-            if clicked_t(&self.inp, bx, DINH + 5.0, tw, 32.0, tk_name(t)) { sfx("tap"); self.cur = t.to_string(); self.food.clear(); self.play = None; self.inp.click = None; }
+            if on { g.hop(bx, y0, tw, 32.0, da::VANG, alpha(rgb(0x7a5e28), 0.96), alpha(rgb(0x3f3016), 0.96)); } else { g.hop(bx, y0, tw, 32.0, da::THE, alpha(rgb(0x1f454c), 0.86), alpha(rgb(0x0f2327), 0.86)); }
+            g.text_vua(tk_name(t), bx + tw / 2.0, y0 + 10.5, 12.0, tw - 8.0, 0.5, if on { rgb(0xfbe3a6) } else { INK }); g.text_c(&format!("{}/{}", self.st.cnt(t), self.st.cap_t(t)), bx + tw / 2.0, y0 + 27.0, 10.5, DIM); if warn { g.bt("u_canh", bx + tw - 4.0, y0 + 2.0, 17.0, 1.0, 0.0); }
+            if clicked_t(&self.inp, bx, y0, tw, 32.0, tk_name(t)) { sfx("tap"); self.cur = t.to_string(); self.food.clear(); self.play = None; self.inp.click = None; }
         }
     }
     /// các hộp tin nổi trên bể: có bản mới, tính năng vừa mở, hướng dẫn tân thủ
     pub fn hop_tin(&mut self) {
         if self.panel != Panel::None { return; }
         if let Upd::Avail(info) = &self.upd {
-            let g = &self.g; let lab = format!("Có bản mới {}", info.name); let w = g.tw(&lab, 14.0) + 118.0; let x = (g.lw - w) / 2.0; let y = if TK.iter().filter(|t| self.st.own(t.0)).count() > 1 { DINH + 44.0 } else { DINH + 10.0 };
+            let g = &self.g; let lab = format!("Có bản mới {}", info.name); let w = g.tw(&lab, 14.0) + 118.0; let x = (g.lw - w) / 2.0; let y = self.y_tin();
             g.hop(x, y, w, 40.0, da::VANG, rgb(0x2c5a62), rgb(0x10262b)); g.bt("f_capnhat", x + 22.0, y + 20.0, 32.0, 1.0, 0.0); g.text(&lab, x + 42.0, y + 25.0, 14.0, INK);
             if button(g, &self.inp, x + w - 70.0, y + 5.0, 63.0, 30.0, "Xem", true, true) { self.open(Panel::Update); self.inp.click = None; return; }
         }

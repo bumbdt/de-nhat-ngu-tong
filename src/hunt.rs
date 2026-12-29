@@ -94,17 +94,17 @@ impl State {
             let i = self.fish[fi].mp as usize;
             if i >= MP.len() { self.recall(fi, ""); continue; }
             if self.fish[fi].full9() { out.push(self.recall(fi, "độ kiếp")); continue; }
-            let rr = self.fish[fi].cp() / mob_cp(i);
+            let rr = self.fish[fi].cp() / mob_cp(i); let sx = self.tc_x(i);
             let f = &mut self.fish[fi];
             f.hq += 1.2 * rr.clamp(0.4, 3.0) * sec.min(8.0 * 3600.0) / 60.0;
             let n = f.hq.floor().min(3000.0); if n < 1.0 { continue; }
             f.hq -= n; f.kq += n;
             let t = m_t(i); let top = lv_top(i);
             let o = if f.lv > top { (1.0 - (f.lv - top) as f64 * 0.08).max(0.1) } else { 1.0 };
-            if let Some(m) = State::add_exp(f, xp_doi(f.lv) * n * need_cu(top) * 0.025 / cham(MP[i].b) * o * bfe) { out.push(m); }
+            if let Some(m) = State::add_exp(f, xp_doi(f.lv) * n * need_cu(top) * 0.025 / cham(MP[i].b) * o * bfe * sx) { out.push(m); }
             let nm = f.n.clone();
-            self.st_add("quai", n);
-            self.add_l(n * RT[t] * 0.3 * mods, GT[t]);
+            self.st_add("quai", n); *self.tck.entry(i as u32).or_insert(0.0) += n;
+            self.add_l(n * RT[t] * 0.3 * mods * sx, GT[t]);
             let mt = (n * 0.06 + r()).floor() as usize;
             for _ in 0..mt { let k = any(&["thao", "khoang", "yd"]); self.put(k, t, 1); }
             let eq = (n * 0.004 + r()).floor() as usize;
@@ -138,7 +138,7 @@ impl State {
         if r() < 0.30 { ex += &format!(", {}", self.vk_roi(t)); }
         if self.ti_boss() { ex += ", 1 Thiên Ti"; }
         if !self.bk.contains_key(&i.to_string()) { self.bk.insert(i.to_string(), 1); self.ngoc += 10.0; ex += ", 10 ngọc lần đầu hạ boss"; }
-        self.bcd.insert(i.to_string(), now_ms() + 20.0 * 60000.0); self.st_add("boss", 1.0);
+        self.bcd.insert(i.to_string(), now_ms() + 20.0 * 60000.0); self.st_add("boss", 1.0); *self.tcb.entry(i as u32).or_insert(0) += 1;
         self.hlog(format!("Hạ {}: {}", MP[i].boss, d));
         format!("{}, {} {}, {} {}{} và kinh nghiệm cho cả đội", d, n, HON[t], fmt_num(v), CU[GT[t]], ex)
     }
