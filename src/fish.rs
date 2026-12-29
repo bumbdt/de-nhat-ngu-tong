@@ -22,6 +22,15 @@ pub fn set_tdu(v: u32) { MOD_TDU.store(v as u64, Ordering::Relaxed); }
 pub fn mod_tdu() -> f64 { MOD_TDU.load(Ordering::Relaxed) as f64 }
 /// tiên duyên v điểm cộng bao nhiêu phần tu luyện, bao nhiêu phần công máu linh lực: điểm sau cộng ít dần, không bao giờ quá +120% và +70%
 pub fn td_x(v: f64) -> (f64, f64) { let q = v / (v + 60.0); (1.2 * q, 0.7 * q) }
+/// giới vực: sức nhân thêm ở cảnh giới c. Qua mỗi giới nhảy vọt (gấp 5, 20, 30 lần), trong giới càng cao càng dốc. Cá và địch dùng chung một thước,
+/// nên ngang cảnh giới thì cân như cũ, còn kém nhau một giới là một trời một vực
+pub fn gv(c: u32) -> f64 { let c = c.min(45); if c > 42 { 25800.0 * 1.35f64.powi(c as i32 - 43) } else if c > 33 { 200.0 * 1.2f64.powi(c as i32 - 34) } else if c > 18 { 5.0 * 1.05f64.powi(c as i32 - 19) } else { 1.0 } }
+/// cảnh giới cao nhất của từng giới
+pub const GV_TRAN: [u32; 4] = [18, 33, 42, 45];
+static GV_CAP: AtomicU64 = AtomicU64::new(45);
+/// chưa bước vào giới nào trong cốt truyện thì sức của giới đó còn bị phong
+pub fn set_gv(g: usize) { GV_CAP.store(GV_TRAN[g.min(3)] as u64, Ordering::Relaxed); }
+pub fn gv_cap() -> u32 { GV_CAP.load(Ordering::Relaxed) as u32 }
 pub fn mod_hp() -> f64 { f64::from_bits(MOD_HP.load(Ordering::Relaxed)) }
 pub fn set_mods(odds: f64, mutm: f64, atk: f64) { MOD_ODDS.store(odds.to_bits(), Ordering::Relaxed); MOD_MUT.store(mutm.to_bits(), Ordering::Relaxed); MOD_ATK.store(atk.to_bits(), Ordering::Relaxed); }
 pub fn mod_odds() -> f64 { f64::from_bits(MOD_ODDS.load(Ordering::Relaxed)) }
@@ -295,8 +304,12 @@ impl Fish {
         let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk() * (1.0 + 0.22 * self.hb as f64);
         let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
-        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat() * crate::skin::he_so(self); [hp * k[0] * x, atk * k[1] * x, lin * k[2] * x, spd * k[3] * x]
+        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat() * crate::skin::he_so(self); let g = self.gv_x(); [hp * k[0] * x * g, atk * k[1] * x * g, lin * k[2] * x * g, spd * k[3] * x]
     }
+    /// giới vực đang hưởng
+    pub fn gv_x(&self) -> f64 { gv(self.cg.min(gv_cap())) }
+    /// sức của giới cao hơn đang bị phong
+    pub fn gv_phong(&self) -> bool { self.cg > gv_cap() }
     pub fn cp(&self) -> f64 { let b = self.bst(); ((b[0] * 0.25 + b[1] * 4.0 + b[2] * 3.0 + b[3]) * crate::linhvan::cp_them(self)).round() }
 
     pub fn exp_rate(&self, school: usize, decor: usize) -> f64 {

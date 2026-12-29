@@ -84,7 +84,7 @@ impl State {
     pub fn wp_n(&self, i: usize) -> f64 { 8.0 + self.qd[i].e as f64 * 4.0 }
     pub fn pw_q(&self, i: usize) -> f64 {
         let q = &self.qd[i];
-        let gf = self.gen(i).map_or(0.0, |f| f.cp().sqrt() / 40.0 * if f.hh.is_empty() { 0.4 } else { 1.0 });
+        let gf = self.gen(i).map_or(0.0, |f| (f.cp() / f.gv_x()).sqrt() / 40.0 * if f.hh.is_empty() { 0.4 } else { 1.0 });
         q.n * if i == 2 { 13.0 } else { 10.0 } * (1.0 + 0.12 * q.l as f64) * (1.0 + 0.1 * q.e as f64) * (1.0 + gf)
     }
     pub fn army_n(&self) -> f64 { self.qd.iter().map(|q| q.n).sum() }

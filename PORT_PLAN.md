@@ -354,3 +354,11 @@ Người chơi duyệt hình mẫu ngày 29/12 (hình mẫu dựa trên cách b�
 
 ## 1.31.1 — nút Xem của hộp báo bản mới
 Video của người chơi: bấm Xem nhiều lần lúc độ kiếp mà không ăn. `tank_input` nuốt mọi cú chạm trong bể khi `kp` đang chạy, nên phần chừa chỗ cho hộp báo phải xét trước dòng đó. `y_tin` lên đỉnh khi `noi()` sai. Trong `ui_eg`, cú chạm vừa mở bảng không còn bị hiểu là chạm ra ngoài khung. Thử lại: trang `kiep` với NGU_BM=1.
+
+## 1.32.0 — giới vực, mỗi giới một trời một vực
+Người chơi: "cấp độ ải ở tam tiên giới không đủ để hình dung 1 trời 1 vực". Trước đó sức địch tăng gần như đường thẳng theo cảnh giới.
+- `fish::gv(c)`: thước chung cho cá (`bst`, trừ tốc độ) và địch (`economy::ai_foes`, nên cả quái, boss, bí cảnh, chủ vị diện, tông môn). Sang giới nhảy 5, 20, 30 lần. Ngang cảnh giới thì cân như cũ.
+- `fish::set_gv(gioi)` gọi trong `push_mods`: sức của giới mà cốt truyện chưa tới bị phong (`gv_phong`). Chơi thường không gặp vì cổng phi thăng đã đòi hạ boss; chỉ cá lên cấp bằng nút quản trị mới bị.
+- Tam Tiên Giới, Vô Thượng dày thêm (`gh`, `ga` trong `ai_foes`). Tháp dùng `battle::cg_thap(n)`. Đế Bá và sát thương đánh trại dùng chiến lực gốc (chia `gv_x`).
+- `fmt_num` từ 100 triệu trở lên tự viết gọn (triệu, tỉ, nghìn tỉ). `src/can.rs` đã sinh lại.
+- Nhịp: vừa 47 ngày, chăm 41, ít 80. Boss chương 24 là bức tường thật (thử tới vài chục lần).

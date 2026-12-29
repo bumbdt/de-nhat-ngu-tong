@@ -175,6 +175,8 @@ impl State {
 /// ba loại chính (công, máu, linh lực) dễ rơi hơn ba loại phụ
 pub fn mk_eq(rr: usize) -> Equip { Equip { i: if r() < 0.70 { macroquad::rand::gen_range(0, 3) } else { macroquad::rand::gen_range(3, 6) }, r: rr, v: (4.0 + rr as f64 * 7.0 + r() * 6.0).round(), p: 0 } }
 pub fn hsh(a: f64, b: f64) -> f64 { let x = (a * 127.1 + b * 311.7).sin() * 43758.5453; x - x.floor() }
+/// cảnh giới c thuộc giới nào
+pub fn gioi_c(c: u32) -> usize { crate::fish::GV_TRAN.iter().position(|z| c <= *z).unwrap_or(3) }
 pub fn ai_c(n: u32) -> u32 { n / 5 + 1 }
 pub fn t_of_c(c: u32) -> usize { let mut t = 0; while t < 6 && c * 10 >= TL5[t + 1] { t += 1; } t }
 pub fn ai_t(c: u32) -> usize { t_of_c(c.saturating_sub(1)) }
@@ -186,6 +188,8 @@ pub fn ai_foes(c: u32, s: u32) -> Vec<Unit> {
     // từ Thánh Tôn trở lên địch mạnh nhanh hơn, vì lúc đó đàn cá đã nhiều phẩm cao và pháp bảo tốt
     // bộ chiêu đánh mới (1.23.0) làm đội người chơi khỏe hơn, nên địch cũng khỏe thêm tới 12%
     let p = (1.0 + 0.12 * (c as f64 / 18.0).min(1.0)) * (1.0 + 0.024 * (c as f64 - 12.0).max(0.0)) * (1.0 + 0.32 * k0 as f64 + 0.025 * (lv % 10) as f64) * if c == 1 { 0.5 + 0.04 * s as f64 } else { 1.0 };
+    // giới vực, cộng thêm phần dày hơn hẳn của Tam Tiên Giới và Vô Thượng
+    let (gh, ga) = if c > 42 { (1.5, 1.2) } else if c > 33 { (1.3, 1.12) } else { (1.0, 1.0) }; let p = p * gv(c);
     let n = if boss { 1 } else if c == 1 { 1 + if s > 1 { 1 } else { 0 } } else if s > 0 { 3 } else { 2 };
     let ks = sp_keys(); let rr = (c / 8).min(6) as usize;
     let m = if c == 1 { 0.8 } else { 1.0 + 0.07 * s as f64 } / (n as f64).powf(0.62);
@@ -195,8 +199,8 @@ pub fn ai_foes(c: u32, s: u32) -> Vec<Unit> {
         let mut g = Gene { r: rr, hu: [r() * 360.0, r() * 360.0], h: vf(&sp(k)["h"]), t: vf(&sp(k)["t"]), d: vf(&sp(k)["d"]), p: vs(&sp(k)["p"]).into(), z: 1.0, nm: String::new(), x: roll_x(rr), bd: "hac".into() };
         if rr > 0 { g.z = 1.0 + rr as f64 * 0.05; }
         f.g = Some(g); f.cg = k0.min(9); f.le = LE_KEYS[((c + s + i * 2) % 5) as usize].into(); f.pn = "hung".into(); f.lv = lv;
-        let hp = (80.0 + sf * 4.0) * p * m * if boss { 3.1 } else { 1.6 } * if c < 2 { 1.0 } else { 1.7 * (1.0 + 0.085 * c as f64) };
-        let atk = (8.0 + sf * 0.45) * p * m * if boss { 1.75 } else { 1.35 } * if c < 2 { 1.0 } else { 1.0 + 0.045 * c as f64 } * if c < 4 { 0.7 + 0.075 * c as f64 } else { 1.0 };
+        let hp = (80.0 + sf * 4.0) * p * m * if boss { 3.1 } else { 1.6 } * if c < 2 { 1.0 } else { 1.7 * (1.0 + 0.085 * c as f64) } * gh;
+        let atk = (8.0 + sf * 0.45) * p * m * if boss { 1.75 } else { 1.35 } * if c < 2 { 1.0 } else { 1.0 + 0.045 * c as f64 } * if c < 4 { 0.7 + 0.075 * c as f64 } else { 1.0 } * ga;
         unit(f, [hp, atk, (5.0 + sf * 0.4) * p * m, 42.0 + lv as f64 * 0.12], true, boss)
     }).collect()
 }

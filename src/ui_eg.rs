@@ -907,8 +907,14 @@ impl App {
         let n = self.st.ai; let c = ai_c(n).min(45); let team = self.st.team_a();
         if n < 225 {
             let s = n % 5; let fo = ai_foes(c, s); let v = if team.is_empty() { -1.0 } else { self.du_doan(&format!("ai{}", n), |d| Battle::new_ai(c, s, d)) }; self.doi_dau(ui, &format!("Ải {} · cửa {}/5", cg_name(c), s + 1), &team, &fo, v, sosuc::can_ai(c, s));
+            if n % 5 == 0 && [18, 33, 42].contains(&(c - 1)) { note(ui, &format!("Cửa đầu của {}. Địch ở đây mạnh hơn hẳn giới trước.", chuong::QUYEN[gioi_c(c)].0)); }
             if wide_i(ui, "f_vuotai", if team.is_empty() { "Xếp đội ra trận" } else { "Xông ải" }, true, true) { if team.is_empty() { self.go(Panel::Doi); } else { self.start_ai(c, s); } return; } if wide_i(ui, "t_detu", "Xếp trận", true, false) { self.dh_t = 0; self.go(Panel::Doi); return; }
         } else { ui.label(RichText::new("Đã vượt hết mọi cửa ải.").color(C_GOLD)); }
+        // một trời một vực: chiến lực cần có ở cửa đầu và cửa cuối của từng giới
+        h2(ui, "Giới vực"); let ta: f64 = self.st.cp_doi(); let nay = gioi_c(c);
+        for g in 0..4usize { let (a, z) = (if g == 0 { 1 } else { GV_TRAN[g - 1] + 1 }, GV_TRAN[g]); let (x, y) = (sosuc::can_ai(a, 0), sosuc::can_ai(z, 4)); let phan = if n >= z * 5 { "Đã vượt" } else if g == nay { "Đang ở đây" } else { "" };
+            let l = da::the_hinh(ui, 40.0, 40.0, if g == nay { da::VANG } else { da::THE }, Some(([rgb(0x1d5a5e), rgb(0x3a3570), rgb(0x7a6428), rgb(0x3d1a52)][g], rgb(0x12262b))), &[], false, |ui| { ui.label(RichText::new(format!("{}{}", chuong::QUYEN[g].0, if phan.is_empty() { String::new() } else { format!(" · {}", phan) })).size(15.0).color(C_GOLD)); ui.label(RichText::new(format!("Cần chiến lực {} tới {}", fmt_num(x), fmt_num(y))).size(13.0).color(if ta >= x { C_GREEN } else { C_RED })); if g > 0 { note(ui, &format!("Cửa đầu gấp {} lần cửa cuối giới trước", fmt_num((x / sosuc::can_ai(a - 1, 4)).round().max(1.0)))); } }); da::hinh(ui.clip_rect(), ["xu0", "xu1", "xu2", "xu3"][g], l.anh.center().x, l.anh.center().y, 36.0, 1.0, 0.0);
+        }
         if n > 0 {
             let pc = ai_c(n.saturating_sub(1)); let ps = (n - 1) % 5; let mut q = 0; let bw = (ui.available_width() - 7.0) / 2.0;
             let con = self.st.quet_con(); note(ui, &format!("Quét lại cửa {} ải {} đã qua, hôm nay còn {} lượt:", ps + 1, cg_name(pc), con)); ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; for cnt in [1, 10] { if btn(ui, &format!("Quét {} lần", cnt), !team.is_empty() && con > 0, bw) { q = cnt; } } });

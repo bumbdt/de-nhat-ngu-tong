@@ -115,7 +115,7 @@ impl State {
             * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp() * self.danh() * (1.0 + self.dvx("exp")) * (1.0 + self.dt_exp())
     }
     /// cập nhật hệ số toàn cục cho cá
-    pub fn push_mods(&self) { set_tdu(self.tdu); set_qc(self.rs("qc")); let tc = self.dl("tc") as f64; let dv = (1.0 + 0.04 * self.dl("dv") as f64) * self.vay_x() * (1.0 + self.dt_suc()) * (1.0 + crate::chuvd::CO_SUC * self.co_n() as f64); set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc + 0.1 * self.rs("dt") as f64, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv * (1.0 + self.dvx("cong"))); set_hp(dv * (1.0 + self.dvx("mau"))); }
+    pub fn push_mods(&self) { set_gv(self.gioi()); set_tdu(self.tdu); set_qc(self.rs("qc")); let tc = self.dl("tc") as f64; let dv = (1.0 + 0.04 * self.dl("dv") as f64) * self.vay_x() * (1.0 + self.dt_suc()) * (1.0 + crate::chuvd::CO_SUC * self.co_n() as f64); set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc + 0.1 * self.rs("dt") as f64, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv * (1.0 + self.dvx("cong"))); set_hp(dv * (1.0 + self.dvx("mau"))); }
     /// thưởng có hệ số theo giai đoạn (stPay, phần hạ thạch)
     pub fn st_pay(&self, v: f64) -> f64 { (v * [1.0, 2.0, 4.0, 8.0][self.max_tier().min(3)]).round() }
     pub fn team_fish(&self) -> Vec<usize> { self.team.iter().filter_map(|id| self.find(id)).filter(|&i| crate::battle::fit(&self.fish[i])).take(3).collect() }
@@ -382,10 +382,10 @@ pub fn cho_ghi() { let (t, r) = std::sync::mpsc::channel(); ghi_tep(Viec::Bao(t)
 
 /// số rất lớn viết gọn: 4,9 nghìn tỉ
 pub fn so_gon(v: f64) -> String {
-    for (m, n) in [(1e12, "nghìn tỉ"), (1e9, "tỉ"), (1e6, "triệu")] { if v >= m { return format!("{} {}", format!("{:.1}", v / m).replace(".0", "").replace('.', ","), n); } }
+    for (m, n) in [(1e15, "triệu tỉ"), (1e12, "nghìn tỉ"), (1e9, "tỉ"), (1e6, "triệu")] { if v >= m { return format!("{} {}", format!("{:.1}", v / m).replace(".0", "").replace('.', ","), n); } }
     if v < 100.0 && v.fract() > 0.0 { format!("{:.1}", v).replace('.', ",") } else { fmt_num(v) }
 }
-pub fn fmt_num(v: f64) -> String {
+pub fn fmt_num(v: f64) -> String { if v.abs() >= 1e8 { return if v < 0.0 { format!("-{}", so_gon(-v)) } else { so_gon(v) }; }
     let v = v.round() as i64;
     let s = v.abs().to_string();
     let mut out = String::new();

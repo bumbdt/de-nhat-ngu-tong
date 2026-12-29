@@ -68,10 +68,12 @@ fn genes(k: &str, n: usize) -> Gene {
         z: ((0.85 + r() * 0.3 + n as f64 * 0.05) * 100.0).round() / 100.0, nm: vs(&t("VAR")[n][macroquad::rand::gen_range(0, 4)]).into(), x: roll_x(n), bd: String::new() }
 }
 /// quái của tầng tháp n
+/// tầng tháp n ngang sức đội ở cảnh giới nào, để tháp cũng theo giới vực
+pub fn cg_thap(n: u32) -> u32 { (31.0 * (n as f64 / 1000.0).powf(0.62)).min(45.0) as u32 }
 pub fn foes(n: u32) -> Vec<Unit> {
     let boss = n % 10 == 0;
     let c = if boss { 1 } else { (1 + n / 3).min(3) };
-    let p = (0.5 + 0.085 * n as f64 + 0.0016 * (n * n) as f64) * (1.0 - 0.08 * ((n as f64 - 90.0) / 60.0).clamp(0.0, 1.0));
+    let p = (0.5 + 0.085 * n as f64 + 0.0016 * (n * n) as f64) * (1.0 - 0.08 * ((n as f64 - 90.0) / 60.0).clamp(0.0, 1.0)) * gv(cg_thap(n));
     let ks = sp_keys();
     (0..c).map(|i| {
         let rr = (n / 12).min(6) as usize;

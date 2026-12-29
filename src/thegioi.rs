@@ -25,7 +25,7 @@ impl State {
     pub fn tg_ai(&self) -> usize { let l: Vec<usize> = [9usize, 17, 22, 24].into_iter().filter(|&i| i == 9 || self.ch as usize > i).collect(); let ng = ((now_ms() + 7.0 * 3.6e6) / 864e5).floor() as usize; l[ng % l.len()] }
     /// boss theo sức đàn cá hiện tại, máu là phần còn lại trong ngày
     pub fn tg_foe(&self) -> Vec<Unit> {
-        let i = self.tg_ai(); let c = &CH[i]; let mut u = ai_foes(self.max_cg().max(1), 4); let con = (1.0 - self.tg_mat()).max(0.0);
+        let i = self.tg_ai(); let c = &CH[i]; let mut u = ai_foes(self.max_cg().clamp(1, crate::fish::GV_TRAN[self.gioi()]), 4); let con = (1.0 - self.tg_mat()).max(0.0);
         for x in u.iter_mut() { x.max = x.hp * 5.2 * self.tgd.h.max(1.0); x.hp = (x.max * con).max(1.0); x.hv = x.hp; x.atk *= 1.05 * self.tgd.a.max(1.0); x.lin *= self.tgd.a.max(1.0); x.f.n = MP[i].boss.into(); x.f.le = c.le.into(); x.f.le2 = String::new(); x.sks = chieu::trum_sk(i, &x.f); x.sp = c.sp; if c.sp == "mac" { truyen::mac_lan(&mut x.f); } } u
     }
     pub fn tg_tran(&self, doi: Vec<Fish>) -> Battle { let mut b = Battle::with_foes(0, doi, self.tg_foe(), None); let x = 1.0 + self.dvx("tg"); for u in b.u.iter_mut().filter(|u| !u.foe) { u.atk *= x; u.lin *= x; } b.tg = Some(0.0); b.lim = GIAY; b.luat = luat::dang(CH[self.tg_ai()].l); b }

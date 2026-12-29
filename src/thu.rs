@@ -116,7 +116,7 @@ pub fn trang(app: &mut App, p: &str) -> Panel {
         "mine" => Panel::Mine,
         "garden" => Panel::Garden,
         "alchemy" => Panel::Alchemy,
-        "pass" => { app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass },
+        "pass" => { if let Some(a) = std::env::var("NGU_AI").ok().and_then(|v| v.parse().ok()) { app.st.ai = a; app.st.ch = 18; for f in app.st.fish.iter_mut() { f.cg = 34; f.lv = 341; } app.st.push_mods(); } app.st.team = app.st.fish.iter().take(3).map(|f| f.id.clone()).collect(); Panel::Pass },
         "trade" => Panel::Trade,
         "bank" => Panel::Bank,
         "furnace" => { app.lo = Some(Lo { i: 1, t: 0, h: 0.35, z: 0.5, g: 0.0, tm: 9.0, ok: 0.0, all: 0.0, end: false, n: 0 }); Panel::Furnace },
