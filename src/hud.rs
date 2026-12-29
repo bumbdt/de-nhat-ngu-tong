@@ -65,7 +65,8 @@ impl App {
     /// thẻ các hồ trên mặt bể
     pub fn y_ho(&self) -> f32 { self.g.lh - crate::man::DAY - self.thanh - 40.0 }
     /// hộp báo có bản mới nằm ngay trên thanh dưới
-    pub fn y_tin(&self) -> f32 { self.g.lh - crate::man::DAY - self.thanh - if !self.don() && TK.iter().filter(|t| self.st.own(t.0)).count() > 1 { 88.0 } else { 48.0 } }
+    pub fn y_tin(&self) -> f32 { if !self.noi() && self.panel == Panel::None { return 10.0; } // đang độ kiếp, nở trứng, đánh thủy quái: lên đỉnh cho khỏi đè chữ
+        self.g.lh - crate::man::DAY - self.thanh - if !self.don() && TK.iter().filter(|t| self.st.own(t.0)).count() > 1 { 88.0 } else { 48.0 } }
     pub fn the_ho(&mut self) {
         let owned: Vec<&str> = TK.iter().map(|t| t.0).filter(|t| self.st.own(t)).collect(); if owned.len() < 2 || self.panel != Panel::None { return; }
         let y0 = self.y_ho(); let g = &self.g; let tw = (g.lw - 20.0 - 6.0 * (owned.len() as f32 - 1.0)) / owned.len() as f32;
@@ -79,7 +80,7 @@ impl App {
     /// các hộp tin nổi trên bể: có bản mới, tính năng vừa mở, hướng dẫn tân thủ
     pub fn hop_tin(&mut self) {
         if self.panel != Panel::None { return; }
-        if let Upd::Avail(info) = &self.upd {
+        if let (Upd::Avail(info), None) = (&self.upd, &self.sap) {
             let g = &self.g; let lab = format!("Có bản mới {}", info.name); let w = g.tw(&lab, 14.0) + 118.0; let x = (g.lw - w) / 2.0; let y = self.y_tin();
             g.hop(x, y, w, 40.0, da::VANG, rgb(0x2c5a62), rgb(0x10262b)); g.bt("f_capnhat", x + 22.0, y + 20.0, 32.0, 1.0, 0.0); g.text(&lab, x + 42.0, y + 25.0, 14.0, INK);
             if button(g, &self.inp, x + w - 70.0, y + 5.0, 63.0, 30.0, "Xem", true, true) { self.open(Panel::Update); self.inp.click = None; return; }

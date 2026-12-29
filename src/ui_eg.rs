@@ -177,7 +177,9 @@ impl App {
         let (lw, lh) = (self.g.lw, self.g.lh);
         let rect = eg::Rect::from_min_size(eg::pos2(10.0, 50.0), eg::vec2(lw - 20.0, lh - 64.0));
         // chạm ra ngoài bảng thì đóng
-        let outside = ctx.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().map_or(false, |p| !rect.contains(p)));
+        // cú chạm vừa mở bảng (nút nằm trên đỉnh màn hình, ngoài khung bảng) không được tính là chạm ra ngoài để đóng
+        let nay = self.t; let moi = ctx.data_mut(|d| { let c: f32 = d.get_temp(eg::Id::new("khung_t")).unwrap_or(-9.0); d.insert_temp(eg::Id::new("khung_t"), nay); (nay - c).abs() > 0.2 });
+        let outside = !moi && ctx.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().map_or(false, |p| !rect.contains(p)));
         let back = ctx.input(|i| i.key_pressed(eg::Key::Escape)) || is_key_pressed(KeyCode::Back);
         let mut close = outside || back;
         let title = self.eg_title();

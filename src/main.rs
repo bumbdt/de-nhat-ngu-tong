@@ -502,11 +502,11 @@ impl App {
     fn tank_input(&mut self) {
         let tank = self.tank();
         let Some(c) = self.inp.click else { return };
+        if self.sap.is_none() && self.panel == Panel::None && matches!(self.upd, Upd::Avail(_)) && c.y > self.y_tin() - 4.0 && c.y < self.y_tin() + 46.0 && (c.x - self.g.lw / 2.0).abs() < 150.0 { return; }// phải xét trước thiên kiếp, không thì kiếp nuốt mất cú chạm
         if self.kp.is_some() && self.panel == Panel::None { if self.kp_skip_r().contains(c) { self.kp_skip(); } if tank.contains(c) { self.inp.click = None; return; } }
         if !tank.contains(c) { return; }
         if !self.don() && c.y > self.y_ho() - 3.0 && TK.iter().filter(|t| self.st.own(t.0)).count() > 1 { return; } if self.noi_chan(c) { return; }
         if !self.unl.is_empty() { return; }
-        if matches!(self.upd, Upd::Avail(_)) && c.y > self.y_tin() - 4.0 && c.y < self.y_tin() + 46.0 && (c.x - self.g.lw / 2.0).abs() < 150.0 { return; }
         // nhặt linh thạch
         // linh noãn
         // thủy quái

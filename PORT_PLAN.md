@@ -351,3 +351,6 @@ Người chơi duyệt hình mẫu ngày 29/12 (hình mẫu dựa trên cách b�
 - `src/man.rs`: màn chính. Bể vẽ từ mép trên màn hình (`tank().y` = 0). Các ô nổi chỉ hiện khi `noi()`; chỗ chạm của chúng khai ở `noi_chan` để không rải mồi nhầm. `man::DAY` là bề cao thanh dưới. Thanh tiền cũ (`hud`) chỉ còn hiện khi mở bảng.
 - Thẻ các hồ và hộp báo bản mới chuyển xuống ngay trên thanh dưới (`y_ho`, `y_tin`).
 - Trang thử: `gioi` (NGU_CH, NGU_GG, NGU_GV), `gich` (NGU_GG, NGU_KT).
+
+## 1.31.1 — nút Xem của hộp báo bản mới
+Video của người chơi: bấm Xem nhiều lần lúc độ kiếp mà không ăn. `tank_input` nuốt mọi cú chạm trong bể khi `kp` đang chạy, nên phần chừa chỗ cho hộp báo phải xét trước dòng đó. `y_tin` lên đỉnh khi `noi()` sai. Trong `ui_eg`, cú chạm vừa mở bảng không còn bị hiểu là chạm ra ngoài khung. Thử lại: trang `kiep` với NGU_BM=1.
