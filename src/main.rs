@@ -1165,7 +1165,7 @@ async fn main() {
         }
         if let Some(sh) = &shot {
             if let Ok(p) = std::env::var("NGU_PANEL") {
-                if frames == 2 { app.panel = thu::trang(&mut app, &p); }
+                if frames == 2 { app.panel = thu::trang(&mut app, &p); if let Ok(v) = std::env::var("NGU_TIN") { app.toast = (v.replace('_', " "), 99.0); } }
             }
             if frames == 20 { t20 = macroquad::miniquad::date::now(); }
             if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); if std::env::var("NGU_DEM").is_ok() { println!("VE {:.1}, {:.2} ms, tô {}", nhatky::dem_ve(), (macroquad::miniquad::date::now() - t20) * 1e3 / (frames as f64 - 20.0).max(1.0), fx::ke_to(frames as f64)); } break; }

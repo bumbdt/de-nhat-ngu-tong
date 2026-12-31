@@ -98,7 +98,7 @@ impl App {
     }
     pub fn draw_toast(&self) {
         let g = &self.g; if self.toast.1 <= 0.0 { return; }
-        let a = (self.toast.1.min(0.4) / 0.4).clamp(0.0, 1.0); let lines = g.wrap(&self.toast.0, 14.0, g.lw - 80.0); let h = lines.len() as f32 * 19.0 + 17.0; let w = lines.iter().map(|l| g.tw(l, 14.0)).fold(0.0, f32::max) + 36.0; let y = if self.panel == Panel::None && self.kp.is_some() { DINH + 46.0 } else { g.lh - if self.panel == Panel::None { 138.0 + self.thanh } else { 34.0 } - h }; // lúc độ kiếp thì báo ở trên, dưới có tên cảnh và nút Bỏ qua
+        let a = (self.toast.1.min(0.4) / 0.4).clamp(0.0, 1.0); let lines = g.wrap(&self.toast.0, 14.0, g.lw - 80.0); let h = lines.len() as f32 * 19.0 + 17.0; let w = lines.iter().map(|l| g.tw(l, 14.0)).fold(0.0, f32::max) + 36.0; let y = if self.panel != Panel::None { 6.0 } else if self.kp.is_some() { DINH + 46.0 } else if matches!(self.upd, Upd::Avail(_)) && self.noi() { self.y_tin() - 6.0 - h } else { g.lh - 138.0 - self.thanh - h }; // đang mở trang thì báo ở mép trên, vì đáy trang nào cũng có nút; // lúc độ kiếp thì báo ở trên, dưới có tên cảnh và nút Bỏ qua
         g.hop(g.lw / 2.0 - w / 2.0, y, w, h, da::VANG, alpha(rgb(0x24454d), 0.97 * a), alpha(rgb(0x0d1c20), 0.97 * a)); for (i, l) in lines.iter().enumerate() { g.text_c(l, g.lw / 2.0, y + 22.5 + i as f32 * 19.0, 14.0, alpha(INK, a)); }
     }
 }

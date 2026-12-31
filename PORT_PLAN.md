@@ -370,3 +370,8 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - Volumetric light: `water`.
 - Soft shadow, planar reflection, motion blur, particles: `anhsang.rs`. Soi gương lật đỉnh ngay trong `fx::vx` nên cá, người, boss dùng chung. Vẽ bản mờ thì qua `anhsang::mo` (bỏ pháp tướng và skin sau lưng).
 - Số đợt trên Adreno giữ nguyên 8/6/4. Diện tích tô tăng 3 tới 13%. Hàm mới trong FS phải đặt sau hàm nó gọi, vì `nguon` ghép theo thứ tự trong tệp.
+
+## 1.33.1 (code 57): ba điểm trừ trong bài chấm của một AI khác
+- `draw_toast`: đang mở trang thì báo ở y = 6 (đè thanh tiền vài giây, không đè nút của trang); ở bể có hộp bản mới thì nằm trên hộp đó. Xem thử bằng `NGU_TIN=Chữ_cần_thử`.
+- Thanh máu tổng trong trận: số dùng `chu_noi` (có viền), dòng Chiến lực có nền tối.
+- `vendor/quad-snd`: bản 0.2.8 chỉ sửa `alsa_snd.rs`, máy Linux không có loa hoặc rút loa giữa chừng thì chạy im lặng thay vì panic (bản release đặt panic = "abort" nên panic là sập). Android dùng OpenSL, không đổi.
