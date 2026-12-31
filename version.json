@@ -1,6 +1,6 @@
 {
- "code": 56,
- "name": "1.33.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.33.0.apk",
- "notes": "Ánh sáng mới cho cả game: thân cá nổi khối, vảy có chỗ bóng chỗ mờ, vây sáng lên khi nắng xuyên qua, lưng và bụng cá ăn màu của nước quanh nó. Cá có bóng đổ mềm trên cát, bơi sát đáy thì cát bốc lên, bơi nhanh thì có bọt nối đuôi. Võ đài ướt soi bóng cá và boss, lúc lao vào đánh thì có vệt nhòe. Cột nắng rõ hơn, màu cảnh đậm như phim. Sửa vệt ngang mờ phía trên cá Tiên phẩm."
+ "code": 57,
+ "name": "1.33.1",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.33.1.apk",
+ "notes": "Thông báo khi đang mở một trang nay hiện ở mép trên, không còn che các nút dưới đáy. Số máu và chiến lực trong trận rõ hơn: chữ có viền, thanh máu đậm hơn, chiến lực có nền tối. Hộp báo bản mới không bị thông báo đè lên."
 }
