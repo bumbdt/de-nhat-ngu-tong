@@ -419,3 +419,11 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - Sao di vật tới 5 (`dv_he`), bản cũ đổi một lần ở `bi_chuan` (Thường, Khó, Hiểm cũ thành 2, 3, 3 sao). Cửa phụ nhớ độ khó đã qua ở `State.blo`. Quét nhanh chỉ tới Khó.
 - Mô phỏng 30 ngày: chương 20 xong ngày 26,9 (1.37 là 26,8), 82/125 sao.
 - Thử: NGU_PANEL=bc<vùng>|bd..|bf..|bx với NGU_CUA=0..5, NGU_KHO=0..4, NGU_Y cuộn trang.
+
+## 1.39.0 (mã 65): linh tính của trang bị
+- `src/linhtinh.rs`: hệ của món (`Equip.h`), thần thông (`Equip.n`, bảng `TN`), khai mở tối đa `KHAI_TOI` = 2 (`khai`, `tn_khai`), tẩy luyện (`nn` là cái đang chờ chọn), đổi hệ, Dẫn Lôi lớn dần (`g`). Trận đọc qua `Pt.th`; các móc `tn_*` nằm trong `battle.rs`, `bo.rs`, `chieu.rs`.
+- Trị số trên người dùng `Fish::gia(e)`, không dùng thẳng `e.val()` (chưa tính hệ).
+- `do_nhat`, `do_hon` xét đồ tốt hơn bằng chiến lực; `do_hon` nhớ kết quả vì được gọi mỗi khung.
+- Giá trị thần thông đo bằng `do_gia --ignored`, cột `g` là phần sức cộng vào chiến lực. Đổi trị số thì đo lại. Đòn phụ dùng `thang` chứ không dùng `dmg`, vì `dmg` cho địch thêm nộ.
+- Đồ cũ nhận hệ theo linh căn của cá đang đeo và một thần thông (`tn_chuan`, `m` = 2).
+- Thử: NGU_PANEL=do NGU_RK=5 NGU_TN=1..25 NGU_TAY=1 NGU_Y=400.

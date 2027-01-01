@@ -112,7 +112,7 @@ impl State {
     pub fn exp_rate(&self, i: usize) -> f64 {
         let f = &self.fish[i];
         xp_doi(f.lv) * f.exp_rate(self.school(&f.k), self.de.len()) * if self.now_bf("exp") { 2.0 } else { 1.0 } * (1.0 + self.tr_v("linh"))
-            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp() * self.danh() * (1.0 + self.dvx("exp")) * (1.0 + self.dt_exp())
+            * if crate::extras::kfh(f, "thon") { 1.25 } else { 1.0 } * (1.0 + self.bon("l")) * self.dp_exp() * self.db_exp() * self.danh() * (1.0 + self.dvx("exp")) * (1.0 + self.dt_exp()) * (1.0 + crate::linhtinh::tu(f, crate::linhtinh::TULINH) / 100.0)
     }
     /// cập nhật hệ số toàn cục cho cá
     pub fn push_mods(&self) { set_gv(self.gioi()); set_tdu(self.tdu); set_qc(self.rs("qc")); let tc = self.dl("tc") as f64; let dv = (1.0 + 0.04 * self.dl("dv") as f64) * self.vay_x() * (1.0 + self.dt_suc()) * (1.0 + crate::chuvd::CO_SUC * self.co_n() as f64); set_mods(if self.now_bf("dao") { 0.5 } else { 0.0 } + 0.02 * tc + 0.1 * self.rs("dt") as f64, if self.now_bf("bien") { 3.0 } else { 1.0 } * (1.0 + 0.05 * tc), (1.0 + self.tr_v("chien")) * dv * (1.0 + self.dvx("cong"))); set_hp(dv * (1.0 + self.dvx("mau"))); }
@@ -122,11 +122,7 @@ impl State {
     /// trang bị đồ tốt nhất trong kho
     pub fn equip_best(&mut self, fi: usize) {
         for i in 0..EQN.len() {
-            let best = (0..self.bag.len()).filter(|&j| self.bag[j].i == i).max_by(|a, b| self.bag[*a].val().partial_cmp(&self.bag[*b].val()).unwrap());
-            if let Some(j) = best { if self.bag[j].val() > self.fish[fi].eqv(i) {
-                let e = self.bag.remove(j);
-                if let Some(old) = self.fish[fi].eq.insert(i.to_string(), e) { self.bag.push(old); }
-            } }
+            if let Some(j) = self.do_nhat(fi, i) { let e = self.bag.remove(j); if let Some(old) = self.fish[fi].eq.insert(i.to_string(), e) { self.bag.push(old); } }
         }
     }
     pub fn unequip(&mut self, fi: usize) { let eq = std::mem::take(&mut self.fish[fi].eq); for (_, e) in eq { self.bag.push(e); } }
@@ -176,7 +172,7 @@ impl State {
         let j = crate::loaikiep::loai(&self.fish[i]); { let f = &mut self.fish[i]; f.hk = 0; f.kt = 0; if ok { f.ka |= 1 << j; f.kb = 0; } }
         if ok {
             self.add_l(-cost, g);
-            self.st_add("tu", 1.0);
+            self.st_add("tu", 1.0); self.tn_kiep(i);
             let f = &mut self.fish[i];
             f.cg = c + 1; f.lv = f.cg * 10; f.xp = 0.0; f.ex = 6.0;
             for v in f.s.iter_mut() { *v += 2.0; }
@@ -344,7 +340,7 @@ impl State {
         if self.med.len() < 7 { self.med.resize(7, 0); }
         if self.fish.is_empty() { self.fish.push(Fish::new("bay")); }
         if self.cap < 6 { self.cap = 6; }
-        self.qd_fix(); self.sy_chuan(); self.eq_chuan(); self.bi_chuan();
+        self.qd_fix(); self.sy_chuan(); self.eq_chuan(); self.bi_chuan(); self.tn_chuan();
     }
     pub fn load() -> (State, bool) {
         let p = State::save_path(); let bak = p.with_extension("bak.json");

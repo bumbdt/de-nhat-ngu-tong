@@ -55,7 +55,7 @@ impl Equip {
     pub fn cap(&self) -> u32 { CAP[self.r.min(6)] }
     pub fn cv(&self) -> u32 { self.l.clamp(1, self.cap()) }
     /// trị số chính khi đã tính cấp và cường hóa
-    pub fn val(&self) -> f64 { (self.v * (1.0 + 0.015 * (self.cv() - 1) as f64 + 0.10 * self.p as f64)).round() }
+    pub fn val(&self) -> f64 { (self.v * (1.0 + 0.015 * (self.cv() - 1) as f64 + 0.10 * self.p as f64) * (1.0 + 0.02 * self.g as f64)).round() }
     /// so với món trung bình cùng phẩm
     pub fn tot(&self) -> f64 { self.v / NEN[self.r.min(6)] }
     pub fn ten(&self) -> String { if self.d > 0 { DQ[self.i.min(5)].t.into() } else if self.b > 0 && (self.b as usize) < DE { format!("{} {}", BO[self.b as usize].t, EQN[self.i].to_lowercase()) } else { EQN[self.i].into() } }
@@ -71,16 +71,16 @@ impl Equip {
 }
 /// một món mới: gốc theo phẩm, chênh nhau tối đa một phần năm; từ Thánh phẩm có thể thuộc một bộ
 pub fn moi(i: usize, r: usize, q: f64, co_bo: f64) -> Equip {
-    let r = r.min(6); let mut e = Equip { i, r, v: (NEN[r] * (0.90 + 0.25 * q)).round(), l: 1, m: 1, ..Default::default() }; an_van(&mut e); if r >= 2 && ng() < co_bo { e.b = 1 + macroquad::rand::gen_range(0, 8) as u8; } e
+    let r = r.min(6); let mut e = Equip { i, r, v: (NEN[r] * (0.90 + 0.25 * q)).round(), l: 1, m: 1, ..Default::default() }; an_van(&mut e); if r >= 2 && ng() < co_bo { e.b = 1 + macroquad::rand::gen_range(0, 8) as u8; } crate::linhtinh::gan(&mut e, "", &mut || ng()); e
 }
 /// bốc ba dòng ẩn văn khác nhau
 fn an_van(e: &mut Equip) { e.a.clear(); while e.a.len() < 3 { let k = if r() < 0.7 { let l = HOP[e.i.min(5)]; l[macroquad::rand::gen_range(0, l.len() as i32) as usize] } else { macroquad::rand::gen_range(0, AV.len() as i32) as u8 }; if e.a.iter().all(|x| x.0 != k) { e.a.push((k, (r() * 100.0) as u8)); } } }
-pub fn chi_bao(i: usize) -> Equip { let mut e = moi(i, 6, 1.0, 0.0); e.v = (NEN[6] * 1.30).round(); e.b = DE as u8; e.d = 1; for x in e.a.iter_mut() { x.1 = 100; } e }
+pub fn chi_bao(i: usize) -> Equip { let mut e = moi(i, 6, 1.0, 0.0); e.v = (NEN[6] * 1.30).round(); e.b = DE as u8; e.d = 1; e.h = 0; e.n = 0; for x in e.a.iter_mut() { x.1 = 100; } e }
 /// món của bản cũ: giữ nguyên phần hơn kém của nó, đổi sang thang mới
 pub fn doi_cu(e: &mut Equip) { if e.m >= 1 { return; } e.r = e.r.min(6); let q = (e.v / (7.0 + 7.0 * e.r as f64)).clamp(0.8, 1.9); e.v = (NEN[e.r] * q).round(); e.l = 1; e.m = 1; if e.a.is_empty() { an_van(e); } if e.r >= 2 && e.b == 0 && r() < 0.35 { e.b = 1 + macroquad::rand::gen_range(0, 8) as u8; } }
 
 /// số món và phẩm kém nhất của từng bộ đang mặc
-pub fn dem(f: &Fish) -> Vec<(usize, usize, usize)> { let mut o: Vec<(usize, usize, usize)> = vec![]; for e in f.eq.values().filter(|e| e.b > 0) { let k = (e.b as usize).min(DE); match o.iter_mut().find(|x| x.0 == k) { Some(x) => { x.1 += 1; x.2 = x.2.min(e.r); } None => o.push((k, 1, e.r)) } } o.sort_by(|a, b| b.1.cmp(&a.1)); o }
+pub fn dem(f: &Fish) -> Vec<(usize, usize, usize)> { let mut o: Vec<(usize, usize, usize)> = vec![]; for e in f.eq.values().filter(|e| e.b > 0) { let k = (e.b as usize).min(DE); match o.iter_mut().find(|x| x.0 == k) { Some(x) => { x.1 += 1; x.2 = x.2.min(e.r); } None => o.push((k, 1, e.r)) } } o.sort_by(|a, b| b.1.cmp(&a.1)); if let Some(x) = o.first_mut() { if f.eq.values().any(|e| e.n as usize == crate::linhtinh::VANTUONG && e.b as usize != x.0) { x.1 = (x.1 + 1).min(6); } } o }
 /// câu ghi một mức thưởng của bộ, số đã nhân theo phẩm
 pub fn bo_ta(k: usize, j: usize, r: usize) -> String { let s = BO[k].m[j]; let (Some(a), Some(z)) = (s.find('{'), s.find('}')) else { return s.into() }; let _ = z; let mut o = String::new(); let mut c = s; let _ = a; while let (Some(a), Some(z)) = (c.find('{'), c.find('}')) { o += &c[..a]; let v: f64 = c[a + 1..z].parse().unwrap_or(0.0); o += &crate::linhvan::pt(v * bx(r)); c = &c[z + 1..]; } o + c }
 
@@ -105,10 +105,10 @@ pub fn tong(f: &Fish) -> Pt {
             _ => { if b2 { p.cong += 0.08 * x; p.mau += 0.08 * x; p.toc += 0.08 * x; } if b4 { p.no0 += 100.0; } if b6 { p.mua += 0.80 * x; } }
         }
     }
-    p.bao = p.bao.min(0.50); p.giap = p.giap.min(0.55); p.hut = p.hut.min(0.30); p.ne = p.ne.min(30.0); p.hsr = p.hsr.min(0.9); p.lap = p.lap.min(0.6); p.giay = p.giay.min(0.03); p
+    crate::linhtinh::vao(f, &mut p); p.bao = p.bao.min(0.50); p.giap = p.giap.min(0.55); p.hut = p.hut.min(0.30); p.ne = p.ne.min(30.0); p.hsr = p.hsr.min(0.9); p.lap = p.lap.min(0.6); p.giay = p.giay.min(0.03); p
 }
 /// phần sức không nằm trong bốn chỉ số, cộng vào chiến lực
-pub fn cp_x(p: &Pt) -> f64 { 1.0 + p.bao * 0.55 + p.baos * 0.14 + p.tky * 0.40 + p.hut * 0.9 + p.giap * 0.75 + p.ket * 0.16 + p.day * 0.14 + p.giay * 7.0 + p.nog * 0.25 + p.kh * 0.35 + p.lan * 0.22 + p.dot * 0.12 + p.gai * 0.20 + p.lap * 0.30 + p.ne * 0.0045 + p.hsr * 0.35 + p.chia * 1.6 + p.mua * 0.16 + if p.gie { 0.03 } else { 0.0 } + if p.dn { 0.03 } else { 0.0 } + p.no0 * 0.0004 }
+pub fn cp_x(p: &Pt) -> f64 { 1.0 + p.bao * 0.55 + p.baos * 0.14 + p.tky * 0.40 + p.hut * 0.9 + p.giap * 0.75 + p.ket * 0.16 + p.day * 0.14 + p.giay * 7.0 + p.nog * 0.25 + p.kh * 0.35 + p.lan * 0.22 + p.dot * 0.12 + p.gai * 0.20 + p.lap * 0.30 + p.ne * 0.0045 + p.hsr * 0.35 + p.chia * 1.6 + p.mua * 0.16 + if p.gie { 0.03 } else { 0.0 } + if p.dn { 0.03 } else { 0.0 } + p.no0 * 0.0004 + crate::linhtinh::suc(p) }
 
 impl Battle {
     /// phúc của cả đội cộng trang bị của con a
@@ -117,6 +117,7 @@ impl Battle {
     pub fn bo_vao(&mut self) { for u in self.u.iter_mut().filter(|u| !u.foe) { u.rg = (u.rg + u.pt.no0).min(100.0); if u.pt.kh > 0.0 && !self.mt.nokh { u.sh = u.sh.max(0.0) + u.max * u.pt.kh; } } }
     /// mỗi bước: hồi máu theo nhịp, vạn ngư triều tông
     pub fn bo_buoc(&mut self, dt: f64) {
+        self.tn_buoc();
         for a in 0..self.u.len() {
             if self.u[a].foe || self.u[a].hp <= 0.0 { continue; } let p = self.u[a].pt; if p.chia <= 0.0 && p.mua <= 0.0 { continue; } let o = self.u[a].bd8; self.u[a].bd8 += dt; let n = self.u[a].bd8; let qua = |k: f64| (o / k).floor() != (n / k).floor();
             if p.chia > 0.0 && qua(8.0) { let dl = self.dl; self.dl = 0.0; for i in self.alive(false) { let u = &mut self.u[i]; let h = (u.max * p.chia).round(); u.hp = (u.hp + h).min(u.max); self.vis(Vk::Heal, "thuy", a, i, 1.0); self.chu_noi(i, &format!("+{}", fmt_num(h)), hex("#9fffe0"), 1.0); } self.dl = dl; }
@@ -128,7 +129,7 @@ impl Battle {
         let x = self.pt_cua(a).lan; if x <= 0.0 || d < 1.0 { return; } let l: Vec<usize> = self.alive(true).into_iter().filter(|&i| i != b).collect(); let o = self.dl; if l.is_empty() { self.dl += 0.10; self.vis(Vk::Kiem, "moc", a, b, 0.45); self.thang(b, d * x * 0.5, hex("#9fffd0"), "Long ảnh "); } else { for i in l { self.dl += 0.08; self.vis(Vk::Kiem, "moc", a, i, 0.45); self.thang(i, d * x, hex("#9fffd0"), "Long ảnh "); } } self.dl = o;
     }
     /// gục lần đầu thì đứng dậy nhờ trang bị
-    pub fn bo_day(&mut self) { for i in 0..self.u.len() { let u = &mut self.u[i]; if u.foe || u.hp > 0.0 || u.pt.hsr <= 0.0 || u.hsd { continue; } u.hsd = true; u.hp = (u.max * u.pt.hsr).max(1.0); u.hv = u.hp; u.die = 0.0; u.bn = 0.0; u.stun = 0.0; u.slow = 0.0; u.tt.xoa_xau(); let o = self.dl; self.dl = 0.0; self.vis(Vk::Rev, "hoa", i, i, 1.4); self.chu_noi(i, "Niết bàn", hex("#ffb060"), 1.8); self.dl = o; self.snd.push("bloom"); } }
+    pub fn bo_day(&mut self) { self.tn_day(); for i in 0..self.u.len() { let u = &mut self.u[i]; if u.foe || u.hp > 0.0 || u.pt.hsr <= 0.0 || u.hsd { continue; } u.hsd = true; u.hp = (u.max * u.pt.hsr).max(1.0); u.hv = u.hp; u.die = 0.0; u.bn = 0.0; u.stun = 0.0; u.slow = 0.0; u.tt.xoa_xau(); let o = self.dl; self.dl = 0.0; self.vis(Vk::Rev, "hoa", i, i, 1.4); self.chu_noi(i, "Niết bàn", hex("#ffb060"), 1.8); self.dl = o; self.snd.push("bloom"); } }
 }
 impl State {
     pub fn eq_chuan(&mut self) { for e in self.bag.iter_mut() { doi_cu(e); } for f in self.fish.iter_mut() { for e in f.eq.values_mut() { doi_cu(e); } } }

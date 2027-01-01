@@ -22,7 +22,7 @@ impl App {
     /// chấm đỏ trên các thẻ: Tu luyện khi độ kiếp được ngay; Trang bị khi con trong đội còn đồ tốt hơn trong túi hay có thiên y đáng mặc
     pub fn hs_bao(&self, id: &str) -> u32 {
         let Some(i) = self.st.find(id) else { return 0 }; let f = &self.st.fish[i]; let kiep = f.full9() && f.cg < CG_MAX && f.ill.is_empty() && self.st.vk_du(i);
-        let do_ = self.st.team.iter().any(|t| t == id) && (self.st.sy_bao(i) || (0..EQN.len()).any(|k| self.st.bag.iter().any(|e| e.i == k && e.val() > f.eqv(k)))); (kiep as u32) << 2 | (do_ as u32) << 3
+        let do_ = self.st.team.iter().any(|t| t == id) && (self.st.sy_bao(i) || self.st.do_hon(i)); (kiep as u32) << 2 | (do_ as u32) << 3
     }
     pub fn e_info(&mut self, ui: &mut eg::Ui, id: &str) {
         let Some(i) = self.st.find(id) else { self.panel = Panel::None; return };

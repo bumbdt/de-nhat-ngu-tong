@@ -167,7 +167,7 @@ impl State {
         let sl = (now_ms() / 1.8e6).floor() as u64;
         (0..4).map(|j| {
             let rr = (t + if hsh(((sl % 9973) + j * 7) as f64, (t * 13 + 5) as f64) < 0.15 { 1 } else { 0 }).min(6);
-            (format!("{}-{}-{}", sl, t, j), { let q = hsh((j + 3) as f64, ((sl % 991) + t as u64) as f64); let mut e = Equip { i: (j % 3) as usize, r: rr, v: (crate::bo::NEN[rr] * (0.9 + 0.25 * q)).round(), l: 1, m: 1, ..Default::default() }; for n in 0..3u64 { e.a.push((((sl + j * 5 + n * 4) % 13) as u8, (hsh((j + n) as f64, (sl % 877) as f64) * 100.0) as u8)); } if rr >= 2 && q > 0.6 { e.b = 1 + ((sl + j) % 8) as u8; } e })
+            (format!("{}-{}-{}", sl, t, j), { let q = hsh((j + 3) as f64, ((sl % 991) + t as u64) as f64); let mut e = Equip { i: (j % 3) as usize, r: rr, v: (crate::bo::NEN[rr] * (0.9 + 0.25 * q)).round(), l: 1, m: 1, ..Default::default() }; for n in 0..3u64 { e.a.push((((sl + j * 5 + n * 4) % 13) as u8, (hsh((j + n) as f64, (sl % 877) as f64) * 100.0) as u8)); } if rr >= 2 && q > 0.6 { e.b = 1 + ((sl + j) % 8) as u8; } let mut n = 0u64; crate::linhtinh::gan(&mut e, "", &mut || { n += 1; hsh((j + n * 3) as f64, (sl % 811) as f64) }); e })
         }).collect()
     }
     // ---- động phủ ----

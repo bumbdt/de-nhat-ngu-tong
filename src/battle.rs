@@ -20,7 +20,7 @@ pub struct Unit {
     /// trạng thái của tuyệt kỹ mới (độc, băng, phản đòn...)
     pub tt: Tt,
     /// linh văn sáu ô pháp bảo, lúc phản chấn gần nhất, đã dùng hộ mệnh chưa; uy của phẩm, đã đứng dậy chưa (linhvan.rs)
-    pub lv: [f64; 6], pub lvt: f64, pub hm: bool, pub uy: usize, pub hd: bool, /* tác dụng của trang bị, nhịp của nó, đã đứng dậy chưa, đòn kế chắc chắn bạo kích */ pub pt: crate::bicanh::Pt, pub bd8: f64, pub hsd: bool, pub cb: bool, /* vị trí trong đội: 1 chủ tướng, 2 tiên phong, 3 hộ pháp (xeptran.rs) */ pub vt: u8,
+    pub lv: [f64; 6], pub lvt: f64, pub hm: bool, pub uy: usize, pub hd: bool, /* tác dụng của trang bị, nhịp của nó, đã đứng dậy chưa, đòn kế chắc chắn bạo kích */ pub pt: crate::bicanh::Pt, pub bd8: f64, pub hsd: bool, pub cb: bool, /* thần thông: đòn thường thứ mấy, máu bước trước, đã được đỡ thay chưa */ pub d3: u8, pub hpt: f64, pub hc: bool, /* vị trí trong đội: 1 chủ tướng, 2 tiên phong, 3 hộ pháp (xeptran.rs) */ pub vt: u8,
 }
 pub struct Fx { pub x: f32, pub y: f32, pub s: String, pub c: Color, pub t: f32, pub z: f32 }
 pub struct Battle {
@@ -59,7 +59,7 @@ pub struct Battle {
 pub fn unit(f: Fish, b: [f64; 4], foe: bool, boss: bool) -> Unit {
     let sks = sk_set(&f); let (mut lv, uy, vt) = if foe { ([0.0; 6], 0, 0) } else { (crate::linhvan::lv_cua(&f), f.rk(), f.vt) }; let pt = if foe { Default::default() } else { crate::bo::tong(&f) }; lv[3] += pt.ne;
     Unit { f, hp: b[0], max: b[0], atk: b[1], lin: b[2], spd: b[3], cd: 0.6 + r() * 1.2, rg: if foe { 0.0 } else { 30.0 }, foe, boss,
-        sh: 0.0, an: 0.0, hit: 0.0, slow: 0.0, stun: 0.0, bn: 0.0, bd: 0.0, bt2: 0.0, bf: 0.0, bm: 1.0, tri: 1.0, sks, si: 0, x: 0.0, y: 0.0, dd: false, hv: b[0], die: 0.0, sp: "", ao: 0.0, nuot: 0.0, gkh: 0.0, cuong: false, tt: Tt::default(), lv, lvt: -9.0, hm: false, uy, hd: false, pt, bd8: 0.0, hsd: false, cb: false, vt }
+        sh: 0.0, an: 0.0, hit: 0.0, slow: 0.0, stun: 0.0, bn: 0.0, bd: 0.0, bt2: 0.0, bf: 0.0, bm: 1.0, tri: 1.0, sks, si: 0, x: 0.0, y: 0.0, dd: false, hv: b[0], die: 0.0, sp: "", ao: 0.0, nuot: 0.0, gkh: 0.0, cuong: false, tt: Tt::default(), lv, lvt: -9.0, hm: false, uy, hd: false, pt, bd8: 0.0, hsd: false, cb: false, d3: 0, hpt: 0.0, hc: false, vt }
 }
 fn genes(k: &str, n: usize) -> Gene {
     let s = sp(k); let v = || 0.88 + r() * 0.24;
@@ -124,6 +124,7 @@ impl Battle {
         v *= mt.st * if self.big { mt.tk } else { 1.0 };
         if ta { let q = self.u[b].hp / self.u[b].max; if self.big { v *= 1.0 + p.tky; } if q > 0.7 { v *= 1.0 + p.day; } if q < 0.35 { v *= 1.0 + p.ket; } if self.u[a].hp < self.u[a].max * 0.5 { v *= 1.0 + p.lieu; } if self.u[a].sh > 0.0 { v *= 1.0 + p.kct; } if p.ch[3] && self.u[b].bn > 0.0 { v *= 1.3; } }
         else { v *= 1.0 - p.giap; if self.u[b].hp < self.u[b].max * 0.3 { v *= 1.0 - p.thap; } }
+        v *= self.tn_don(a, b); let vph = self.u[a].pt.th[crate::linhtinh::VANPHAP] as f64; let k = if vph > 0.0 && k < kh && r() < vph { kh } else { k }; let con = self.u[b].hp > 0.0;
         if self.u[a].bf > 0.0 { v *= self.u[a].bm; }
         v *= self.u[a].tri; if self.u[a].tt.yeu.0 > 0.0 { v *= 1.0 - self.u[a].tt.yeu.1; } if self.u[b].tt.pha.0 > 0.0 { v *= 1.0 + self.u[b].tt.pha.1; } if self.u[b].tt.khieu.0 > 0.0 { v *= 1.0 - self.u[b].tt.khieu.1; }
         let ne = self.u[b].tt.ne; if ne.0 > 0.0 && self.u[b].tt.bang <= 0.0 && self.u[b].stun <= 0.0 && r() < ne.1 * if self.big { 0.5 } else { 1.0 } { self.vis(Vk::Ne, "thuy", b, b, 0.45); self.chu_noi(b, "Né", Color::new(1.0, 1.0, 1.0, 1.0), 1.0); return 0.0; }
@@ -135,8 +136,8 @@ impl Battle {
         if self.big { if el.is_some() { (chac, lan) = self.phan_ung(a, b, &e0); } if self.u[b].tt.bang > 0.0 && self.u[b].tt.pu < 1.6 { self.u[b].tt.bang = 0.0; v *= 1.4; self.vis(Vk::Vo, "thuy", b, b, 0.7); self.chu_noi(b, "Vỡ băng", hex("#c8f4ff"), 1.6); } }
         let bao = if self.u[a].tt.bao.0 > 0.0 { self.u[a].tt.bao.1 } else { 0.0 }; let cb = std::mem::take(&mut self.u[a].cb); let cr = chac || cb || r() < (0.06 + self.u[a].lin / 500.0).min(0.4) + mt.bao + bao + if ta { p.bao } else { 0.0 };
         let mut d = (v * k * (0.88 + r() * 0.24) * if cr { 1.7 + if ta { p.baos } else { 0.0 } } else { 1.0 }).round();
-        let xk = self.xk; let tb = &mut self.u[b]; let mut vo = false;
-        if tb.sh > 0.0 && !xk { let s = tb.sh.min(d); tb.sh -= s; d -= s; if tb.sh <= 0.0 { tb.gkh = 0.0; vo = true; } }
+        let xk = self.xk; let xt = self.u[a].pt.th[crate::linhtinh::XUYEN] > 0.0; let tb = &mut self.u[b]; let mut vo = false;
+        if tb.sh > 0.0 && !xk { let s = tb.sh.min(if ta && xt { (d * 0.5).round() } else { d }); tb.sh -= s; d -= s; if tb.sh <= 0.0 { tb.gkh = 0.0; vo = true; } }
         if tb.boss && tb.foe { if let Some(g) = self.tg.as_mut() { *g += d.min(tb.hp.max(0.0)); } }
         tb.hp -= d; if tb.tt.bat > 0.0 { tb.hp = tb.hp.max(1.0); } tb.hit = 0.25 + dl as f64; if tb.tt.cam <= 0.0 { tb.rg = (tb.rg + 9.0 * mt.no * if ta { 1.0 } else { 1.0 + p.nog }).min(100.0); } if let Some(n) = tb.tt.an.as_mut() { n.tich += d * 0.35; }
         let (x, y) = (tb.x, tb.y); let yy = y - 34.0 + dl * 40.0; let chong = self.fx.iter().filter(|e| (e.x - x).abs() < 90.0 && (e.y - yy).abs() < 70.0 && e.t > 0.62).count().min(4) as f32; // số mới xếp lên trên số còn đang hiện
@@ -148,7 +149,7 @@ impl Battle {
         self.giap_ngoc(a, b, d);
         if lan && d > 0.0 { let l: Vec<usize> = self.phe(!self.u[a].foe).into_iter().filter(|&i| i != b).collect(); let o = self.dl; if l.is_empty() { self.dl += 0.12; self.set_noi(b, b); self.thang(b, d * 0.35, hex("#b8f0ff"), "Lôi dẫn "); } else { for i in l { self.dl += 0.10; self.set_noi(b, i); self.thang(i, d * 0.45, hex("#b8f0ff"), "Lôi dẫn "); } } self.dl = o; }
         let hut = mt.hut + if ta { p.hut } else { 0.0 } + if self.u[a].tt.huyet.0 > 0.0 { self.u[a].tt.huyet.1 } else { 0.0 }; if hut > 0.0 && d > 0.0 && self.u[a].hp > 0.0 { let u = &mut self.u[a]; u.hp = (u.hp + d * hut).min(u.max); }
-        if ta && self.u[b].hp <= 0.0 && p.gie { self.u[a].rg = 100.0; } if ta && cr { self.bo_lan(a, b, d); } if ta { if cr && p.ch[0] { let u = &mut self.u[a]; u.rg = (u.rg + 12.0).min(100.0); } }
+        if ta && self.u[b].hp <= 0.0 && p.gie { self.u[a].rg = 100.0; } if ta && cr { self.bo_lan(a, b, d); } if ta { let ha = con && self.u[b].hp <= 0.0; if cr || ha { self.tn_trung(a, b, cr, ha); } } if ta { if cr && p.ch[0] { let u = &mut self.u[a]; u.rg = (u.rg + 12.0).min(100.0); } }
         else { if p.gai > 0.0 && !self.big && d > 0.0 { let m = (d * p.gai).round(); let u = &mut self.u[a]; u.hp -= m; let (x, y) = (u.x, u.y); self.fx.push(Fx { x, y: y - 30.0, s: format!("-{}", m), c: hex("#d8b070"), t: 0.8 + dl, z: 1.0 }); } if vo && p.ch[4] { self.vo_khien(b); } self.song_lai(); }
         d
     }
@@ -196,7 +197,7 @@ impl Battle {
                 let es = self.alive(!self.u[a].foe);
                 if !es.is_empty() {
                     if self.u[a].rg >= 100.0 && self.u[a].foe && !cam { self.chieu(a, true); }
-                    else { let (mut n, q) = self.luat_can(a); let ta = !self.u[a].foe; if ta && p.kep > 0.0 && r() < p.kep { n += 1; } self.chay_mau(a); if self.u[a].hp <= 0.0 { continue; } for j in 0..n { let es = self.alive(!self.u[a].foe); if es.is_empty() { break; } let t0 = self.muc_danh(a, &es); let v = self.u[a].atk * q; let anh = self.u[a].tt.anh; if anh.0 > 0.0 && j == 0 { for m in 0..anh.1 { self.dl = 0.30 + 0.09 * m as f32; self.dmg(a, t0, self.u[a].atk * anh.2, None); } } self.dl = 0.2 + 0.12 * j as f32; self.dmg(a, t0, v, None); if j == 0 { self.kiem_khi(a, t0); } if ta && self.u[t0].hp > 0.0 { if p.dot > 0.0 && r() < p.dot { let d = self.u[a].atk * 0.24; let u = &mut self.u[t0]; u.bn = 3.0; u.bd = u.bd.max(d); } if p.cham > 0.0 && r() < p.cham { self.u[t0].slow = self.u[t0].slow.max(3.0); } } } self.dl = 0.0; self.them_no(a, 24.0 * mt.no * if ta { 1.0 + p.nog } else { 1.0 }); self.u[a].an = 0.35; }
+                    else { let (mut n, q) = self.luat_can(a); let ta = !self.u[a].foe; if ta && p.kep > 0.0 && r() < p.kep { n += 1; } self.chay_mau(a); if self.u[a].hp <= 0.0 { continue; } for j in 0..n { let es = self.alive(!self.u[a].foe); if es.is_empty() { break; } let t0 = self.muc_danh(a, &es); let v = self.u[a].atk * q * self.tn_thuong(a); let anh = self.u[a].tt.anh; if anh.0 > 0.0 && j == 0 { for m in 0..anh.1 { self.dl = 0.30 + 0.09 * m as f32; self.dmg(a, t0, self.u[a].atk * anh.2, None); } } self.dl = 0.2 + 0.12 * j as f32; self.dmg(a, t0, v, None); if ta { self.tn_sau(a, t0, v); } if j == 0 { self.kiem_khi(a, t0); } if ta && self.u[t0].hp > 0.0 { if p.dot > 0.0 && r() < p.dot { let d = self.u[a].atk * 0.24; let u = &mut self.u[t0]; u.bn = 3.0; u.bd = u.bd.max(d); } if p.cham > 0.0 && r() < p.cham { self.u[t0].slow = self.u[t0].slow.max(3.0); } } } self.dl = 0.0; self.them_no(a, 24.0 * mt.no * if ta { 1.0 + p.nog } else { 1.0 }); self.u[a].an = 0.35; }
                 }
                 self.u[a].cd = (2.4 / (0.6 + self.u[a].spd / 70.0)).max(0.5);
             }

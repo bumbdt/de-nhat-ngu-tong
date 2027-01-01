@@ -55,7 +55,7 @@ impl State {
     pub fn my_g(&self) -> usize { let c = self.max_cg(); if c > 42 { 3 } else if c > 33 { 2 } else if c > 18 { 1 } else { 0 } }
     pub fn has(&self, k: &str, t: usize) -> i64 { self.kho.get(k).and_then(|v| v.get(t)).copied().unwrap_or(0) }
     pub fn put(&mut self, k: &str, t: usize, n: i64) { #[cfg(test)] if n > 0 { crate::mophong::THU_NHAP.with(|m| *m.borrow_mut().entry((k.to_string(), t)).or_insert(0) += n); } let v = self.kho.entry(k.into()).or_insert_with(|| vec![0; 7]); if v.len() < 7 { v.resize(7, 0); } v[t] += n; }
-    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) * (1.0 + 0.05 * self.dl("tb") as f64) * self.db_gain() * self.danh() * (1.0 + self.dvx("da")) }
+    pub fn gain_x(&self) -> f64 { (if self.now_bf("xu") { 2.0 } else { 1.0 }) * (1.0 + self.tr_v("tai")) * (1.0 + 0.05 * self.dl("tb") as f64) * self.db_gain() * self.danh() * (1.0 + self.dvx("da")) * (1.0 + self.tn_van()) }
     /// thưởng theo giai đoạn: [giá trị, loại tiền]
     pub fn st_pay2(&self, v: f64) -> (f64, usize) { let t = self.max_tier(); if t < 4 { ((v * [1.0, 2.0, 4.0, 8.0][t]).round(), 0) } else { ((v / 60.0).round().max(1.0), GT[t]) } }
 

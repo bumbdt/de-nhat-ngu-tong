@@ -129,7 +129,7 @@ pub struct Fish {
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 /// i loại, r phẩm, v trị số gốc, p cường hóa, l cấp, b bộ (0 không), a ẩn văn (loại, độ tốt), d chí bảo độc bản, m thang chỉ số (0 là bản cũ). Luật ở bo.rs
-pub struct Equip { pub i: usize, pub r: usize, pub v: f64, pub p: u32, pub l: u32, pub b: u8, pub a: Vec<(u8, u8)>, pub d: u8, pub m: u8 }
+pub struct Equip { pub i: usize, pub r: usize, pub v: f64, pub p: u32, pub l: u32, pub b: u8, pub a: Vec<(u8, u8)>, pub d: u8, pub m: u8, /** linhtinh.rs: hệ (1..5), thần thông, thần thông vừa tẩy ra đang chờ chọn, chọn khai mở, số lần Dẫn Lôi đã lớn */ pub h: u8, pub n: u8, pub nn: u8, pub u: u8, pub g: u8 }
 pub const EQN: [&str; 6] = ["Phi kiếm", "Giáp vảy", "Linh châu", "Vân bào", "Ngọc quan", "Ngọc bội"];
 /// mỗi loại pháp bảo cộng vào chỉ số thứ mấy của SN
 pub const EQS: [usize; 6] = [0, 1, 3, 2, 5, 4];
@@ -272,7 +272,7 @@ impl Fish {
         if self.mu.as_ref().map_or(true, |u| u.v == 0) { return 1.0; }
         self.mu_e("s") * if i == 2 { self.mu_e("v") } else { 1.0 } * if i == 4 { self.mu_e("f") } else { 1.0 }
     }
-    pub fn eqv(&self, i: usize) -> f64 { self.eq.get(&i.to_string()).map_or(0.0, |e| e.val()) }
+    pub fn eqv(&self, i: usize) -> f64 { self.eq.get(&i.to_string()).map_or(0.0, |e| self.gia(e)) }
     pub fn sv(&self, i: usize) -> f64 { (self.s.get(i).copied().unwrap_or(20.0) * self.mu_s(i)).round() + EQS.iter().position(|&k| k == i).map_or(0.0, |k| self.eqv(k)) }
     pub fn bl(&self) -> usize { let bl = [0.0, 30.0, 100.0, 250.0, 500.0]; let mut n = 0; while n < 4 && self.tm as f64 >= bl[n + 1] { n += 1; } n }
     pub fn worth(&self) -> f64 {

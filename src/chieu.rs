@@ -147,7 +147,7 @@ impl Battle {
         if !self.le[sd].is_empty() && vs(&t("SINH")[&self.le[sd]]) == s.el { self.ch[sd] = (self.ch[sd] + 1).min(3); v *= 1.0 + 0.25 * self.ch[sd] as f64; self.hk[sd] += 8.0; cb = format!("Tương sinh: {} sinh {}{}", vs(&t("ELN")[&self.le[sd]]), vs(&t("ELN")[s.el]), if self.ch[sd] > 1 { format!(" x{}", self.ch[sd]) } else { String::new() }); } else { self.ch[sd] = 0; }
         self.le[sd] = s.el.into(); self.hk[sd] = (self.hk[sd] + 13.0).min(HK); self.ban = Some((s.n.into(), hex(vs(&t("LE")[s.el][1])), 1.2, cb));
         let ct = if !foe { 0.8 } else if self.u[a].boss { 0.7 } else { 0.0 }; self.cut = (ct, ct.max(0.01), a); self.cut2 = None; if ct > 0.0 { self.snd.push("cast"); }
-        self.thi_trien(a, s, v); if !foe { let p = self.pt_cua(a); if p.ch[2] { self.u[a].rg = 25.0; } if p.lap > 0.0 && r() < p.lap { self.u[a].rg = 100.0; self.chu_noi(a, "Đầy nộ lại", hex("#9fe0ff"), 1.4); } }
+        self.thi_trien(a, s, v); if !foe { let p = self.pt_cua(a); if p.ch[2] { self.u[a].rg = 25.0; } if p.lap > 0.0 && r() < p.lap { self.u[a].rg = 100.0; self.chu_noi(a, "Đầy nộ lại", hex("#9fe0ff"), 1.4); } self.tn_chieu(a); }
     }
     /// một con còn sức hợp kích: chưa gục, không bị khống chế
     fn ranh(&self, i: usize) -> bool { let u = &self.u[i]; u.hp > 0.0 && u.stun <= 0.0 && u.tt.bang <= 0.0 && u.nuot <= 0.0 }
