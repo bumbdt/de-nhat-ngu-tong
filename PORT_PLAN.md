@@ -392,3 +392,7 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - `mac.rs`: `long_o(i, rk)` thu lòng ô lại để khung nằm gọn trong chỗ cũ; `KHUNG_O` là cỡ khung, độ lệch tâm và chỗ lóe sáng, đo theo tranh, đổi tranh thì phải đo lại. `o_do_ve` vẽ hai lượt: lòng ô rồi viền.
 - `hinh.rs`: `chieu_quet` (vệt sáng theo hình món), `chieu_lua` (lửa ôm hình, luôn bốc lên trời dù món xoay), `vien_lua` (viền ô cháy, có sét). Shader: `chieu()` cờ 1 là quét, cờ 2..9 là lửa kèm hướng; `ringk()` cờ 1 là viền lửa, 2 thêm sét. Số đợt của card vẫn 8/6/4.
 - Tên ô vẽ ở lớp cuối (`de_chu`) để hiệu ứng không che chữ.
+
+## 1.35.1 (mã 61): mũi kiếm
+- `quat_kiem` bỏ `fx_beam` (đầu sáng nhất của beam là mép cắt thẳng), lửa `vat_lua` cho kiếm từ phẩm 2. Đầu sáng của `fx_beam` phải nằm sau vật khác hoặc ngoài khung.
+- `lua`: độ đục giảm dần ở nửa sau. `Mac::mau` và `du_bo_sang` dùng màu vàng cho phẩm Tiên vì màu trắng cộng dồn thì cháy hình.
