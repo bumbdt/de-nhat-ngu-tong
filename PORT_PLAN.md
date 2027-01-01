@@ -396,3 +396,9 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 ## 1.35.1 (mã 61): mũi kiếm
 - `quat_kiem` bỏ `fx_beam` (đầu sáng nhất của beam là mép cắt thẳng), lửa `vat_lua` cho kiếm từ phẩm 2. Đầu sáng của `fx_beam` phải nằm sau vật khác hoặc ngoài khung.
 - `lua`: độ đục giảm dần ở nửa sau. `Mac::mau` và `du_bo_sang` dùng màu vàng cho phẩm Tiên vì màu trắng cộng dồn thì cháy hình.
+
+## 1.36.0 (mã 62): âm thanh và rung
+- `assets/am.bin` (61 tệp ogg gói chung) do `tools/am_thanh/lam.py` trộn: tiếng thu CC0 của FSD50K lấy qua sfx-skill (`~/.sfx-skill/library`), plinkfx, tiếng tự tạo ngũ cung Rê. Nguồn từng bản ở `nguon.txt`. Cân độ to sau khi bỏ dưới 230 Hz vì loa điện thoại không kêu tiếng trầm.
+- `sound.rs`: mỗi tên vài bản, không phát lại trong 45 ms, tên nào rung máy thì ghi ở `rung_cua`. Test `du_tieng` bắt tên thiếu. Tiếng mới: `gam`, `chieng`, `crit`, `loi`, `deo`, `ren`, `tick`.
+- `Battle.amc` là hàng chờ tiếng bạo kích theo độ trễ của đòn. `State.rung0` = 1 là tắt rung. Java `ngRung`, quyền VIBRATE.
+- `vendor/quad-snd/mixer.rs`: ép mềm khi nhiều tiếng chồng nhau, đổi tần số bằng nội suy bậc ba.

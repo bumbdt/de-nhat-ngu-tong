@@ -95,7 +95,7 @@ impl App {
         if self.tb_da { return self.tb_y(ui, i); }
         let f = self.st.fish[i].clone(); let bw = (ui.available_width() - 7.0) / 2.0; let (mut a, mut b) = (false, false); let hon = (0..EQN.len()).any(|k| self.st.bag.iter().any(|e| e.i == k && e.val() > f.eqv(k))) || f.ao.is_empty() && self.st.sy_nhat(i).is_some();
         ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 7.0; a = da::nut(ui, "Đeo đồ tốt nhất", K::Vang, eg::vec2(bw, 40.0), hon, None); b = da::nut(ui, "Tháo hết", K::Xanh, eg::vec2(bw, 40.0), !f.eq.is_empty(), None); });
-        if a { self.st.equip_best(i); if f.ao.is_empty() { if let Some(j) = self.st.sy_nhat(i) { self.st.sy_mac(i, j); } } sfx("magic"); self.say(format!("{} đã đeo đồ tốt nhất đang có.", f.n)); self.st.save(); }
+        if a { self.st.equip_best(i); if f.ao.is_empty() { if let Some(j) = self.st.sy_nhat(i) { self.st.sy_mac(i, j); } } sfx("deo"); self.say(format!("{} đã đeo đồ tốt nhất đang có.", f.n)); self.st.save(); }
         if b { self.st.unequip(i); self.say(format!("Đã tháo hết pháp bảo của {}, cất vào túi.", f.n)); self.st.save(); }
         let (pc, n, rr) = skin::du_bo(&f); let k6 = f.eq.len(); the_nho(ui, "f_kho", if pc > 0.0 { C_GOLD } else { C_DIM }, &if n >= 6 { format!("Đủ bộ sáu món từ {} trở lên: mọi chỉ số +{}%", rk_name(rr), pt(pc)) } else if n >= 3 && pc > 0.0 { format!("Ba món từ {} trở lên: mọi chỉ số +{}%. Đeo đủ sáu món thì cộng nhiều hơn ({}/6)", rk_name(rr), pt(pc), k6) } else { format!("Đeo từ ba món trở lên thì mọi chỉ số được cộng thêm ({}/3)", k6) });
         match self.tb_o { 6 => self.tb_kf(ui, i), 7 => self.tb_of(ui, i), o => self.tb_eq(ui, i, o.min(5)) }
@@ -112,7 +112,7 @@ impl App {
                 });
                 da::o_song(ui.clip_rect(), l.anh, &format!("eq{}{}", k, e.r), k, e.r, e.p, rk_color(e.r), ""); self.the_lv(ui, k, e.r, e.p);
                 match l.nut {
-                    Some(0) => { self.st.xu -= c; let ok = r() * 100.0 < p; let q = self.st.fish[i].eq.get_mut(&k.to_string()).unwrap(); if ok { q.p += 1; let p2 = q.p; sfx("magic"); self.say(format!("{} cường hóa thành công, lên +{}!", EQN[k], p2)); } else { self.say(format!("Cường hóa thất bại, {} vẫn giữ nguyên.", EQN[k].to_lowercase())); } self.st.save(); }
+                    Some(0) => { self.st.xu -= c; let ok = r() * 100.0 < p; let q = self.st.fish[i].eq.get_mut(&k.to_string()).unwrap(); if ok { q.p += 1; let p2 = q.p; sfx("ren"); sfx("magic"); self.say(format!("{} cường hóa thành công, lên +{}!", EQN[k], p2)); } else { sfx("bad"); self.say(format!("Cường hóa thất bại, {} vẫn giữ nguyên.", EQN[k].to_lowercase())); } self.st.save(); }
                     Some(_) => { if let Some(e) = self.st.fish[i].eq.remove(&ok) { self.st.bag.push(e); } self.st.save(); return; }
                     None => {}
                 }
@@ -132,7 +132,7 @@ impl App {
         let bag = &self.st.bag; let dang = self.tb_mon; let mut xem = None;
         da::luoi(ui, 5, l.len(), 82.0, |ui, n, r| { let j = l[n]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("tbk", n)), eg::Sense::click()); reg(&q, EQN[k], true); if q.clicked() { sfx("tap"); xem = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(60.0); let o = eg::Rect::from_center_size(eg::pos2(r.center().x, r.min.y + z / 2.0 + 2.0), eg::vec2(z, z)); if dang == Some(j) { da::khoi(cat, o.expand(3.0), da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); } da::o_song(cat, o, &format!("eq{}{}", k, e.r), k, e.r, e.p, rk_color(e.r), ""); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 2.0, o.min.y + 6.0, 10.5, rgb(0xffe08a), 0.0, Some(rgb(0x4a3410))); } let d = e.val() - cu; da::vua(ui, r.center().x, o.max.y + 11.0, &if cu <= 0.0 { format!("+{}", e.val()) } else if d == 0.0 { "bằng".into() } else { format!("{}{}", if d > 0.0 { "+" } else { "" }, d) }, 13.0, if d > 0.0 { C_GREEN } else if d < 0.0 { C_RED } else { C_DIM }, r.width(), 0.5); });
         if let Some(j) = xem { self.tb_mon = Some(j); }
-        if let Some(j) = deo { sfx("magic"); let e = self.st.bag.remove(j); let s = format!("{} đeo {} {} +{}.", f.n, EQN[k].to_lowercase(), rk_name(e.r), e.val()); if let Some(cu) = self.st.fish[i].eq.insert(ok, e) { self.st.bag.push(cu); } self.tb_mon = None; self.say(s); self.st.save(); }
+        if let Some(j) = deo { sfx("deo"); let e = self.st.bag.remove(j); let s = format!("{} đeo {} {} +{}.", f.n, EQN[k].to_lowercase(), rk_name(e.r), e.val()); if let Some(cu) = self.st.fish[i].eq.insert(ok, e) { self.st.bag.push(cu); } self.tb_mon = None; self.say(s); self.st.save(); }
     }
     /// thẻ linh văn: tên, tác dụng khi đánh, phẩm sau thì được bao nhiêu
     pub fn the_lv(&mut self, ui: &mut eg::Ui, k: usize, r: usize, p: u32) {

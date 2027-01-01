@@ -96,7 +96,7 @@ impl App {
     }
     fn bd_danh(&mut self) {
         let doi = self.st.bi_doi(); let Some(b) = self.st.bi.as_mut() else { return }; if b.cho != TRAN { return; } if b.bo > 0 { for h in b.hp.iter_mut().filter(|h| **h > 0.0) { *h = (*h - 0.10).max(0.05); } } b.bo += 1; let ten = b.o_day().unwrap_or(O::Quai).ten().1; let Some(mut t) = b.dung_tran(&doi) else { b.cho = GUC; self.st.save(); return }; t.cpd = sosuc::cp_dich(&t.u);
-        nhatky::tin(format!("Bí cảnh tầng {}: {}", b.di.len(), ten)); self.st.save(); self.bt = Some(t); self.open(Panel::Fight); sfx("thunder");
+        nhatky::tin(format!("Bí cảnh tầng {}: {}", b.di.len(), ten)); self.st.save(); self.bt = Some(t); self.open(Panel::Fight);
     }
     /// ghi kết quả trận trong bí cảnh, gọi từ `fight_end`
     pub fn bd_xong(&mut self, thang: bool) -> String { let doi = self.st.bi_doi(); let (Some(b), Some(t)) = (self.st.bi.as_mut(), self.bt.as_ref()) else { return String::new() }; let s = b.xong_tran(t, thang, &doi); self.bdu.loi = String::new(); s }

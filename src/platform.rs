@@ -64,6 +64,7 @@ mod imp {
         let r = unsafe { with_env(|env| ndk_utils::call_int_method!(env, ACTIVITY, "ngCong", "(II)I", gettid() as std::os::raw::c_int, us as std::os::raw::c_int)) };
         if k == 0 { let _ = std::fs::remove_file(&co); NHIP.store(if r == 1 { 1 } else { 2 }, Relaxed); }
     }
+    pub fn rung(ms: i32, manh: i32) { unsafe { with_env(|env| ndk_utils::call_void_method!(env, ACTIVITY, "ngRung", "(II)V", ms as std::os::raw::c_int, manh as std::os::raw::c_int)) } }
     pub fn open_url(url: &str) { unsafe { with_env(|env| { let u = jstr(env, url); ndk_utils::call_void_method!(env, ACTIVITY, "ngOpenUrl", "(Ljava/lang/String;)V", u) }) } }
 }
 
@@ -84,6 +85,7 @@ mod imp {
     pub fn download(_url: &str, _name: &str) -> bool { false }
     pub fn download_progress() -> i32 { -1 }
     pub fn install() -> bool { false }
+    pub fn rung(_ms: i32, _manh: i32) {}
     pub fn open_url(_url: &str) {}
     pub fn hz() -> i32 { 60 }
     pub fn hz_max() -> i32 { 60 }

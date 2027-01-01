@@ -1,0 +1,68 @@
+Tiếng thu dùng trong game, giấy phép CC0 1.0. Chọn từ FSD50K (https://doi.org/10.5281/zenodo.4060432) qua github.com/owoevan-dev/sfx-skill. Các lớp còn lại: plinkfx (github.com/maximilianfeix/plinkfx, tiếng CC0) và tự tạo.
+fsd50k-dev/104078  https://freesound.org/s/104078/  Wind Low Short.aif  RutgerMuller
+fsd50k-dev/164561  https://freesound.org/s/164561/  Clang metallic 2.wav  Adam_N
+fsd50k-dev/164595  https://freesound.org/s/164595/  Water splash 6.wav  Adam_N
+fsd50k-dev/164596  https://freesound.org/s/164596/  Water splash 5.wav  Adam_N
+fsd50k-dev/174798  https://freesound.org/s/174798/  120115_04 stones drop bath.WAV  toiletrolltube
+fsd50k-dev/183451  https://freesound.org/s/183451/  Wood Crack 4  corkscr3w
+fsd50k-dev/204110  https://freesound.org/s/204110/  Rocks in a bucket.wav  Hortilux
+fsd50k-dev/212143  https://freesound.org/s/212143/  SPLASH (by blaukreuz)  qubodup
+fsd50k-dev/244736  https://freesound.org/s/244736/  egg crack5.wav  Reitanna
+fsd50k-dev/244926  https://freesound.org/s/244926/  fire-whoosh.wav  hnhnh
+fsd50k-dev/251759  https://freesound.org/s/251759/  BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav  misosound
+fsd50k-dev/264031  https://freesound.org/s/264031/  low mid afar explosion 1.wav  Veiler
+fsd50k-dev/268554  https://freesound.org/s/268554/  Explosion_004.mp3  cydon
+fsd50k-dev/273647  https://freesound.org/s/273647/  Glass Bottle Shatter.wav  qyxs
+fsd50k-dev/326802  https://freesound.org/s/326802/  Sword_Clash (52).wav  JohnBuhr
+fsd50k-dev/336619  https://freesound.org/s/336619/  shell crunch - wide 01.wav  Anthousai
+fsd50k-dev/336625  https://freesound.org/s/336625/  shell crunch - wide 05.wav  Anthousai
+fsd50k-dev/336630  https://freesound.org/s/336630/  shell crunch - wide 08.wav  Anthousai
+fsd50k-dev/33943  https://freesound.org/s/33943/  flamewind.wav  scarbelly25
+fsd50k-dev/341178  https://freesound.org/s/341178/  Growling Beast  pnthr
+fsd50k-dev/348244  https://freesound.org/s/348244/  PUNCH-BOXING-01.wav  newagesoup
+fsd50k-dev/349274  https://freesound.org/s/349274/  Coin on coins_04.wav  Adam_N
+fsd50k-dev/349277  https://freesound.org/s/349277/  Coin on coins_01.wav  Adam_N
+fsd50k-dev/349278  https://freesound.org/s/349278/  Coin on coins_08.wav  Adam_N
+fsd50k-dev/349279  https://freesound.org/s/349279/  Coin on coins_07.wav  Adam_N
+fsd50k-dev/349283  https://freesound.org/s/349283/  Coin on coins_09.wav  Adam_N
+fsd50k-dev/381156  https://freesound.org/s/381156/  Rock drop (edited).wav  16coreyn
+fsd50k-dev/386111  https://freesound.org/s/386111/  Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time  ldezem
+fsd50k-dev/386114  https://freesound.org/s/386114/  Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short v2  ldezem
+fsd50k-dev/386116  https://freesound.org/s/386116/  Anvil - Lokomo A 100 kg - Forging hot steel 1 time  ldezem
+fsd50k-dev/387957  https://freesound.org/s/387957/  Metal sound 9 (knife unsheathed)  giddster
+fsd50k-dev/389690  https://freesound.org/s/389690/  Small Knife Whoosh.wav  meggiepie
+fsd50k-dev/389804  https://freesound.org/s/389804/  Shattering Glass.wav  krnash
+fsd50k-dev/393943  https://freesound.org/s/393943/  Whoosh  jsbarrett
+fsd50k-dev/394127  https://freesound.org/s/394127/  Space Explosion with  reverb.wav  morganpurkis
+fsd50k-dev/395264  https://freesound.org/s/395264/  Sword Movement Single 3  deleted_user_6479820
+fsd50k-dev/395265  https://freesound.org/s/395265/  Sword Movement Single 2  deleted_user_6479820
+fsd50k-dev/411481  https://freesound.org/s/411481/  singing bowl - single strike 4  s-light
+fsd50k-dev/418417  https://freesound.org/s/418417/  Water splash, emptying a bucket 9  wormer2
+fsd50k-dev/420220  https://freesound.org/s/420220/  37 - 11 Water drops - Short.WAV  14FPanska_Nemec_Petr
+fsd50k-dev/420223  https://freesound.org/s/420223/  37 - 16 Water splash.WAV  14FPanska_Nemec_Petr
+fsd50k-dev/422742  https://freesound.org/s/422742/  Fire_Crackle_1.wav  KieranKeegan
+fsd50k-dev/53759  https://freesound.org/s/53759/  rujido 3.wav  pepingrillin
+fsd50k-dev/53760  https://freesound.org/s/53760/  rujido dos.wav  pepingrillin
+fsd50k-dev/60004  https://freesound.org/s/60004/  Fast Sword Swing Sound  qubodup
+fsd50k-dev/60013  https://freesound.org/s/60013/  Clean Whoosh Sound  qubodup
+fsd50k-dev/71274  https://freesound.org/s/71274/  Dull Decompression Punch Impact Explodes 96kHz  qubodup
+fsd50k-dev/74892  https://freesound.org/s/74892/  lightning strike.wav  parnellij
+fsd50k-dev/94185  https://freesound.org/s/94185/  Explosion.wav  Nbs Dark
+fsd50k-eval/112507  https://freesound.org/s/112507/  Gong.wav  cdiupe
+fsd50k-eval/118799  https://freesound.org/s/118799/  8_Knife_Slash_H.wav  lmbubec
+fsd50k-eval/121800  https://freesound.org/s/121800/  gong.WAV  BOSS MUSIC
+fsd50k-eval/169855  https://freesound.org/s/169855/  Wind Chime (G-003) +.wav  GnoteSoundz
+fsd50k-eval/202231  https://freesound.org/s/202231/  hammering or knocking sound  deraj
+fsd50k-eval/240382  https://freesound.org/s/240382/  Chinese Gong, finish Session 2014-06-10-29,143  the_very_Real_Horst
+fsd50k-eval/246055  https://freesound.org/s/246055/  Wind Chimes 02.wav  blukotek
+fsd50k-eval/249324  https://freesound.org/s/249324/  water drop.wav  blukotek
+fsd50k-eval/380444  https://freesound.org/s/380444/  Explosion (Ambient) 1.wav  FullMetalJedi
+fsd50k-eval/387904  https://freesound.org/s/387904/  sfx_water_drops.wav  bajko
+fsd50k-eval/389783  https://freesound.org/s/389783/  gong horror emperial majesty.wav  martian
+fsd50k-eval/390005  https://freesound.org/s/390005/  water splash- small  morganveilleux
+fsd50k-eval/397952  https://freesound.org/s/397952/  Thunder Clap And Rumble  Kinoton
+fsd50k-eval/398608  https://freesound.org/s/398608/  Whoosh  Locky_bee
+fsd50k-eval/399656  https://freesound.org/s/399656/  sfx_thunder blast.wav  bajko
+fsd50k-eval/403642  https://freesound.org/s/403642/  Wood_Bones_Break_Quick_Dry - 04.wav  LamaMakesMusic
+fsd50k-eval/403645  https://freesound.org/s/403645/  Wood_Bones_Break_Quick_Dry - 01.wav  LamaMakesMusic
+fsd50k-eval/72189  https://freesound.org/s/72189/  whip01.wav  snowflakes

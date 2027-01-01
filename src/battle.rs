@@ -34,7 +34,7 @@ pub struct Battle {
     pub ch: [u32; 2],
     pub shake: f32,
     /// hiệu ứng hình; dl: độ trễ của đòn đang tính; big: đòn tuyệt kỹ; cut: thời gian còn lại của màn xuất chiêu và ai tung; snd: tiếng cần phát
-    pub v: Vec<Vfx>, pub dl: f32, pub big: bool, pub cut: (f32, f32, usize), pub snd: Vec<&'static str>,
+    pub v: Vec<Vfx>, pub dl: f32, pub big: bool, pub cut: (f32, f32, usize), pub snd: Vec<&'static str>, pub amc: Vec<f32>,
     pub result: String,
     pub done: bool,         // đã phát thưởng
     pub mb: Option<usize>, // boss lịch luyện
@@ -94,7 +94,7 @@ impl Battle {
     pub fn with_foes(n: u32, team: Vec<Fish>, fs: Vec<Unit>, ai: Option<(u32, u32)>) -> Battle {
         let mut u: Vec<Unit> = team.into_iter().map(|f| { let b = f.bst(); unit(f, b, false, false) }).collect();
         u.extend(fs);
-        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], result: String::new(), done: false, ai, mb: None, tb: None, tg: None, nb: None, lim: 90.0, luat: vec![], bc: None, mt: crate::bicanh::L0, pt: Default::default(), hs: false, set: 4.0, quan: None, tto: None, vd: None, hk: [0.0; 2], hkn: [0; 2], hkd: false, cut2: None, xk: false, pun: [0; 5], dv: vec![], dung: (0.0, 0.0), nhin: false, nhe: false, cpd: 0.0 };
+        let mut b = Battle { n, u, fx: vec![], t: 0.0, end: 0, ban: None, le: [String::new(), String::new()], ch: [0, 0], shake: 0.0, v: vec![], dl: 0.0, big: false, cut: (0.0, 1.0, 0), snd: vec![], amc: vec![], result: String::new(), done: false, ai, mb: None, tb: None, tg: None, nb: None, lim: 90.0, luat: vec![], bc: None, mt: crate::bicanh::L0, pt: Default::default(), hs: false, set: 4.0, quan: None, tto: None, vd: None, hk: [0.0; 2], hkn: [0; 2], hkd: false, cut2: None, xk: false, pun: [0; 5], dv: vec![], dung: (0.0, 0.0), nhin: false, nhe: false, cpd: 0.0 };
         for side in [false, true] {
             let idx: Vec<usize> = (0..b.u.len()).filter(|&i| b.u[i].foe == side).collect();
             let l = idx.len();
@@ -141,6 +141,7 @@ impl Battle {
         tb.hp -= d; if tb.tt.bat > 0.0 { tb.hp = tb.hp.max(1.0); } tb.hit = 0.25 + dl as f64; if tb.tt.cam <= 0.0 { tb.rg = (tb.rg + 9.0 * mt.no * if ta { 1.0 } else { 1.0 + p.nog }).min(100.0); } if let Some(n) = tb.tt.an.as_mut() { n.tich += d * 0.35; }
         let (x, y) = (tb.x, tb.y); let yy = y - 34.0 + dl * 40.0; let chong = self.fx.iter().filter(|e| (e.x - x).abs() < 90.0 && (e.y - yy).abs() < 70.0 && e.t > 0.62).count().min(4) as f32; // số mới xếp lên trên số còn đang hiện
         self.fx.push(Fx { x: x + (r() as f32 - 0.5) * 30.0, y: yy - chong * 24.0, s: if d < 0.5 { "Chặn".into() } else { format!("{}-{}", if cr { "Bạo kích " } else { "" }, d.round()) }, c: if d < 0.5 { hex("#9fe8ff") } else if cr { hex("#ffd84a") } else if k > 1.0 { hex("#ff9f6b") } else { Color::new(1.0, 1.0, 1.0, 1.0) }, t: 1.0 + dl * 1.2, z: if d < 0.5 { 1.0 } else if cr { 2.1 } else { 1.5 } });
+        if cr && d >= 0.5 { self.amc.push(dl); }
         self.luat_tra(a, b, d);
         // phản đòn: không chết vì đòn của chính mình, mỗi lần mất nhiều nhất một phần mười hai máu
         if d > 0.0 && self.u[b].tt.phan.0 > 0.0 && self.u[a].hp > 1.0 { let m = (d * self.u[b].tt.phan.1).min(self.u[a].max / 12.0).min(self.u[a].hp - 1.0); self.vis(Vk::Phan, "tho", b, a, 0.35); self.thang(a, m, hex("#ffc07a"), ""); }
@@ -158,11 +159,12 @@ impl Battle {
     /// một bước mô phỏng; auto: tự tung tuyệt kỹ cho phe mình
     pub fn step(&mut self, dt: f64, auto: bool) {
         // màn xuất chiêu: trận đứng lại, hình vẫn chạy
-        if self.cut.0 > 0.0 { self.cut.0 -= dt as f32; return; } self.cut2 = None;
+        if self.cut.0 > 0.0 { self.cut.0 -= dt as f32; return; } self.cut2 = None; if self.t == 0.0 { self.snd.push(if self.co_trum() { "gam" } else { "chieng" }); }
+        let mut no = false; self.amc.retain_mut(|c| { *c -= dt as f32; no |= *c <= 0.0; *c > 0.0 }); if no { self.snd.push("crit"); }
         // đòn lớn vừa trúng thì khựng một nhịp rất ngắn
         self.dung.1 = (self.dung.1 - dt as f32).max(0.0); if self.dung.0 > 0.0 { self.dung.0 -= dt as f32; return; }
         self.t += dt; self.dien_buoc(dt as f32);
-        for i in 0..self.v.len() { let v = &mut self.v[i]; let o = v.t; v.t += dt as f32; if o < 0.0 && v.t >= 0.0 && v.k == Vk::Hit { let (b, el) = (v.big, v.el as usize); if b { self.shake = self.shake.max(0.3); } self.snd.push(if b { ["kim", "thunder", "thuy", "hoa", "tho"][el] } else { "hit" }); } }
+        for i in 0..self.v.len() { let v = &mut self.v[i]; let o = v.t; v.t += dt as f32; if o < 0.0 && v.t >= 0.0 && v.k == Vk::Hit { let (b, el) = (v.big, v.el as usize); if b { self.shake = self.shake.max(0.3); } self.snd.push(if b { ["kim", "loi", "thuy", "hoa", "tho"][el] } else { "hit" }); } }
         self.v.retain(|v| v.t < v.d);
         let mut dead = vec![];
         for (i, un) in self.u.iter_mut().enumerate() { un.an = (un.an - dt).max(0.0); un.hit = (un.hit - dt).max(0.0); if un.hit <= 0.25 { un.hv += (un.hp.max(0.0) - un.hv) * (dt * 9.0).min(1.0); if un.hp <= 0.0 { if un.die == 0.0 { dead.push(i); } un.die += dt as f32; } } }

@@ -280,6 +280,16 @@ import java.net.URL;
         }
     }
 
+    private android.os.Vibrator ngMayRung;
+    /** rung một nhịp, độ mạnh 1..255; máy không chỉnh được độ mạnh thì rung mặc định */
+    public void ngRung(int ms, int manh) {
+        try {
+            if (ngMayRung == null) ngMayRung = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (ngMayRung == null || !ngMayRung.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) ngMayRung.vibrate(android.os.VibrationEffect.createOneShot(ms, ngMayRung.hasAmplitudeControl() ? Math.max(1, Math.min(255, manh)) : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            else ngMayRung.vibrate(ms);
+        } catch (Throwable e) { }
+    }
     public void ngOpenUrl(final String url) {
         runOnUiThread(new Runnable() {
             public void run() {

@@ -234,7 +234,7 @@ impl Battle {
         q.gop += m - h; q.so += dt; let bat = q.bat > 0.0; if u.boss && u.foe && m > 0.0 { if let Some(g) = self.tg.as_mut() { *g += m.min(u.hp.max(0.0)); } } u.hp = (u.hp - m + h).min(u.max); if bat { u.hp = u.hp.max(1.0); }
         if q.so >= 1.0 { q.so = 0.0; let v = q.gop.round(); q.gop = 0.0; if v >= 1.0 { self.chu_noi(i, &format!("-{}", v), hex("#a8f07a"), 1.0); } else if v <= -1.0 { self.chu_noi(i, &format!("+{}", -v), hex("#9fffb0"), 1.0); } }
         // ấn hết giờ thì nổ
-        if let Some(mut n) = self.u[i].tt.an { n.t -= dt; if n.t > 0.0 { self.u[i].tt.an = Some(n); } else { self.u[i].tt.an = None; self.dl = 0.0; self.thang(i, n.d + n.tich, hex("#ffb84a"), "Ấn nổ "); self.vis(Vk::Ring, n.el, i, i, 0.8); let lon = self.big; self.big = true; self.vis(Vk::Hit, n.el, i, i, 0.7); self.big = lon; self.shake = self.shake.max(0.32); self.snd.push(["kim", "thunder", "thuy", "hoa", "tho"][crate::vfx::el_i(n.el) as usize]); } }
+        if let Some(mut n) = self.u[i].tt.an { n.t -= dt; if n.t > 0.0 { self.u[i].tt.an = Some(n); } else { self.u[i].tt.an = None; self.dl = 0.0; self.thang(i, n.d + n.tich, hex("#ffb84a"), "Ấn nổ "); self.vis(Vk::Ring, n.el, i, i, 0.8); let lon = self.big; self.big = true; self.vis(Vk::Hit, n.el, i, i, 0.7); self.big = lon; self.shake = self.shake.max(0.32); self.snd.push(["kim", "loi", "thuy", "hoa", "tho"][crate::vfx::el_i(n.el) as usize]); } }
     }
     /// phản ứng ngũ hành khi tuyệt kỹ hành `el` trúng kẻ đang mang trạng thái của hành sinh ra nó. Trả về (nhân sát thương, chắc chắn bạo kích, có lan sét không)
     pub fn phan_ung(&mut self, a: usize, b: usize, el: &str) -> (bool, bool) {

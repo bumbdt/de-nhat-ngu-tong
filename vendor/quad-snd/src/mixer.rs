@@ -238,6 +238,14 @@ impl Mixer {
                 i += 1;
             }
         }
+
+        // nhiều tiếng chồng lên nhau: ép mềm phần vượt ngưỡng, không để vỡ tiếng
+        for b in buffer.iter_mut() {
+            let a = b.abs();
+            if a > 0.7 {
+                *b = b.signum() * (0.7 + 0.28 * ((a - 0.7) / 0.28).tanh());
+            }
+        }
     }
 }
 
@@ -267,7 +275,7 @@ pub fn load_samples_from_file(bytes: &[u8]) -> Result<Vec<f32>, ()> {
 
     let sample_rate = description.sample_rate();
 
-    // stupid nearest-neighbor resampler
+    // cubic resampler
     if sample_rate != 44100 {
         let mut new_length = ((44100 as f32 / sample_rate as f32) * frames.len() as f32) as usize;
 
@@ -277,9 +285,16 @@ pub fn load_samples_from_file(bytes: &[u8]) -> Result<Vec<f32>, ()> {
         let mut resampled = vec![0.0; new_length];
 
         for (n, sample) in resampled.chunks_exact_mut(2).enumerate() {
-            let ix = 2 * ((n as f32 / new_length as f32) * frames.len() as f32) as usize;
-            sample[0] = frames[ix];
-            sample[1] = frames[ix + 1];
+            // nội suy bậc ba giữa bốn mẫu: nhạc 22 kHz không còn tiếng rè ở dải cao
+            let p = 2.0 * n as f64 / new_length as f64 * (frames.len() / 2) as f64;
+            let i = p as usize;
+            let t = (p - i as f64) as f32;
+            let m = frames.len() / 2 - 1;
+            for c in 0..2 {
+                let g = |k: usize| frames[2 * k.min(m) + c];
+                let (a, b, d, e) = (g(i.saturating_sub(1)), g(i), g(i + 1), g(i + 2));
+                sample[c] = b + 0.5 * t * (d - a + t * (2.0 * a - 5.0 * b + 4.0 * d - e + t * (3.0 * (b - d) + e - a)));
+            }
         }
         return Ok(resampled);
     }

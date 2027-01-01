@@ -546,7 +546,7 @@ impl App {
     }
 
     /// các công tắc nằm trong menu; trả về false nếu không phải công tắc
-    fn toggle(&mut self, n: &str) -> bool { match n { "Âm thanh" => { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); } "Nhạc nền" => self.st.nhac = 1 - self.st.nhac.min(1), "Chớp sáng" => self.st.chop = 1 - self.st.chop.min(1), _ => return false } self.st.save(); true }
+    fn toggle(&mut self, n: &str) -> bool { match n { "Âm thanh" => { self.st.mute = 1 - self.st.mute.min(1); sound::set_on(self.st.mute == 0); } "Nhạc nền" => self.st.nhac = 1 - self.st.nhac.min(1), "Rung máy" => { self.st.rung0 = 1 - self.st.rung0.min(1); sound::set_rung(self.st.rung0 == 0); sound::rung(60, 180); } "Chớp sáng" => self.st.chop = 1 - self.st.chop.min(1), _ => return false } self.st.save(); true }
     fn hatch(&mut self, i: usize) {
         if i >= self.st.eggs.len() || self.st.eggs[i].t > now_ms() { return; }
         if !self.st.fish_room() { self.say("Hết chỗ cho cá con. Chọn một đệ tử để tiễn xuống núi, hoặc mua thêm hồ ở Cửa hàng, mục Bể."); self.open(Panel::List); return; }
@@ -747,6 +747,7 @@ impl App {
             "Sao lưu, mã quà" => if self.st.adm > 0 { "Quản trị".into() } else { String::new() },
             "Nhật ký lỗi" => String::new(),
             "Nhạc nền" => if self.st.nhac > 0 { "Đang tắt".into() } else { "Đang bật".into() },
+            "Rung máy" => if self.st.rung0 > 0 { "Đang tắt".into() } else { "Đang bật".into() },
             "Chớp sáng" => if self.st.chop > 0 { "Đã giảm".into() } else { "Bình thường".into() },
             "Âm thanh" => if self.st.mute > 0 { "Đang tắt".into() } else { "Đang bật".into() },
             "Bí cảnh" => { if self.st.bi.is_some() { "Đang đi dở".into() } else { let n = self.st.bi_con(); if n > 0 { format!("Còn {} lượt", n) } else { String::new() } } }
@@ -1022,7 +1023,7 @@ fn act_all() -> Vec<(&'static str, Vec<(&'static str, Panel)>)> {
         ("Tu luyện và chiến đấu", vec![("Xếp trận", Panel::Doi), ("Vạn Tông Bảng", Panel::Tb), ("Boss thế giới", Panel::Tg), ("Bí cảnh", Panel::Bc), ("Lịch luyện", Panel::Hunt), ("Vượt ải", Panel::Pass), ("Thí Luyện Tháp", Panel::Tower), ("Cảnh giới", Panel::Realms), ("Động phủ", Panel::DongPhu), ("Nghiên cứu", Panel::Ng), ("Bảng chiến lực", Panel::Rank)]),
         ("Đế Bá nghiệp", vec![("Đế Bá", Panel::DeBa), ("Thủy quân", Panel::Army(0)), ("Chinh phạt", Panel::Worlds), ("Kỳ ngộ", Panel::Tde)]),
         ("Sưu tầm", vec![("Phi Thăng Bảng", Panel::Ptb), ("Đồ giám", Panel::Dex), ("Trợ thủ", Panel::Ban), ("Nền bể", Panel::Nen)]),
-        ("Khác", vec![("Sao lưu, mã quà", Panel::Luu), ("Hướng dẫn", Panel::Help), ("Nhật ký lỗi", Panel::Log), ("Âm thanh", Panel::Act), ("Nhạc nền", Panel::Act), ("Chớp sáng", Panel::Act)]),
+        ("Khác", vec![("Sao lưu, mã quà", Panel::Luu), ("Hướng dẫn", Panel::Help), ("Nhật ký lỗi", Panel::Log), ("Âm thanh", Panel::Act), ("Nhạc nền", Panel::Act), ("Rung máy", Panel::Act), ("Chớp sáng", Panel::Act)]),
     ]
 }
 /// tính năng mở khóa theo cảnh giới (như bản web)
@@ -1046,7 +1047,7 @@ async fn main() {
     sound::init().await; nhac::init().await;
     nhatky::mo();
     let (mut st, loaded) = State::load();
-    sound::set_on(st.mute == 0 && (std::env::var("NGU_BOT").is_err() || std::env::var("NGU_SOUND").is_ok()));
+    sound::set_rung(st.rung0 == 0); sound::set_on(st.mute == 0 && (std::env::var("NGU_BOT").is_err() || std::env::var("NGU_SOUND").is_ok()));
     let away = if loaded { st.away() } else { None };
     macroquad::window::gl_set_drawcall_buffer_capacity(60000, 240000); // gom được nhiều cá vào một lệnh vẽ
     let fx = fx::load(); let ng = tranh::nap(&fx); phong::cho(phong::be(&st.bg)); let mut kc = chu::Chu::new(); kc.gan(&fx);

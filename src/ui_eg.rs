@@ -80,7 +80,7 @@ pub fn row_c(ui: &mut eg::Ui, bieu: &str, mau: Color, title: &str, sub: &str, la
 pub fn bt_ten(n: &str) -> &'static str {
     match n { "Nhiệm vụ" => "f_nhiemvu", "Thành tựu" => "f_thanhtuu", "Thỉnh cầu" => "f_thinhcau", "Linh Tuyền" => "f_linhtuyen", "Thám hiểm" => "f_thamhiem", "Sự kiện" => "f_sukien", "Linh Noãn Đài" => "noan", "Đua cá" => "f_duaca", "Đào khoáng" => "f_mo", "Dược viên" => "f_vuon", "Đan phòng" => "f_dan", "Thương hội" => "f_thuonghoi", "Tiền trang" => "f_tientrang", "Khu chợ" => "f_cho", "Túi đồ" => "f_tui", "Vòng quay" => "f_vongquay",
         "Lịch luyện" => "f_lichluyen", "Vượt ải" => "f_vuotai", "Thí Luyện Tháp" => "f_thap", "Cảnh giới" => "f_canhgioi", "Động phủ" => "f_dongphu", "Nghiên cứu" => "f_nghiencuu", "Bảng chiến lực" => "f_banglc", "Đế Bá" => "f_deba", "Thủy quân" => "f_thuyquan", "Chinh phạt" => "f_chinhphat", "Kỳ ngộ" => "f_kyngo", "Phi Thăng Bảng" => "f_phithang", "Đồ giám" => "f_dogiam", "Trợ thủ" => "pt_oc", "Nền bể" => "f_nen",
-        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Xếp trận" => "xtr", "Hộ Tông Đại Trận" => "dtr", "Bí cảnh" => "f_bicanh", "Boss thế giới" => "f_thegioi", _ => "" }
+        "Sao lưu, mã quà" => "f_saoluu", "Hướng dẫn" => "f_huongdan", "Nhật ký lỗi" => "f_nhatky", "Âm thanh" => "f_amthanh", "Nhạc nền" => "f_nhac", "Rung máy" => "f_rung", "Chớp sáng" => "f_chop", "Rèn pháp bảo" => "f_ren", "Kho pháp bảo" => "f_kho", "Vạn Tông Bảng" => "f_tongbang", "Xếp trận" => "xtr", "Hộ Tông Đại Trận" => "dtr", "Bí cảnh" => "f_bicanh", "Boss thế giới" => "f_thegioi", _ => "" }
 }
 /// thẻ có biểu tượng, nội dung tự chọn và một nút; trả về true khi bấm nút
 pub fn dong_the(ui: &mut eg::Ui, bieu: &str, mau: Color, lab: &str, on: bool, f: impl FnOnce(&mut eg::Ui)) -> bool {
@@ -126,7 +126,7 @@ impl App {
     /// biểu tượng cạnh tiêu đề của từng bảng
     fn bt_bang(&self) -> &'static str {
         match &self.panel { Panel::Gioi => "t_map", Panel::Lau(i) => crate::bando::LAU[*i].it.first().map_or("t_map", |n| bt_ten(n)), Panel::Info(_) | Panel::List | Panel::Hatched(_) => "t_detu", Panel::Breed => "t_ket", Panel::Bag => "f_kho", Panel::Rank => "f_banglc", Panel::Shop(_) => "t_shop", Panel::Act => "t_map", Panel::Food => "nd_no", Panel::Ht => "t_hanh", Panel::Bd => "f_bicanh", Panel::Fight => "f_lichluyen", Panel::Furnace => "f_dan", Panel::War => "f_chinhphat", Panel::HMap(_) => "f_lichluyen", Panel::Bubble => "f_sukien", Panel::Update => "f_capnhat", Panel::Decide(_) => "f_thuyquan",
-            p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
+            p => { let q = format!("{:?}", p); let q = q.split('(').next().unwrap_or(""); super::act_all().into_iter().flat_map(|g| g.1).find(|(n, p)| !matches!(*n, "Âm thanh" | "Nhạc nền" | "Rung máy" | "Chớp sáng") && format!("{:?}", p).split('(').next() == Some(q)).map_or("", |(n, _)| bt_ten(n)) } }
     }
     /// chỗ vẽ tự do trong bảng, cắt gọn trong ô
     pub fn eg_draw(&mut self, ui: &mut eg::Ui, w: f32, h: f32, f: Box<dyn Fn(&Gfx, f32, eg::Pos2)>) -> eg::Pos2 {
@@ -347,7 +347,7 @@ impl App {
                     let lock = self.st.khoa(n);
                     let bd = self.act_badge(n);
                     let sub = match lock { Some(c) => format!("Mở khi đạt {}", cg_name(c)), None => bd.clone() };
-                    let (r, resp) = ui.allocate_exact_size(eg::vec2(cw, 54.0), eg::Sense::click()); reg(&resp, n, true); let cat = ui.clip_rect(); let co = !bd.is_empty() && !matches!(*n, "Âm thanh" | "Nhạc nền" | "Chớp sáng" | "Sao lưu, mã quà"); let giu = resp.is_pointer_button_down_on();
+                    let (r, resp) = ui.allocate_exact_size(eg::vec2(cw, 54.0), eg::Sense::click()); reg(&resp, n, true); let cat = ui.clip_rect(); let co = !bd.is_empty() && !matches!(*n, "Âm thanh" | "Nhạc nền" | "Rung máy" | "Chớp sáng" | "Sao lưu, mã quà"); let giu = resp.is_pointer_button_down_on();
                     let (a, b) = if lock.is_some() { (rgb(0x182427), rgb(0x121c1f)) } else if giu { (rgb(0x2f626a), rgb(0x1f454b)) } else { (rgb(0x244b53), rgb(0x16313a)) }; da::khoi(cat, r, if co { da::VANG } else { da::THE }, a, b);
                     da::hinh(cat, bt_ten(n), r.min.x + 28.0, r.center().y, 44.0, if lock.is_some() { 0.6 } else { 1.0 }, if lock.is_some() { 1.0 } else { 0.0 }); if lock.is_some() { da::hinh(cat, "u_khoa", r.min.x + 40.0, r.center().y + 12.0, 20.0, 1.0, 0.0); } if co { da::hinh(cat, "u_canh", r.max.x - 5.0, r.min.y + 5.0, 18.0, 1.0, 0.0); }
                     let tx = r.min.x + 54.0; let tw = r.max.x - tx - 6.0; let mut z = 14.5; let pt = ui.painter(); let mau = if lock.is_some() { C_DIM } else { C_INK }; while z > 11.0 && pt.layout_no_wrap(n.to_string(), eg::FontId::proportional(z), mau).size().x > tw { z -= 0.5; }
