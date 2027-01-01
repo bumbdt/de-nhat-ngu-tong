@@ -44,7 +44,7 @@ impl Gfx {
         let grad = |v: &Vec<Color>, q: f32| { let z = q * (v.len() - 1) as f32; let i = (z.floor() as usize).min(v.len() - 2); mix(v[i], v[i + 1], z - i as f32) };
         let (f0, f1) = if lk.fm.len() >= 2 { (*lk.fm.last().unwrap(), lk.fm[0]) } else { (mix(lk.f, lk.a, 0.35), mix(lk.f, WHITE, 0.25)) }; let (f0, f1) = (dv(mix(f0, lk.f, 0.45)), dv(f1));
         // mặc thiên y thì hoa văn và phẩm nhường chỗ cho số chất liệu
-        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; if nhat >= 1.0 { self.ph_sau(if lk.van { lk.r } else { 0 }, x, y, size, t, dim, ao == 0 || crate::skin::SY[ao - 1].v.0.is_empty()); if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); } }
+        let ao = lk.sk as usize; let loai = if ao > 0 { CAY } else { CA }; if nhat >= 1.0 { self.mac_ca_sau(k, lk, x, y, size, face, t, tilt, dim); self.ph_sau(if lk.van { lk.r } else { 0 }, x, y, size, t, dim, ao == 0 || crate::skin::SY[ao - 1].v.0.is_empty()); if ao > 0 { self.y_sau(ao - 1, x, y, size, face, t, dim); } }
         let hoa = match lk.p.as_str() { "dot" => 1.0, "band" => 2.0, "tiger" => 3.0, "patch" => 4.0, "line" | "stripe" => 5.0, "flame" => 6.0, "star" => 7.0, _ => 0.0 };
         let sau6 = if ao > 0 { crate::skin::SY[ao - 1].m } else { hoa + 8.0 * lk.r.min(7) as f32 }; let ma = sau6 + 64.0 * (am * 15.0).round() + 1024.0 * (b.mui / 16.0).round().clamp(0.0, 15.0) + 16384.0 * ((b.duoi - b.mui) / 16.0).round().clamp(1.0, 31.0);
         let nor = vec4(loai + 32.0 * ma, pack(dv(lk.k)), pack(f0), pack(f1)); let (cx0, cy0) = ((b.i % COT) as f32 * CW, (b.i / COT) as f32 * CH); let (aw, ah) = (COT as f32 * CW, HANG as f32 * CH); let [bx0, by0, bx1, by1] = b.bo;
@@ -71,6 +71,11 @@ impl Gfx {
         // bờm lửa sau gáy
         if lk.x.contains('m') { let (c0, c1) = (dv(hex("#ff5a1e")), dv(hex("#ffe08a"))); for i in 0..7 { let u = 0.56 + i as f32 * 0.048; let o = vec2(ngang(u), song(u) - len_(u) * px * sy * 0.86); let l = size * (0.62 + 0.2 * (t * 5.0 + i as f32 * 1.7).sin()); let nn = vec4(1.0 + 32.0, pack(c1), 0.0, 192.8); let mut v = vec![]; for j in 0..=6 { let q = j as f32 / 6.0; let w = size * 0.13 * (1.0 - q); let p = vec2(o.x - q * l * 0.75 + (t * 7.0 + q * 5.0 + i as f32).sin() * size * 0.06 * q, o.y - q * l * 0.7); for (e, g) in [(-w, 0.06), (w, 0.94)] { v.push(vx(tp(p.x + e, p.y), q * 0.93, g, c0, nn)); } } grid(v, 2); } }
         mang(bx0, bx1, 20, 0.0);
+        // giáp: nửa thân trước lát kim loại cùng vảy của chính con cá, hai mép nẹp vàng, uốn theo thân
+        if lk.mac.r[1] > 0 && size * s > 26.0 { let r = lk.mac.r[1] as usize - 1; let c = crate::mac::mau_do(r); let (k1, k2, ve) = (dv(mix(c, WHITE, if r == 6 { 0.5 } else { 0.10 })), dv(mix(c, BLACK, 0.45)), if r == 3 { hex("#fff0c0") } else if r == 0 { hex("#5a646c") } else { hex("#f0c050") });
+            let giap = |u0: f32, u1: f32, n: usize, a: Color, b_: Color, ph: f32| { let ma = ph * 8.0 + 64.0 * (am * 15.0).round() + 1024.0 * (b.mui / 16.0).round().clamp(0.0, 15.0) + 16384.0 * ((b.duoi - b.mui) / 16.0).round().clamp(1.0, 31.0); let nn = vec4(CA + 32.0 * ma, 0.0, pack(f0), pack(f1)); let mut v = Vec::with_capacity((n + 1) * 5);
+                for i in 0..=n { let u = u0 + (u1 - u0) * i as f32 / n as f32; let cx = b.duoi - u * (b.duoi - b.mui); let (l, d) = (len_(u), bung(u)); let so = song(u); for j in 0..5 { let z = j as f32 / 4.0; let cy = b.truc - l + (l + d) * z; let w = if cy < b.truc { (cy - b.truc) / l.max(1.0) } else { (cy - b.truc) / d.max(1.0) }; let c = mix(a, b_, z * z); v.push(vx(tp(ngang(u), (cy - b.truc) * px * sy + so), (cx0 + cx) / aw, (cy0 + cy) / ah, Color::new(c.r, c.g, c.b, (w * 0.5 + 0.5).clamp(0.0, 1.0)), nn)); } } grid(v, 5); };
+            giap(0.44, 0.76, 8, k1, k2, (r + 1).min(6) as f32); let (v1, v2) = (dv(mix(ve, WHITE, 0.25)), dv(mix(ve, BLACK, 0.3))); for (u, w) in [(0.44, 0.016), (0.60, 0.008), (0.76, 0.018)] { giap(u - w, u + w, 1, v1, v2, 5.0); } }
         if lk.x.contains('b') { canh(false); }
         // sừng rồng
         if lk.x.contains('s') { let g = vec2(ngang(0.86), song(0.86) - len_(0.86) * px * sy * 0.78); manh("_sung", g, size * 0.86, 0.80, 0.10, 0.0, dv(hex("#e9c987")), 0.0); }
@@ -81,7 +86,7 @@ impl Gfx {
         let cho = |cx: f32, cy: f32| { let u = (b.duoi - cx) / (b.duoi - b.mui); let ly = if cy < b.truc - len_(u) { -len_(u) * px * sy + (cy - b.truc + len_(u)) * px * dk } else { (cy - b.truc) * px * sy }; tp(ngang(u), ly + song(u)) / s };
         if lk.r >= 3 && dim > 0.5 { let ic = match lk.r { 3 => hex("#ff8a3a"), 4 => hex("#ffe27a"), 5 => hex("#d07aff"), _ => hex("#8af0ff") }; let p = cho(b.mat[0], b.mat[1]); let r = (b.mat[2] * px).max(size * 0.05); self.fx_quang(p.x, p.y, r * 2.8, alpha(ic, 0.22 + 0.08 * (t * 1.3).sin())); self.fx_star(p.x + r * 0.3 * fc, p.y - r * 0.35, r * 0.9, alpha(ic, 0.22)); }
         if b.den[0] > 0.0 { let p = cho(b.den[0], b.den[1]); let q = 0.8 + 0.2 * (t * 2.3).sin(); self.fx_quang(p.x, p.y, size * 0.75, Color::new(0.55, 0.95, 1.0, 0.45 * q)); self.fx_star(p.x, p.y, size * 0.42 * q, Color::new(0.9, 1.0, 1.0, 1.0)); }
-        if ao > 0 { self.y_truoc(ao - 1, x, y, size, t, dim); }
+        if nhat >= 1.0 { self.mac_ca_truoc(k, lk, x, y, size, face, t, tilt, dim); } if ao > 0 { self.y_truoc(ao - 1, x, y, size, t, dim); }
         true
     }
 }

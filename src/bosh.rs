@@ -92,7 +92,7 @@ pub fn load() -> Option<Material> {
     let b = BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::OneMinusValue(BlendValue::SourceAlpha));
     // NGU_SH=src/fx.rs: thử mã sửa trong fx.rs mà không cần dựng lại game
     let ngoai = std::env::var("NGU_SH").ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| s.split("r#\"").nth(2).and_then(|x| x.split("\"#").next()).map(String::from));
-    let cao = |v: f32| format!("{:.1}", 46.0 * v / 2048.0); let vs = gon(VS); let fs = gon(ngoai.as_deref().unwrap_or(FS)).replace("CHK", &cao(crate::chieu_anh::CAO)).replace("CHR", &cao(crate::chieu_anh::RONG));
+    let cao = |v: f32| format!("{:.1}", 46.0 * v / 2048.0); let vs = gon(VS); let fs = gon(ngoai.as_deref().unwrap_or(FS)).replace("BSH", &format!("{:.1}", crate::boss_bang::CAO)).replace("CHK", &cao(crate::chieu_anh::CAO)).replace("CHR", &cao(crate::chieu_anh::RONG));
     debug_assert!(vs.is_ascii() && fs.is_ascii());
     let ghi = std::env::var("NGU_GHI_SH").ok(); let mut ma = vec![vs.clone()];
     let mut dung = |i: usize, ks: &[u8]| -> Option<Sh> {

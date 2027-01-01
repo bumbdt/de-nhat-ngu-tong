@@ -734,9 +734,10 @@ impl App {
     pub fn run_legs(&mut self) {
         let legs = std::mem::take(&mut self.legs); let s = self.g.s;
         for (clip, r, k) in legs {
-            let clip = clip.intersect(if matches!(k, LegK::Wheel) { r.expand2(eg::vec2(12.0, 26.0)) } else { r }); if !clip.is_positive() { continue; } unsafe { get_internal_gl().quad_gl.scissor(Some(((clip.min.x * s) as i32, (clip.min.y * s) as i32, (clip.width() * s).ceil() as i32, (clip.height() * s).ceil() as i32))); }
+            let trum = matches!(k, LegK::Tran) && self.g.fx.is_some() && self.bt.as_ref().map_or(false, |b| b.co_trum()); // trận boss có khung riêng, nhô ra ngoài mép sàn
+            let clip = clip.intersect(if matches!(k, LegK::Wheel) { r.expand2(eg::vec2(12.0, 26.0)) } else if trum { r.expand(20.0) } else { r }); if !clip.is_positive() { continue; } unsafe { get_internal_gl().quad_gl.scissor(Some(((clip.min.x * s) as i32, (clip.min.y * s) as i32, (clip.width() * s).ceil() as i32, (clip.height() * s).ceil() as i32))); }
             self.clip = Rect::new(clip.min.x, clip.min.y, clip.width(), clip.height()); let saved = self.inp.click; if let Some(c) = self.inp.click { if !clip.contains(eg::pos2(c.x, c.y)) { self.inp.click = None; } }
-            let quay = matches!(k, LegK::Wheel); let cao = self.canh_ve(k, r.min.x, r.min.y, r.width(), r.height()); if !quay { self.g.khung(r.min.x, r.min.y, r.width(), cao.min(r.height())); } self.inp.click = saved; unsafe { get_internal_gl().quad_gl.scissor(None); }
+            let quay = matches!(k, LegK::Wheel) || trum; let cao = self.canh_ve(k, r.min.x, r.min.y, r.width(), r.height()); if !quay { self.g.khung(r.min.x, r.min.y, r.width(), cao.min(r.height())); } self.inp.click = saved; unsafe { get_internal_gl().quad_gl.scissor(None); }
         }
     }
 

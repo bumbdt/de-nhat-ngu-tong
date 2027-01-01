@@ -1,6 +1,6 @@
 // Đệ Nhất Ngư Tông — bản Rust (macroquad). Chuyển dần toàn bộ bản web; xem PORT_PLAN.md
 mod battle;
-mod bosh; mod anhsang;
+mod bosh; mod anhsang; mod moc; mod khung; mod mac; mod mac_bang;
 mod chieu;
 mod chieu_bang;
 mod hinh;
@@ -189,7 +189,7 @@ struct App {
     war: Option<War>, wmsg: String,
     hs: u32, lkh: bool, hsc: Option<HScene>, wh: Wheel,
     save_t: f32,
-    sell_confirm: Option<(String, f32)>, tien: Option<Vec<String>>,
+    sell_confirm: Option<(String, f32)>, /* đếm lùi tới lần nhắc lưu hỏng */ hong_t: f32, tien: Option<Vec<String>>,
     /// túi đồ: món đang chọn, đang chọn cá để đeo; danh sách đệ tử: cách xếp
     tc: Option<usize>, tmac: bool, lsx: usize,
     /// đang sắp xếp đồ trong bể: món đang kéo (rỗng là chưa kéo) và khoảng lệch với ngón tay
@@ -623,10 +623,10 @@ impl App {
             if f.hl == 1 { g.ring(p.x, p.y, s * 1.6, 2.0, Color::new(1.0, 0.85, 0.54, 0.5)); } else if f.hl > 1 { g.fx_circle(p.x, p.y, s * 1.9, 0.9, Color::new(1.0, 0.84, 0.45, 0.55 * sg)); for j in 0..5 { let a = self.t * 0.8 + j as f32 * 1.2566; g.lan(true, p.x + a.cos() * s * 1.7, p.y + a.sin() * s * 0.75, s * 0.014, a.sin() * 0.4, 0.0, 0.95); } }
             g.mac_sau(&f.o, p.x, p.y, s, face, tilt, self.t, i as f32);
             if fx && !g.lq { g.vet_nuoc(p, s, face, mo.map(|m| &m.tr), tank, self.t, i as f32, dem, order.len()); }
-            let lk = look(f); let dim = if f.ill.is_empty() && f.hg >= 5.0 { 1.0 } else { 0.72 } * (1.0 - hz); let bay = f.id == self.chu && he > 0.3; if bay { g.do_bay(f, p.x, p.y, s * if f.hh.is_empty() || f.ng != 0 { 1.0 } else { 0.72 }, self.t, he, true); }
+            let mut lk = look(f); let dim = if f.ill.is_empty() && f.hg >= 5.0 { 1.0 } else { 0.72 } * (1.0 - hz); lk.mac.nhe = !(f.id == self.chu && he > 0.3); let lk = lk;
             let ngd = !f.hh.is_empty() && f.ng == 0; let cao = if ngd { nguoi::DINH * 0.86 } else { 1.05 };
             if ngd { g.nguoi(&f.k, &lk, &nguoi::dang(f), p.x, p.y, s * 0.86, face, f.ph, tilt * face.signum(), dim, 0.0); } else { g.fish(&f.k, &lk, p.x, p.y, s, face, f.ph, tilt, dim); }
-            g.mac_truoc(f, &lk, p.x, p.y, s, face, f.ph, tilt, self.t); if bay { g.do_bay(f, p.x, p.y, s * if ngd { 0.72 } else { 1.0 }, self.t, he, false); }
+            g.mac_truoc(f, &lk, p.x, p.y, s, face, f.ph, tilt, self.t);
             let tag = if !f.ill.is_empty() { "nd_benh" } else if f.hg < 25.0 { "nd_no" } else if f.full9() && f.cg < CG_MAX { if self.st.vk_du(i) { "u_set" } else { loaikiep::VK_BT[loaikiep::loai(f)] } } else if f.zz > 0.0 { "Zzz" } else { "" };
             if !tag.is_empty() && hz < 0.5 { nhan.push((p.x, p.y - s * cao - 16.0 + (self.t * 2.4 + i as f32).sin() * 1.6, tag)); }
             if f.ex > 0.0 { let a = f.ex.min(1.0); g.bt("nd_than", p.x + (self.t * 3.0).sin() * 2.0, p.y - s * (cao + 0.05) - (1.5 - f.ex.min(1.5)) * 18.0, 19.0, a, 0.0); }
@@ -1053,7 +1053,7 @@ async fn main() {
     let mut app = App {
         g: Gfx { s: 1.0, lw: 420.0, lh: 860.0, chu: kc, fx, lq: false, ng, chop: false }, st, inp: Input::default(), panel: Panel::None,
         scroll: 0.0, food: vec![], pops: vec![], bubs: vec![], toast: (String::new(), 0.0),
-        ky_ng: 0, ky_st: false, so_k: false, vung: (0.0, 0.0), tb_o: 0, tb_da: false, tb_mon: None, mhz: 1.0, thanh: 0.0, chu: String::new(), mon_d: vec![], dh_o: 0, dh_t: 0, dt_g: 9, ga_kq: vec![], ga_t: -9.0, nv_tab: 0, gg: 0, gv: None, pt_i: 0, vd_i: None, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
+        ky_ng: 0, ky_st: false, so_k: false, vung: (0.0, 0.0), hong_t: 0.0, tb_o: 0, tb_da: false, tb_mon: None, mhz: 1.0, thanh: 0.0, chu: String::new(), mon_d: vec![], dh_o: 0, dh_t: 0, dt_g: 9, ga_kq: vec![], ga_t: -9.0, nv_tab: 0, gg: 0, gv: None, pt_i: 0, vd_i: None, tb_xem: None, vk_nh: Default::default(), t: 0.0, sec: 0.0, unl: vec![], feed_t: 6.0, rings: vec![], pillars: vec![], lu: None, lu_t: 0.0, sl: Default::default(), sl_t: 0.0, race: None, xa_k: 0, mon: None, mon_t: 150.0, pet_t: [0.0; 4], pet_x: [60.0, 200.0, 260.0, 310.0], ov: vec![], legs: vec![], ask: None, db_n: DB_N[0].into(), db_p: DB_P[0].into(), egui_ok: false, cau: None, cau_msg: String::new(), bub: None, cur: "chinh".into(), orbs: vec![], orb_t: 8.0, parts: vec![], play: None, war: None, wmsg: String::new(), hs: 0, lkh: false, hsc: None, wh: Wheel::default(), save_t: 6.0, tc: None, tmac: false, lsx: 0, sap: None, tb_dem: (0.0, 0), man: None, tien: None, cau_fx: (0.0, 0.0, false), sell_confirm: None, clip: Rect::new(0.0, 0.0, 9999.0, 9999.0), back: vec![], lst: false, mot: Default::default(), fps: (0.0, 0.0), sv: Default::default(), svel: 0.0, sdrag: false, slast: String::new(), pick: vec![], itab: 0, ft: 0, bmsg: String::new(),
         upd: Upd::Idle, upd_t: 2.5, upd_manual: false, nk_p: String::new(), nk_lq: false, nk_t: 0.0, kp: None, no: None, kp_wait: 4.0, bo_lien: 0, hd_r: None, bt: None, stg: 0, ore: None, lo: None, amsg: String::new(), qua: vec![], vay_moi: false, tr_bo: false, ch_t: 0.0, dd: (String::new(), 0.0), trk: (String::new(), (1.0, 1.0)), dong: (String::new(), 1.0), bdu: Default::default(), ht_j: None, dpx: 0, leo: false, leo_t: 0.0,
     };
     app.say(away.unwrap_or_else(|| if loaded { "Chào mừng trở lại Đệ Nhất Ngư Tông.".into() } else { "Chào chưởng môn! Chạm vào bể để cho cá ăn. Bấm ? để xem cách chơi.".into() }));
@@ -1137,7 +1137,12 @@ async fn main() {
         }
         if std::env::var("NGU_PANEL").map_or(false, |p| p == "pht") { // trưng bày pháp tướng: bốn phẩm cao, hàng dưới là dáng người và con mặc skin
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#0f3a46")); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(46.0);
-            for i in 0..8 { let r = 3 + i % 4; let k = ["koi", "rong", "xiem", "long"][i % 4]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, "scale", ["", "r", "b", "rsm"][i % 4], i as f64 * 60.0)); if i > 5 { f.ao = "kinh".into(); } else if i > 3 { f.hh = HH[i % 5].0.into(); f.cg = 12; } for j in 0..6usize { f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: 0 }); } let (x, y) = (108.0 + (i % 2) as f32 * 204.0, 108.0 + (i / 2) as f32 * 212.0); let l = look(&f); g.do_bay(&f, x, y, co, app.t + i as f32, 1.0, true); if f.hh.is_empty() { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } else { g.nguoi(k, &l, &nguoi::dang(&f), x, y, co * 1.5, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } g.do_bay(&f, x, y, co, app.t + i as f32, 1.0, false); g.text_c(rk_name(r), x, y + 100.0, 13.0, rk_color(r)); }
+            for i in 0..8 { let r = 3 + i % 4; let k = ["koi", "rong", "xiem", "long"][i % 4]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, "scale", ["", "r", "b", "rsm"][i % 4], i as f64 * 60.0)); if i > 5 { f.ao = "kinh".into(); } else if i > 3 { f.hh = HH[i % 5].0.into(); f.cg = 12; } for j in 0..6usize { f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: 0 }); } let (x, y) = (108.0 + (i % 2) as f32 * 204.0, 108.0 + (i / 2) as f32 * 212.0); let l = look(&f); if f.hh.is_empty() { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } else { g.nguoi(k, &l, &nguoi::dang(&f), x, y, co * 1.5, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } g.text_c(rk_name(r), x, y + 100.0, 13.0, rk_color(r)); }
+        }
+        if let Some(n) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("mac").and_then(|v| v.parse::<usize>().ok())) { // trưng bày trang bị: mac0 cá đeo từng loại, mac1 cá đủ bộ từng phẩm, mac2 người mặc từng loại, mac3 người đủ bộ. NGU_RK phẩm, NGU_CH cấp cường hóa, NGU_LOAI loài hoặc vai
+            let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#1d5a68")); let so = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d); let (rk, ch) = (so("NGU_RK", 4), so("NGU_CH", 6)); let ds = std::env::var("NGU_LOAI").unwrap_or(if n < 2 { "koi".into() } else { "tuong,su,tran,sat,ve,su".into() }); let ks: Vec<&str> = ds.split(',').collect();
+            for i in 0..6usize { let k = ks[i % ks.len()]; let mut f = Fish::new(if n < 2 { k } else { "koi" }); f.g = Some(fx::demo_gene(if n < 2 { k } else { "koi" }, 2, "patch", "", 20.0)); if n >= 2 { f.hh = k.into(); f.cg = 6; f.gt = 1 + (i % 2) as u8; } for j in 0..6usize { if n % 2 == 1 || j == i { let r = if n == 1 || n == 3 && so("NGU_RK", 9) > 6 { i + 1 } else { rk }; f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: ch as u32 }); } }
+                let (x, y) = (108.0 + (i % 2) as f32 * 205.0, 150.0 + (i / 2) as f32 * 290.0); let l = look(&f); if n < 2 { g.fish(k, &l, x + 10.0, y, 52.0, if i % 2 == 0 { 1.0 } else { -1.0 }, app.t * 1.3 + i as f32, 0.0, 1.0); } else { g.nguoi("koi", &l, &nguoi::dang(&f), x, y, 78.0, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } g.text_c(if n % 2 == 0 { EQN[i] } else { rk_name(i + 1) }, x, y + 134.0, 14.0, WHITE); }
         }
         if let Some(n) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("ao").and_then(|v| v.parse::<usize>().ok())) { // trưng bày thiên y: ao0 mười hai bộ đầu, ao1 mười hai bộ sau, ao2 mặc lên người
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#0f3a46")); let ks: Vec<String> = std::env::var("NGU_LOAI").unwrap_or("koi".into()).split(',').map(|x| x.to_string()).collect(); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(46.0);

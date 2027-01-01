@@ -379,13 +379,14 @@ pub struct Look {
     pub r: usize,
     pub bd: String,
     pub sk: u8, // bộ thiên y đang mặc: 0 không, còn lại là số thứ tự trong skin::SY cộng 1
+    pub mac: crate::mac::Mac, // đồ đang đeo, để vẽ lên người
     pub van: bool, // có vẽ pháp tướng của phẩm sau lưng không
 }
 
 pub fn look(f: &Fish) -> Look {
     let s = sp(&f.k);
     let base = Look { a: hex(vs(&s["a"])), b: hex(vs(&s["b"])), f: hex(vs(&s["f"])), k: hex(vs(&s["k"])), m: vec![], fm: vec![],
-        h: 1.0, t: 1.0, d: 1.0, p: vs(&s["p"]).into(), x: String::new(), r: 0, bd: String::new(), sk: 0, van: true };
+        h: 1.0, t: 1.0, d: 1.0, p: vs(&s["p"]).into(), x: String::new(), r: 0, bd: String::new(), sk: 0, mac: crate::mac::cua(f), van: true };
     let Some(o) = &f.g else { return look_y(base, f) };
     let (h0, t0, d0) = (vf(&s["h0"]).max(0.05), vf(&s["t0"]).max(0.05), vf(&s["d0"]).max(0.05));
     let rr = o.r as f64;

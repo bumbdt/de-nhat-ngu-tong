@@ -55,6 +55,7 @@ impl App {
             Some(Err(e)) => { ui.label(RichText::new(e).color(C_RED)); }
             None => {}
         }
+        self.e_moc(ui);
         h2(ui, "Mã sao lưu"); note(ui, "Mã chứa toàn bộ tiến trình, dùng để chuyển sang máy khác hoặc bản web.");
         if wide(ui, "Chép mã sao lưu", true, false) { self.st.save(); let c = self.st.export_code(); may::copy(&c); self.say(format!("Đã chép mã ({} ký tự). Dán vào nơi an toàn nhé.", c.len())); }
     }

@@ -37,18 +37,34 @@ def mot(f, ten):
     for m, day in ((do, .50), (lam, .58)):  # màu gốc -> xám, độ sáng trung bình đưa về mức giữa để nhuộm màu nào cũng đủ khối
         w = m * (al / 255.0); tb = (v * w).sum() / max(w.sum(), 1); x = np.clip(v / max(tb, .05) * day, 0, 1.25); x = np.where(x > .8, .8 + (x - .8) * .45, x); rgb = rgb * (1 - m[..., None]) + x[..., None] * m[..., None]
     a = np.dstack([rgb, al / 255.0, do, lam]); a[..., :3] *= a[..., 3:4]; sang = [p[:] for p in q.get("sang", [])]; mt = (mat or [W / 2, dau + (chan - dau) * .08, 30])[:2]; a = a[y0:y1, x0:x1]; dau -= y0; chan -= y0; mt = [mt[0] - x0, mt[1] - y0]; sang = [[p[0] * W - x0, p[1] * H - y0] for p in sang]; tam = q.get("tam", None); tam = (tam * W - x0) if tam else mt[0]
+    goc = (x0, y0, q.get("lat", 0), a.shape[1])
     if q.get("lat"): a = a[:, ::-1].copy(); w = a.shape[1]; mt[0] = w - mt[0]; tam = w - tam; sang = [[w - p[0], p[1]] for p in sang]
     k = min(620 / (chan - dau), (OW - 6) / a.shape[1], (OH - 6) / a.shape[0]); a = np.dstack([cv2.resize(a[..., i:i + 3], (round(a.shape[1] * k), round(a.shape[0] * k)), interpolation=cv2.INTER_AREA) for i in (0, 3)]).clip(0, 1)
     # độ bay của từng nút lưới: vải và dải lụa ở xa phần cứng (da, giáp, binh khí) thì bay nhiều
     h, w = a.shape[:2]; cung = ((a[..., 3] > .5) & (a[..., 4] + a[..., 5] < .4)).astype(np.uint8); cung = cv2.morphologyEx(cung, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))); xa = cv2.distanceTransform(1 - cung, cv2.DIST_L2, 5)
     gx = np.linspace(0, w - 1, NX).round().astype(int); gy = np.linspace(0, h - 1, NY).round().astype(int); bay = np.clip((cv2.GaussianBlur(xa, (0, 0), 12)[np.ix_(gy, gx)] - 12) / 130, 0, 1) ** 1.1
-    return a, dict(k=k, tam=[tam * k, (dau + chan) / 2 * k], cao=(chan - dau) * k, dau=[mt[0] * k, mt[1] * k], sang=[[p[0] * k, p[1] * k] for p in sang], bay=(bay * 255).round().astype(int))
+    return a, dict(goc=goc, k=k, tam=[tam * k, (dau + chan) / 2 * k], cao=(chan - dau) * k, dau=[mt[0] * k, mt[1] * k], sang=[[p[0] * k, p[1] * k] for p in sang], bay=(bay * 255).round().astype(int))
 
-def main(d, xem):
+def main(d, xem, lop=()):
     from PIL import Image
     ten = [f"{v}_{g}" for g in (0, 1) for v in VAI]; hang = 2; W, H = OW * COT, OH * hang; A = np.zeros((H, W, 6), np.float32); D = {}
     for i, t in enumerate(ten):
         a, q = mot(f"{d}/{t}.png", t); h, w = a.shape[:2]; x = (i % COT) * OW + (OW - w) // 2; y = (i // COT) * OH + (OH - h) // 2; A[y:y + h, x:x + w] = a; D[t] = (q, [x, y, w, h]); print(t, w, h, "cỡ %.2f" % q["k"])
+    if lop:  # đồ mặc thêm (mac.py): xếp nối xuống dưới, cao trước thấp sau
+        v = sorted([(c[0].shape[0], i, mn) for i, (_, ch) in enumerate(lop) for mn, c in ch.items()], reverse=True); x = y = 2; cao = 0; o = {}
+        for h, i, mn in v:
+            w = lop[i][1][mn][0].shape[1]
+            if x + w + 2 > W: x = 2; y += cao + 4; cao = 0
+            o[i, mn] = (x, y); x += w + 4; cao = max(cao, h)
+        H2 = -(-(H + y + cao + 2) // 12) * 12; A = np.vstack([A, np.zeros((H2 - H, W, 6), np.float32)]); T = []
+        for i, (t, ch) in enumerate(lop):
+            d = []
+            for mn in ("quan", "giap", "boi", "bao"):
+                if mn not in ch: d.append("[0.0; 8]"); continue
+                b, g = ch[mn]; x, y = o[i, mn]; h, w = b.shape[:2]; A[H + y:H + y + h, x:x + w] = b; d.append("[" + ", ".join("%.1f" % z for z in (x, H + y, w, h, *g)) + "]")
+            T.append('    ("%s", [%s]),\n' % (t, ", ".join(d)))
+        H = H2
+        if not xem: open(GOC + "/src/mac_bang.rs", "w").write("// Sinh ra bởi tools/tranh_ai/mac.py, đừng sửa tay.\n/// đồ mặc thêm của từng hình, thứ tự ngọc quan, giáp, ngọc bội, áo bào: ô trong ảnh (x, y, rộng, cao), chỗ đặt tính từ góc ô của hình gốc (x, y, rộng, cao)\npub static LOP: [(&str, [[f32; 8]; 4]); %d] = [\n" % len(T) + "".join(T) + "];\n")
     mau = (A[..., :4] * 255 + .5).clip(0, 255).astype(np.uint8); mn = cv2.resize(A[..., 4:6] * (A[..., 3:4] > .01), (W, H // 3), interpolation=cv2.INTER_AREA); mn = np.dstack([(mn * 255 + .5).clip(0, 255).astype(np.uint8), np.zeros((H // 3, W), np.uint8)])
     if xem:
         def nh(c, g): c = np.array(c, np.float32); return np.where(g < .5, c * 2 * g, c + (1 - c) * (2 * g - 1))

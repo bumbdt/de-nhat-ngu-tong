@@ -88,7 +88,7 @@ impl App {
             for o in [2usize, 1, 0] {
                 let c = x3[o]; let on = o == chon; let sn = day + if o == 0 { 14.0 } else { -4.0 } * kk; g.fx_circle(c, sn, if o == 0 { 58.0 } else { 46.0 } * kk, 0.28, alpha(if on { hex("#ffe08a") } else { hex("#8ad8e0") }, if on { 0.95 } else { 0.45 }));
                 let Some(f) = &f3[o] else { g.bt("t_detu", c, sn - 44.0 * kk, 44.0 * kk, 0.30, 1.0); continue }; let ng = !f.hh.is_empty() && f.ng == 0; let lk = look(f); let co = if o == 0 { 1.32 } else { 0.98 } * kk; let p = vec2(c, r.min.y + if o == 0 { 82.0 } else { 88.0 } * kk + (t * 1.3 + o as f32 * 2.0).sin() * 3.0); let mo = if f.ill.is_empty() && f.tk != "xa" && f.bq == 0 { 1.0 } else { 0.6 };
-                let sz = if ng { 40.0 } else { (vf(&sp(&f.k)["s"]) as f32 * 1.35).clamp(28.0, 40.0) } * co; g.do_bay(f, p.x, p.y, sz, t + o as f32, mo, true); if ng { g.nguoi(&f.k, &lk, &nguoi::dang(f), p.x, p.y + 4.0, 38.0 * co, 1.0, t + o as f32, 0.0, mo, 0.0); } else { g.fish(&f.k, &lk, p.x + sz * 0.25, p.y, sz, 1.0, t + o as f32, 0.0, mo); } g.do_bay(f, p.x, p.y, sz, t + o as f32, mo, false);
+                let sz = if ng { 40.0 } else { (vf(&sp(&f.k)["s"]) as f32 * 1.35).clamp(28.0, 40.0) } * co; if ng { g.nguoi(&f.k, &lk, &nguoi::dang(f), p.x, p.y + 4.0, 38.0 * co, 1.0, t + o as f32, 0.0, mo, 0.0); } else { g.fish(&f.k, &lk, p.x + sz * 0.25, p.y, sz, 1.0, t + o as f32, 0.0, mo); }
             }
         }))); }
         let mut cham = None;

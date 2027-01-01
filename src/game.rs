@@ -351,12 +351,12 @@ impl State {
         // bản lưu đọc được thì cất một bản dự phòng; bản lưu hỏng thì giữ lại để cứu và dùng bản dự phòng
         match std::fs::read_to_string(&p) {
             Ok(j) => match serde_json::from_str::<State>(&j) {
-                Ok(mut s) => { let _ = std::fs::write(&bak, &j); s.fixup(); return (s, true); }
+                Ok(mut s) => { let _ = crate::moc::ghi(&bak, &j); s.fixup(); return (s, true); }
                 Err(e) => { crate::nhatky::loi(format!("Tệp lưu hỏng ({} byte): {}", j.len(), e)); let _ = std::fs::copy(&p, p.with_extension("hong.json")); }
             },
             Err(e) => if e.kind() != std::io::ErrorKind::NotFound { crate::nhatky::loi(format!("Không đọc được tệp lưu: {}", e)); let _ = std::fs::copy(&p, p.with_extension("hong.json")); },
         }
-        if let Some(mut s) = std::fs::read_to_string(&bak).ok().and_then(|j| serde_json::from_str::<State>(&j).ok()) { crate::nhatky::loi("Đã khôi phục từ bản dự phòng của lần mở game trước"); s.fixup(); return (s, true); }
+        if let Some(mut s) = crate::moc::cuu(&p, &bak) { crate::nhatky::loi("Đã khôi phục từ bản dự phòng mới nhất"); s.fixup(); return (s, true); }
         (State::default(), false)
     }
 }
@@ -372,7 +372,7 @@ fn ghi_tep(v: Viec) {
         std::thread::spawn(move || while let Ok(v) = rx.recv() {
             // nhiều lần lưu dồn lại thì chỉ cần ghi bản mới nhất
             let mut ghi = None; let mut bao = vec![]; for v in std::iter::once(v).chain(rx.try_iter()) { match v { Viec::Ghi(p, j) => ghi = Some((p, j)), Viec::Bao(t) => bao.push(t) } }
-            if let Some((p, j)) = ghi { let tmp = p.with_extension("tmp"); if let Some(d) = p.parent() { let _ = std::fs::create_dir_all(d); } if let Err(e) = std::fs::write(&tmp, j).and_then(|_| std::fs::rename(&tmp, &p)) { if let Ok(mut l) = LOI_GHI.lock() { *l = Some(e.to_string()); } } }
+            if let Some((p, j)) = ghi { if let Err(e) = crate::moc::ghi(&p, &j) { if let Ok(mut l) = LOI_GHI.lock() { *l = Some(e.to_string()); } } else { crate::moc::cat(&p, &j, (now_ms() / 60000.0) as i64); } }
             for t in bao { let _ = t.send(()); }
         }); Mutex::new(tx) });
     if let Ok(t) = tx.lock() { let _ = t.send(v); }

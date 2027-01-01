@@ -25,13 +25,6 @@ impl Gfx {
             }
         }
     }
-    /// pháp bảo con f đang đeo bay một vòng quanh nó. sau: vẽ nửa vòng sau lưng (trước khi vẽ cá) hay nửa vòng trước mặt
-    pub fn do_bay(&self, f: &Fish, x: f32, y: f32, size: f32, t: f32, dim: f32, sau: bool) {
-        if self.fx.is_none() || dim < 0.35 || f.eq.is_empty() || size * self.s < 40.0 { return; } let n = f.eq.len() as f32; let mut j = 0.0;
-        for i in 0..6usize { let Some(e) = f.eq.get(&i.to_string()) else { continue }; let a = t * 0.50 + j * 2.0 * PI / n; j += 1.0; if (a.sin() < 0.0) != sau { continue; }
-            let gan = a.sin() * 0.5 + 0.5; let p = vec2(x + a.cos() * size * 1.58, y + size * 0.12 + a.sin() * size * 0.52 + (t * 2.1 + j * 1.9).sin() * size * 0.05); let z = size * (0.44 + 0.16 * gan); let c = rk_color(e.r);
-            if e.r > 0 { self.fx_quang(p.x, p.y, z * (0.80 + 0.06 * e.r as f32), alpha(c, (0.20 + 0.05 * e.r as f32) * dim)); } self.chieu_bt(&format!("eq{}{}", i, e.r.min(6)), p.x, p.y, z, alpha(WHITE, (0.72 + 0.28 * gan) * dim)); }
-    }
 }
 #[cfg(test)]
 mod thu { #[test] fn du_tranh_phap_tuong() { for (t, ..) in super::PT_ { assert!(crate::hinh::o(t).is_some(), "thiếu tranh {}", t); } for i in 0..6 { for r in 0..7 { assert!(crate::hinh::o(&format!("eq{}{}", i, r)).is_some()); } } } }

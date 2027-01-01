@@ -375,3 +375,10 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - `draw_toast`: đang mở trang thì báo ở y = 6 (đè thanh tiền vài giây, không đè nút của trang); ở bể có hộp bản mới thì nằm trên hộp đó. Xem thử bằng `NGU_TIN=Chữ_cần_thử`.
 - Thanh máu tổng trong trận: số dùng `chu_noi` (có viền), dòng Chiến lực có nền tối.
 - `vendor/quad-snd`: bản 0.2.8 chỉ sửa `alsa_snd.rs`, máy Linux không có loa hoặc rút loa giữa chừng thì chạy im lặng thay vì panic (bản release đặt panic = "abort" nên panic là sập). Android dùng OpenSL, không đổi.
+
+## 1.34.0 (code 58): trang bị hiện lên người, khung boss, lưu chắc hơn
+- `src/mac.rs`: `Mac` (phẩm từng món, cấp cường hóa trung bình, đủ bộ) nằm trong `Look.mac`, tính ở `look()`. Cá vẽ trong `ca_ve` (`mac_ca_sau`, `mac_ca_truoc`, giáp là một đoạn thân vẽ lại bằng màu kim loại), người vẽ trong `nguoi`. Bỏ `do_bay`. Con không phải chủ tướng trong bể đặt `mac.nhe` (chỉ giáp và quan); `lq` bỏ hết phần bay. `mau_do` là màu theo biểu tượng món đồ, khác `rk_color`.
+- Đồ trên người: 20 tranh sửa từ 10 hình gốc bằng FLUX.2 klein có ảnh mẫu (`tools/tranh_ai/loi_mac.py`), giữ đúng dáng nên `mac.py` tách lớp bằng cách so với hình gốc trong vùng ghi ở `mac.json`. Lớp nằm chung ảnh `nguoi.webp`, chỗ đặt ở `src/mac_bang.rs`, cùng lưới gió với người (`lop_nguoi`). Tranh sửa nằm ở `goc/mac`. Muốn đóng gói lại hình người thì chạy `mac.py nuong`, đừng chạy riêng `nguoi.py`.
+- Boss: `quai_vien` (loại 28 với cờ 32) là viền lửa lấy từ độ che của tranh; `src/khung.rs` là khung trận, ba loại góc `khung1..3` trong `chieu.webp`. Trận boss không dùng `khung` chung (xem `run_legs`), thanh máu lùi vào 30.
+- Lưu: `src/moc.rs` ghi có ép xuống bộ nhớ, giữ mốc `moc_<phút>.json` cạnh tệp lưu, tệp chính hỏng thì lấy bản mới nhất đọc được, ghi hỏng hai lần liền thì báo người chơi.
+- Thử: NGU_PANEL=mac0..mac3 với NGU_RK, NGU_CH, NGU_LOAI. Máy vẽ và cargo không chạy cùng lúc được (thiếu bộ nhớ).

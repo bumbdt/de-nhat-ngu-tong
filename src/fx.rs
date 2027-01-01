@@ -72,7 +72,13 @@ vec4 nui() {
   return vec4(c, a.a) * col.a;
 }
 // boss: inf.z lóe trắng khi trúng đòn, inf.w tối dần thành bóng đen (chưa gặp)
-vec4 quai() { vec4 a = texture2D(Bs, uv); vec3 c = a.rgb * col.rgb; c = mix(c, vec3(0.03, 0.05, 0.08) * a.a, inf.w); c = mix(c, vec3(a.a), inf.z); return vec4(c, a.a) * col.a; }
+// vien lua quanh boss: lay do che cua tranh o vong quanh diem nay, nhieu keo len thanh luoi lua. inf.z, inf.w la hai goc o tranh (2 diem anh mot nac)
+vec4 vienq(float t) {
+  vec2 lo = vec2(floor(inf.z / 4096.0), mod(inf.z, 4096.0)) * 2.0, hi = vec2(floor(inf.w / 4096.0), mod(inf.w, 4096.0)) * 2.0; vec2 p = uv * vec2(4096.0, BSH);
+  float f = ns(p * vec2(0.026, 0.017) + vec2(t * 0.21, t * 1.35)), e = ns(p * 0.06 + vec2(-t * 0.5, t * 2.3)); p += vec2((e - 0.5) * 16.0, f * f * 52.0); float s = 0.0, k = 0.0;
+  for (int i = 0; i < 6; i++) { float z = float(i) * 1.047; vec2 d = vec2(cos(z), sin(z)); vec2 q = p + d * 15.0; s += step(lo.x, q.x) * step(q.x, hi.x) * step(lo.y, q.y) * step(q.y, hi.y) * texture2D(Bs, q / vec2(4096.0, BSH)).a; q = p + d * 5.0; k += step(lo.x, q.x) * step(q.x, hi.x) * step(lo.y, q.y) * step(q.y, hi.y) * texture2D(Bs, q / vec2(4096.0, BSH)).a; }
+  s *= 0.1667; k *= 0.1667; float m = s * s * 0.55 + k * 0.75; return vec4((col.rgb * m + mix(col.rgb, vec3(1.0), 0.55) * k * k * 0.45) * (0.72 + 0.5 * f) * col.a, 0.0); }
+vec4 quai() { if (inf.y > 0.5) return vienq(_Time.x); vec4 a = texture2D(Bs, uv); vec3 c = a.rgb * col.rgb; c = mix(c, vec3(0.03, 0.05, 0.08) * a.a, inf.w); c = mix(c, vec3(a.a), inf.z); return vec4(c, a.a) * col.a; }
 // tranh chieu: inf.z tan dan (0..1) co vien sang mau col2, inf.w bot phan che de thanh anh sang cong them
 vec4 chieu() { vec4 a = texture2D(Ch, uv); vec3 c = a.rgb * col.rgb; float m = 1.0; if (inf.z > 0.002) { float d = fb(uv * vec2(CHR, CHK)) - inf.z * 1.12 + 0.10; m = smoothstep(0.0, 0.05, d); c += col2 * a.a * smoothstep(0.17, 0.0, d) * 1.2; } return vec4(c * m, a.a * (1.0 - inf.w) * m) * col.a; }
 vec4 star() { vec2 p = uv; float r = length(p); if (inf.z > 0.5) { float q = max(0.0, 1.0 - r); q = q * q * (3.0 - 2.0 * q) * col.a; return vec4(col.rgb * q, inf.z > 1.5 ? q : 0.0); } float s = exp(-r * r * 9.0) * 0.8 + max(0.0, 1.0 - abs(p.x) * 14.0 - abs(p.y)) + max(0.0, 1.0 - abs(p.y) * 14.0 - abs(p.x)); return vec4(mix(col.rgb, vec3(1.0), clamp(s * 0.5, 0.0, 1.0)) * s * col.a, 0.0); }

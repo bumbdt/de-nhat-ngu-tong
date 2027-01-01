@@ -54,6 +54,7 @@ impl App {
     /// sân khấu: cá đứng giữa, tám ô hai bên
     fn tb_san(&mut self, ui: &mut eg::Ui, i: usize) {
         let mut f = self.st.fish[i].clone(); let that = f.clone(); if let Some(j) = self.tb_xem.filter(|_| self.tb_da) { f.ao = SY[j].k.into(); f.aos = self.st.sy.get(SY[j].k).copied().unwrap_or(0); }
+        if let Some(e) = self.tb_mon.filter(|_| !self.tb_da && self.tb_o < 6).and_then(|j| self.st.bag.get(j)).filter(|e| e.i == self.tb_o) { f.eq.insert(e.i.to_string(), e.clone()); } // đang xem một món trong túi thì mặc thử luôn
         let ng = !f.hh.is_empty() && f.ng == 0; let w = ui.available_width(); let (z, nhan) = if self.tb_cao() { (54.0, 17.0) } else { (45.0, 15.0) }; let co = (z + nhan) / 71.0; let h = 16.0 + 4.0 * (z + nhan); let (r, _) = ui.allocate_exact_size(eg::vec2(w, h), eg::Sense::hover()); let cat = ui.clip_rect(); let c = rk_color(f.rk()); let sj = skin::tim(&f.ao); let nen = sj.map_or(c, |j| mau_bac(SY[j].b));
         da::khoi(cat, r, da::THE, mix(rgb(0x23505a), nen, 0.26), rgb(0x0c1a1f));
         // cá giữa vầng sáng
@@ -63,13 +64,11 @@ impl App {
                 g.fx_circle(cx, day, 104.0 * co, 0.26, alpha(mix(nen, WHITE, 0.2), 0.7)); g.fx_aura(cx, cy, 118.0 * co, alpha(nen, if f.rk() >= 3 { 0.22 } else { 0.40 }), mix(nen, WHITE, 0.6), n.clamp(1, 6), 3.0); if n >= 4 { g.fx_pillar(cx, r.min.y - 10.0, day, 78.0 * co, alpha(nen, 0.16), WHITE); }
                 for j in 0..(8 + n * 3) { let q0 = j as f32; let q = (t * 0.16 * (0.7 + (q0 * 0.37).fract()) + q0 * 0.618).fract(); g.fx_star(kep.min.x + kep.width() * (q0 * 0.379 + 0.05).fract(), r.max.y - q * 250.0 * co, 5.0 + 8.0 * (q0 * 0.43).fract(), alpha(mix(nen, WHITE, 0.35), (q * 3.14).sin() * 0.8)); }
                 let sz = if ng { 86.0 } else { (vf(&sp(&f.k)["s"]) as f32 * 1.7).clamp(34.0, 50.0) * [0.82, 0.92, 1.0][f.stage()] } * co; let (x, y, ng_) = if ng { (cx, cy, 0.0) } else { (cx + sz * 0.40, cy + (t * 1.3).sin() * 4.0, (t * 0.7).sin() * 0.06) };
-                let (bx, by, bs) = if ng { (cx, cy, 52.0 * co) } else { (x, y, sz) }; g.mac_sau(&f.o, x, y, sz, 1.0, ng_, t, 3.0); g.do_bay(&f, bx, by, bs, t, 1.0, true);
+                g.mac_sau(&f.o, x, y, sz, 1.0, ng_, t, 3.0);
                 if ng { g.nguoi(&f.k, &lk, &nguoi::dang(&f), x, y, 74.0 * co, 1.0, t, 0.0, 1.0, 0.0); } else { g.fish(&f.k, &lk, x, y, sz, 1.0, t * 0.9, ng_, 1.0); }
-                g.mac_truoc(&f, &lk, x, y, sz, 1.0, t * 0.9, ng_, t); g.do_bay(&f, bx, by, bs, t, 1.0, false);
+                g.mac_truoc(&f, &lk, x, y, sz, 1.0, t * 0.9, ng_, t); let c = fmt_num(f.cp()); let cw = g.ttw_zoom(&c, 18.0); g.hop(cx - cw / 2.0 - 27.0, r.min.y + 6.0, cw + 44.0, 24.0, da::RANH, alpha(rgb(0x080f12), 0.55), alpha(rgb(0x080f12), 0.55)); g.bt("sn0", cx - cw / 2.0 - 11.0, r.min.y + 18.0, 26.0, 1.0, 0.0); g.chu_noi(&c, cx + 5.0, r.min.y + 24.5, 18.0, hex("#ffd98a"));
             })));
         }
-        // chiến lực ở trên cùng
-        let s = fmt_num(f.cp()); let cw = ui.painter().layout_no_wrap(s.clone(), eg::FontId::proportional(18.0), C_GOLD).size().x; da::hinh(cat, "sn0", r.center().x - cw / 2.0 - 11.0, r.min.y + 18.0, 26.0, 1.0, 0.0); da::vua(ui, r.center().x + 5.0, r.min.y + 18.0, &s, 18.0, C_GOLD, 140.0, 0.5);
         // dưới chân cá: đang mặc thử thì ghi khỏe hơn hay yếu đi bao nhiêu, còn lại ghi tên skin (ở thẻ Skin thì thẻ bên dưới đã ghi rồi)
         let duoi = if f.ao != that.ao { let d = f.cp() / that.cp().max(1.0) - 1.0; Some((format!("Mặc thử {}{}% sức", if d >= 0.0 { "+" } else { "" }, pt(d * 100.0)), if d >= 0.0 { rgb(0x8fe0ac) } else { rgb(0xff8278) })) } else { sj.filter(|_| !self.tb_da).map(|j| (format!("{} +{}%", SY[j].n, pt(skin::cong(j, f.aos))), mix(nen, WHITE, 0.35))) };
         if let Some((t, c)) = duoi { da::de_chu(cat, &t, r.center().x, r.max.y - 14.0, 12.5, c, 0.5, Some(rgb(0x0c1b1f))); }

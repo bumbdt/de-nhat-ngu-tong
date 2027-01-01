@@ -33,24 +33,33 @@ impl Gfx {
         let g = tilt * 0.34 * ben + (t * 0.9).sin() * 0.016; let (cs, sn) = (g.cos(), g.sin()); let nhun = (t * 1.2).sin() * 5.0; let tp = |p: Vec2| -> Vec2 { let (px, py) = (p.x - h.tam[0], p.y - h.tam[1] + nhun); vec2(x + (px * cs - py * sn) * z * fc, y + (px * sn + py * cs) * z) };
         let (_, _, c2) = mau(lk); let br = 0.3 + 0.7 * dim; let to = z * self.s; let dep = !self.lq && dim > 0.6 && to > 0.10;
         // bản thể bơi quanh người: nửa vòng sau lưng, nửa vòng trước mặt
-        let a = t * 0.55 + lk.a.r * 9.0; let (ca, sa) = (a.cos(), a.sin()); let ban = |g: &Gfx| { let p = tp(vec2(h.tam[0] + ca * 215.0, h.tam[1] + 95.0 + sa * 46.0)); let to = size * (0.21 + 0.035 * sa); g.fx_quang(p.x, p.y, to * 2.6, alpha(mix(c2, WHITE, 0.4), 0.30)); let mut nho = lk.clone(); nho.van = false; g.fish(k, &nho, p.x, p.y, to, if sa * ben > 0.0 { -1.0 } else { 1.0 }, t * 1.6, sa * ca * 0.25, dim); };
+        let a = t * 0.55 + lk.a.r * 9.0; let (ca, sa) = (a.cos(), a.sin()); let ban = |g: &Gfx| { let p = tp(vec2(h.tam[0] + ca * 215.0, h.tam[1] + 95.0 + sa * 46.0)); let to = size * (0.21 + 0.035 * sa); g.fx_quang(p.x, p.y, to * 2.6, alpha(mix(c2, WHITE, 0.4), 0.30)); let mut nho = lk.clone(); nho.van = false; nho.mac = Default::default(); g.fish(k, &nho, p.x, p.y, to, if sa * ben > 0.0 { -1.0 } else { 1.0 }, t * 1.6, sa * ca * 0.25, dim); };
         if dep { self.ph_sau(if lk.van { lk.r } else { 0 }, x, y - size * 0.30, size * 0.92, t, dim, lk.sk == 0 || crate::skin::SY[lk.sk as usize - 1].v.0.is_empty()); } if lk.sk > 0 && dep { self.y_sau(lk.sk as usize - 1, x, y - size * 0.05, size, face, t, dim); }
         if dep { self.fx_quang(x, y, size * 1.75, alpha(mix(c2, WHITE, 0.35), 0.20)); if sa < 0.0 { ban(self); } }
         if d.sung && dep && lk.r < 3 { let p = tp(vec2(h.dau[0], h.dau[1] - 6.0)); self.fx_circle(p.x, p.y, 92.0 * z, 1.0, alpha(mix(c2, Color::new(1.0, 0.86, 0.50, 1.0), 0.55), 0.62)); self.fx_quang(p.x, p.y, 120.0 * z, Color::new(1.0, 0.88, 0.55, 0.34)); }
-        self.than_nguoi(h, lk, t, br, sang, &tp);
+        let cho = |a: f32, b: f32| tp(vec2(h.tam[0] + a, h.tam[1] + b)); let hm = dep && lk.van && !lk.mac.nhe && lk.mac.co() && crate::anhsang::nhat() >= 1.0; let (gio, pd) = (get_time() as f32, tp(vec2(h.dau[0], h.dau[1] - 6.0))); if hm { self.mac_ng_sau(&lk.mac, &cho, pd, z, ben, gio, dim); }
+        self.than_nguoi(h, lk, t, br, sang, &tp); self.ao_nguoi(&d.hh, d.nu, h, lk, t, br, sang, &tp); if hm { let g = if d.nu { "_1" } else { "_0" }; let b = crate::mac_bang::LOP.iter().find(|l| l.0.strip_suffix(g) == Some(d.hh.as_str())).map_or([0.0; 8], |l| l.1[2]); self.mac_ng_truoc(&lk.mac, &cho, pd, tp(vec2(b[4] + b[6] * 0.5, b[5] + b[7] * 0.28)), z, gio, dim); }
         if dep { self.thuat(&d.hh, c2, z, t, tp(vec2(h.sang[0], h.sang[1]))); if sa >= 0.0 { ban(self); } if lk.sk > 0 { self.y_truoc(lk.sk as usize - 1, x, y, size, t, dim); } }
     }
     /// người: vải càng xa phần cứng càng bay, sóng chạy dần ra mép. tp đổi điểm của tranh ra chỗ trên màn hình
-    fn than_nguoi(&self, h: &Hinh, lk: &Look, t: f32, br: f32, sang: f32, tp: &dyn Fn(Vec2) -> Vec2) {
-        let (c1, c1b, c2) = mau(lk); let s = self.s; let n = vec4(GIAO, pack(c2), br, sang); let (rw, rh) = (RONG as f32, CAO as f32 * 4.0 / 3.0); let mut v = Vec::with_capacity(NX * NY);
-        for j in 0..NY { let b = j as f32 / (NY - 1) as f32; let q = ((b - 0.42) / 0.40).clamp(0.0, 1.0); let c = alpha(mix(c1, c1b, q * q * (3.0 - 2.0 * q)), 1.0); for i in 0..NX { let a = i as f32 / (NX - 1) as f32; let p = vec2(a * h.o[2], b * h.o[3]); let w = h.bay[j * NX + i] as f32 / 255.0; let r = p - vec2(h.tam[0], h.tam[1]); let ph = t * 2.0 - r.length() * 0.012 + p.y * 0.006;
-            let bay = vec2(ph.sin() * 13.0 + (ph * 1.7 + 1.0).sin() * 4.0, (ph * 0.9 + 0.8).cos() * 9.0) * w; let tho = vec2(r.x * 0.010 * (t * 1.4).sin() * (1.0 - (r.y / 190.0 + 0.9).powi(2)).max(0.0), 0.0); let q = tp(p + bay + tho); v.push(vx(q * s, (h.o[0] + p.x) / rw, (h.o[1] + p.y) / rh, c, n)); } }
-        grid(v, NX);
+    fn than_nguoi(&self, h: &Hinh, lk: &Look, t: f32, br: f32, sang: f32, tp: &dyn Fn(Vec2) -> Vec2) { self.lop_nguoi(h, [h.o[0], h.o[1], h.o[2], h.o[3]], [0.0, 0.0, h.o[2], h.o[3]], mau(lk), t, br, sang, tp); }
+    /// đồ mặc thêm: bào trong cùng, rồi giáp, ngọc bội, ngọc quan. Mỗi lớp nhuộm theo phẩm của món đó
+    fn ao_nguoi(&self, vai: &str, nu: bool, h: &Hinh, lk: &Look, t: f32, br: f32, sang: f32, tp: &dyn Fn(Vec2) -> Vec2) {
+        if !lk.mac.co() { return; } let g = if nu { "_1" } else { "_0" }; let Some(l) = crate::mac_bang::LOP.iter().find(|l| l.0.strip_suffix(g) == Some(vai)) else { return };
+        for (i, o) in [(crate::mac::BAO, l.1[3]), (crate::mac::GIAP, l.1[1]), (crate::mac::BOI, l.1[2]), (crate::mac::QUAN, l.1[0])] { if lk.mac.r[i] == 0 || o[2] < 1.0 { continue; } let (v, k) = crate::mac::nhuom(&lk.mac, i); self.lop_nguoi(h, [o[0], o[1], o[2], o[3]], [o[4], o[5], o[6], o[7]], (v, mix(v, k, 0.25), k), t, br, sang, tp); }
+    }
+    /// một lớp tranh: a là ô trong ảnh, b là chỗ của nó tính theo góc ô của hình gốc (điểm ảnh), nên mọi lớp uốn cùng một lưới gió
+    fn lop_nguoi(&self, h: &Hinh, a_: [f32; 4], b_: [f32; 4], m: (Color, Color, Color), t: f32, br: f32, sang: f32, tp: &dyn Fn(Vec2) -> Vec2) {
+        let (c1, c1b, c2) = m; let s = self.s; let n = vec4(GIAO, pack(c2), br, sang); let (rw, rh) = (RONG as f32, CAO as f32 * 4.0 / 3.0); let nx = ((b_[2] / h.o[2] * (NX - 1) as f32).ceil() as usize + 1).clamp(3, NX + 2); let ny = ((b_[3] / h.o[3] * (NY - 1) as f32).ceil() as usize + 1).clamp(3, NY + 2); let mut v = Vec::with_capacity(nx * ny);
+        let bay_ = |p: Vec2| { let (x, y) = ((p.x / h.o[2] * (NX - 1) as f32).clamp(0.0, (NX - 1) as f32), (p.y / h.o[3] * (NY - 1) as f32).clamp(0.0, (NY - 1) as f32)); let (i, j) = ((x as usize).min(NX - 2), (y as usize).min(NY - 2)); let (fx, fy) = (x - i as f32, y - j as f32); let q = |i: usize, j: usize| h.bay[j * NX + i] as f32 / 255.0; (q(i, j) * (1.0 - fx) + q(i + 1, j) * fx) * (1.0 - fy) + (q(i, j + 1) * (1.0 - fx) + q(i + 1, j + 1) * fx) * fy };
+        for j in 0..ny { let b = j as f32 / (ny - 1) as f32; for i in 0..nx { let a = i as f32 / (nx - 1) as f32; let p = vec2(b_[0] + a * b_[2], b_[1] + b * b_[3]); let q = ((p.y / h.o[3] - 0.42) / 0.40).clamp(0.0, 1.0); let c = alpha(mix(c1, c1b, q * q * (3.0 - 2.0 * q)), 1.0); let w = bay_(p); let r = p - vec2(h.tam[0], h.tam[1]); let ph = t * 2.0 - r.length() * 0.012 + p.y * 0.006;
+            let bay = vec2(ph.sin() * 13.0 + (ph * 1.7 + 1.0).sin() * 4.0, (ph * 0.9 + 0.8).cos() * 9.0) * w; let tho = vec2(r.x * 0.010 * (t * 1.4).sin() * (1.0 - (r.y / 190.0 + 0.9).powi(2)).max(0.0), 0.0); let q = tp(p + bay + tho); v.push(vx(q * s, (a_[0] + a * a_[2]) / rw, (a_[1] + b * a_[3]) / rh, c, n)); } }
+        grid(v, nx);
     }
     /// chân dung: khuôn mặt nằm giữa ô (x, y), r: nửa ô. Trả về false khi không có tranh
     pub fn nguoi_mat(&self, lk: &Look, d: &Dang, x: f32, y: f32, r: f32, t: f32, dim: f32) -> bool {
         let Some(h) = hinh(&d.hh, d.nu).filter(|_| self.ng && self.fx.is_some()) else { return false }; let z = r * 0.0172; let nhun = (t * 1.2).sin() * 1.6;
-        self.than_nguoi(h, lk, t, 0.3 + 0.7 * dim, 0.0, &|p| vec2(x + (p.x - h.dau[0] - 4.0) * z, y + (p.y - h.dau[1] - 10.0 + nhun) * z)); true
+        let tp = |p: Vec2| vec2(x + (p.x - h.dau[0] - 4.0) * z, y + (p.y - h.dau[1] - 10.0 + nhun) * z); self.than_nguoi(h, lk, t, 0.3 + 0.7 * dim, 0.0, &tp); self.ao_nguoi(&d.hh, d.nu, h, lk, t, 0.3 + 0.7 * dim, 0.0, &tp); true
     }
     /// chút linh quang riêng của từng vai trò, đặt ở chỗ lóe sáng ghi trong bảng (mũi thương, quạt, phù trận, lưỡi dao, khiên)
     fn thuat(&self, vai: &str, c: Color, z: f32, t: f32, p: Vec2) {
