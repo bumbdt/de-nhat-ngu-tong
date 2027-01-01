@@ -128,8 +128,8 @@ pub struct Fish {
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
-pub struct Equip { pub i: usize, pub r: usize, pub v: f64, pub p: u32 }
-impl Equip { pub fn val(&self) -> f64 { (self.v * (1.0 + 0.12 * self.p as f64)).round() } }
+/// i loại, r phẩm, v trị số gốc, p cường hóa, l cấp, b bộ (0 không), a ẩn văn (loại, độ tốt), d chí bảo độc bản, m thang chỉ số (0 là bản cũ). Luật ở bo.rs
+pub struct Equip { pub i: usize, pub r: usize, pub v: f64, pub p: u32, pub l: u32, pub b: u8, pub a: Vec<(u8, u8)>, pub d: u8, pub m: u8 }
 pub const EQN: [&str; 6] = ["Phi kiếm", "Giáp vảy", "Linh châu", "Vân bào", "Ngọc quan", "Ngọc bội"];
 /// mỗi loại pháp bảo cộng vào chỉ số thứ mấy của SN
 pub const EQS: [usize; 6] = [0, 1, 3, 2, 5, 4];
@@ -304,7 +304,7 @@ impl Fish {
         let atk = (8.0 + self.sv(0) * 0.45) * p * if self.pn == "hung" { 1.15 } else { 1.0 } * if b == "hac" { 1.25 } else { 1.0 } * self.hm_f("a") * if crate::extras::kfh(self, "kiem") { 1.2 } else { 1.0 } * mod_atk() * (1.0 + 0.22 * self.hb as f64);
         let lin = (5.0 + self.sv(3) * 0.4) * p * if b == "luu" { 1.3 } else { 1.0 } * self.hm_f("l");
         let spd = (30.0 + self.sv(2)) * if self.pn == "hieu" { 1.15 } else { 1.0 } * if crate::extras::kfh(self, "ngu") { 1.2 } else { 1.0 } * if b == "ti" { 1.3 } else { 1.0 };
-        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat() * crate::skin::he_so(self); let g = self.gv_x(); [hp * k[0] * x * g, atk * k[1] * x * g, lin * k[2] * x * g, spd * k[3] * x]
+        let k = crate::loaikiep::an_x(self.ka); let x = self.xt_tat() * crate::skin::he_so(self); let g = self.gv_x(); let q = crate::bo::tong(self); [hp * k[0] * x * g * (1.0 + q.mau), atk * k[1] * x * g * (1.0 + q.cong), lin * k[2] * x * g * (1.0 + q.cong), spd * k[3] * x * (1.0 + q.toc)]
     }
     /// giới vực đang hưởng
     pub fn gv_x(&self) -> f64 { gv(self.cg.min(gv_cap())) }

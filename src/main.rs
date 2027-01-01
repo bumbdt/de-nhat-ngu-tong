@@ -70,7 +70,7 @@ mod truyen;
 mod hanhtrinh;
 mod thegioi;
 mod nietban;
-mod bicanh;
+mod bicanh; mod bo;
 mod bicanh_ve;
 mod suc;
 mod ky;
@@ -798,7 +798,7 @@ impl App {
             let mut d = String::new();
             if r() < 0.45 || n % 10 == 0 {
                 let rr = ((r() * r() * 3.0 + n as f64 / 14.0 + if n % 10 == 0 { 1.0 } else { 0.0 }).floor() as usize).min(6);
-                let e = Equip { i: macroquad::rand::gen_range(0, 3), r: rr, v: (4.0 + rr as f64 * 7.0 + r() * 6.0).round(), p: 0 };
+                let mut e = mk_eq(rr); e.i = macroquad::rand::gen_range(0, 3);
                 d = format!(", nhặt được {} {}", EQN[e.i], rk_name(rr));
                 self.st.bag.push(e);
                 if self.st.bag.len() > 40 { self.st.bag.sort_by(|a, b| b.v.partial_cmp(&a.v).unwrap()); self.st.bag.pop(); }
@@ -1138,16 +1138,16 @@ async fn main() {
         }
         if std::env::var("NGU_PANEL").map_or(false, |p| p == "pht") { // trưng bày pháp tướng: bốn phẩm cao, hàng dưới là dáng người và con mặc skin
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#0f3a46")); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(46.0);
-            for i in 0..8 { let r = 3 + i % 4; let k = ["koi", "rong", "xiem", "long"][i % 4]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, "scale", ["", "r", "b", "rsm"][i % 4], i as f64 * 60.0)); if i > 5 { f.ao = "kinh".into(); } else if i > 3 { f.hh = HH[i % 5].0.into(); f.cg = 12; } for j in 0..6usize { f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: 0 }); } let (x, y) = (108.0 + (i % 2) as f32 * 204.0, 108.0 + (i / 2) as f32 * 212.0); let l = look(&f); if f.hh.is_empty() { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } else { g.nguoi(k, &l, &nguoi::dang(&f), x, y, co * 1.5, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } g.text_c(rk_name(r), x, y + 100.0, 13.0, rk_color(r)); }
+            for i in 0..8 { let r = 3 + i % 4; let k = ["koi", "rong", "xiem", "long"][i % 4]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, r, "scale", ["", "r", "b", "rsm"][i % 4], i as f64 * 60.0)); if i > 5 { f.ao = "kinh".into(); } else if i > 3 { f.hh = HH[i % 5].0.into(); f.cg = 12; } for j in 0..6usize { f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: 0, ..Default::default() }); } let (x, y) = (108.0 + (i % 2) as f32 * 204.0, 108.0 + (i / 2) as f32 * 212.0); let l = look(&f); if f.hh.is_empty() { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } else { g.nguoi(k, &l, &nguoi::dang(&f), x, y, co * 1.5, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } g.text_c(rk_name(r), x, y + 100.0, 13.0, rk_color(r)); }
         }
         if let Some(n) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("mac").and_then(|v| v.parse::<usize>().ok())) { // trưng bày trang bị: mac0 cá đeo từng loại, mac1 cá đủ bộ từng phẩm, mac2 người mặc từng loại, mac3 người đủ bộ. NGU_RK phẩm, NGU_CH cấp cường hóa, NGU_LOAI loài hoặc vai
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#1d5a68")); let so = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d); let (rk, ch) = (so("NGU_RK", 4), so("NGU_CH", 6)); let ds = std::env::var("NGU_LOAI").unwrap_or(if n < 2 { "koi".into() } else { "tuong,su,tran,sat,ve,su".into() }); let ks: Vec<&str> = ds.split(',').collect();
-            for i in 0..6usize { let k = ks[i % ks.len()]; let mut f = Fish::new(if n < 2 { k } else { "koi" }); f.g = Some(fx::demo_gene(if n < 2 { k } else { "koi" }, 2, "patch", "", 20.0)); if n >= 2 { f.hh = k.into(); f.cg = 6; f.gt = 1 + (i % 2) as u8; } for j in 0..6usize { if n % 2 == 1 || j == i { let r = if n == 1 || n == 3 && so("NGU_RK", 9) > 6 { i + 1 } else { rk }; f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: ch as u32 }); } }
+            for i in 0..6usize { let k = ks[i % ks.len()]; let mut f = Fish::new(if n < 2 { k } else { "koi" }); f.g = Some(fx::demo_gene(if n < 2 { k } else { "koi" }, 2, "patch", "", 20.0)); if n >= 2 { f.hh = k.into(); f.cg = 6; f.gt = 1 + (i % 2) as u8; } for j in 0..6usize { if n % 2 == 1 || j == i { let r = if n == 1 || n == 3 && so("NGU_RK", 9) > 6 { i + 1 } else { rk }; f.eq.insert(j.to_string(), Equip { i: j, r, v: 40.0, p: ch as u32, ..Default::default() }); } }
                 let (x, y) = (108.0 + (i % 2) as f32 * 205.0, 150.0 + (i / 2) as f32 * 290.0); let l = look(&f); if n < 2 { g.fish(k, &l, x + 10.0, y, 52.0, if i % 2 == 0 { 1.0 } else { -1.0 }, app.t * 1.3 + i as f32, 0.0, 1.0); } else { g.nguoi("koi", &l, &nguoi::dang(&f), x, y, 78.0, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } g.text_c(if n % 2 == 0 { EQN[i] } else { rk_name(i + 1) }, x, y + 134.0, 14.0, WHITE); }
         }
         if let Some(n) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("ao").and_then(|v| v.parse::<usize>().ok())) { // trưng bày thiên y: ao0 mười hai bộ đầu, ao1 mười hai bộ sau, ao2 mặc lên người
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#0f3a46")); let ks: Vec<String> = std::env::var("NGU_LOAI").unwrap_or("koi".into()).split(',').map(|x| x.to_string()).collect(); let co: f32 = std::env::var("NGU_CO").ok().and_then(|v| v.parse().ok()).unwrap_or(46.0);
-            for i in 0..12 { let j = if n == 2 { i * 2 + 1 } else { n * 12 + i }; let k = &ks[i % ks.len()]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, 2, "scale", "", 0.0)); f.ao = skin::SY[j].k.into(); if n == 2 { f.hh = HH[i % 5].0.into(); f.cg = 12; f.gt = 1 + (i % 2) as u8; } let (x, y) = (72.0 + (i % 3) as f32 * 138.0, 100.0 + (i / 3) as f32 * 205.0); let l = look(&f); if n == 2 { g.nguoi(k, &l, &nguoi::dang(&f), x, y, 58.0, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } else { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } g.text_c(skin::SY[j].n, x, y + 88.0, 13.0, Color::from_hex(skin::BAC[skin::SY[j].b].2)); }
+            for i in 0..12 { if n == 3 && i >= 8 { break; } let j = if n == 2 { i * 2 + 1 } else if n == 3 { 24 + i % 4 } else { n * 12 + i }; let nn = n; let n = if n == 3 { if i >= 4 { 2 } else { 1 } } else { n }; let _ = nn; let k = &ks[i % ks.len()]; let mut f = Fish::new(k); f.g = Some(fx::demo_gene(k, 2, "scale", "", 0.0)); f.ao = skin::SY[j].k.into(); if n == 2 { f.hh = HH[i % 5].0.into(); f.cg = 12; f.gt = 1 + (i % 2) as u8; } let (x, y) = (72.0 + (i % 3) as f32 * 138.0, 100.0 + (i / 3) as f32 * 205.0); let l = look(&f); if n == 2 { g.nguoi(k, &l, &nguoi::dang(&f), x, y, 58.0, 1.0, app.t + i as f32, 0.0, 1.0, 0.0); } else { g.fish(k, &l, x, y, co, 1.0, app.t * 1.3 + i as f32, 0.0, 1.0); } g.text_c(skin::SY[j].n, x, y + 88.0, 13.0, Color::from_hex(skin::BAC[skin::SY[j].b].2)); }
         }
         if let Some(j) = std::env::var("NGU_PANEL").ok().and_then(|p| p.strip_prefix("nguoi").map(|v| v.parse::<usize>().unwrap_or(0))) { // trưng bày nhân dạng: nguoi0, nguoi1 (sáu dáng mỗi trang), nguoi2 là cỡ trong bể
             let g = &app.g; g.rect(0.0, 0.0, g.lw, g.lh, hex("#10303e")); let ks = ["koi", "rong", "xiem", "tien", "vang", "he", "bay", "map", "dia", "long"]; let pt = ["patch", "scale", "flame", "tiger", "dot", "star", "band"];
@@ -1171,7 +1171,7 @@ async fn main() {
         }
         if let Some(sh) = &shot {
             if let Ok(p) = std::env::var("NGU_PANEL") {
-                if frames == 2 { app.panel = thu::trang(&mut app, &p); if let Ok(v) = std::env::var("NGU_TIN") { app.toast = (v.replace('_', " "), 99.0); } }
+                if frames == 2 { app.panel = thu::trang(&mut app, &p); if let Ok(v) = std::env::var("NGU_TIN") { app.toast = (v.replace('_', " "), 99.0); } } if frames == 6 { if let Some(y) = std::env::var("NGU_Y").ok().and_then(|v| v.parse::<f32>().ok()) { let k = app.khoa_cuon(); app.sv.insert(k, y); } }
             }
             if frames == 20 { t20 = macroquad::miniquad::date::now(); }
             if frames == std::env::var("NGU_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(150) { get_screen_data().export_png(sh); if std::env::var("NGU_DEM").is_ok() { println!("VE {:.1}, {:.2} ms, tô {}", nhatky::dem_ve(), (macroquad::miniquad::date::now() - t20) * 1e3 / (frames as f64 - 20.0).max(1.0), fx::ke_to(frames as f64)); } break; }

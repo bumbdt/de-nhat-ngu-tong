@@ -1,4 +1,4 @@
-// Thiên y (skin) cho cá: hai mươi bốn bộ, sáu bậc. Mỗi bộ có bốn màu và một chất liệu vẽ bằng shader (yk trong fx.rs), bậc cao thêm vòng sáng, cánh, hạt bay.
+// Thiên y (skin) cho cá: hai mươi tám bộ, bảy bậc. Mỗi bộ có bốn màu và một chất liệu vẽ bằng shader (yk trong fx.rs), bậc cao thêm vòng sáng, cánh, hạt bay.
 // Mặc bộ nào thì cả bốn chỉ số trận được cộng theo bậc của bộ đó. Mỗi bộ chỉ có một, đang ở trên con này thì con khác phải mượn.
 use super::*;
 use crate::fish::Look;
@@ -6,12 +6,12 @@ use crate::hinh::Dat;
 use std::f32::consts::PI;
 
 /// tên bậc, phần trăm cộng vào mọi chỉ số trận, màu
-pub const BAC: [(&str, f64, u32); 6] = [("Thường", 3.0, 0xb8c8cc), ("Hiếm", 6.0, 0x5fb4ff), ("Sử Thi", 10.0, 0xc07aff), ("Huyền Thoại", 16.0, 0xffa03a), ("Thần Thoại", 24.0, 0xff5a5a), ("Chí Tôn", 35.0, 0xffe07a)];
+pub const BAC: [(&str, f64, u32); 7] = [("Thường", 3.0, 0xb8c8cc), ("Hiếm", 6.0, 0x5fb4ff), ("Sử Thi", 10.0, 0xc07aff), ("Huyền Thoại", 16.0, 0xffa03a), ("Thần Thoại", 24.0, 0xff5a5a), ("Chí Tôn", 35.0, 0xffe07a), ("Độc Bản", 50.0, 0xff9ad0)];
 /// khóa, tên, bậc, chất liệu trong shader, màu thân, bụng, vây, hoa văn, vòng sau lưng (tranh, cỡ, tốc độ xoay, màu, độ đậm), hạt (0 không, 1 sao, 2 tuyết, 3 tàn lửa, 4 cánh hoa, 5 tia điện, 6 bọt, 7 khói), có cánh không, lời giới thiệu
 pub struct Sy { pub k: &'static str, pub n: &'static str, pub b: usize, pub m: f32, pub c: [u32; 4], pub v: (&'static str, f32, f32, u32, f32), pub h: u8, pub canh: u32, pub y: &'static str }
 const fn y(k: &'static str, n: &'static str, b: usize, m: f32, c: [u32; 4], v: (&'static str, f32, f32, u32, f32), h: u8, canh: u32, y: &'static str) -> Sy { Sy { k, n, b, m, c, v, h, canh, y } }
 const O: (&str, f32, f32, u32, f32) = ("", 0.0, 0.0, 0, 0.0);
-pub const SY: [Sy; 24] = [
+pub const SY: [Sy; 28] = [
     y("cham", "Áo Vải Chàm", 0, 22.0, [0x3a5aa0, 0xc8d4f0, 0x2c4480, 0xf0e4c0], O, 0, 0, "Tiểu Hà khâu tay, đường kim còn lệch, ấm nhất trong mọi bộ."),
     y("su", "Sứ Thanh Hoa", 0, 17.0, [0xf0f4fa, 0xffffff, 0xdfe8f6, 0x1f4fb4], O, 0, 0, "Men trắng hoa lam, chạm vào nghe tiếng ngân."),
     y("go", "Trầm Hương", 0, 18.0, [0x9a683c, 0xd0a070, 0x6a4624, 0x4a2a14], O, 0, 0, "Vân gỗ trăm năm, bơi tới đâu thơm tới đó."),
@@ -36,6 +36,10 @@ pub const SY: [Sy; 24] = [
     y("hon", "Hỗn Độn", 5, 11.0, [0x6a34a0, 0xc070ff, 0x40d0e0, 0xffffff], ("k_hon", 3.9, 0.3, 0xffffff, 0.70), 1, 0xc890ff, "Thứ có trước cả trời đất, chưa kịp chọn hình dạng."),
     y("de", "Đế Tôn", 5, 9.0, [0x26212c, 0x544430, 0xf0b83a, 0xffd86a], ("kiemtran", 3.7, 0.4, 0xffe0a0, 0.62), 1, 0, "Áo của kẻ đứng đầu vạn tông."),
     y("khai", "Khai Thiên", 5, 21.0, [0xfff2cc, 0xffffff, 0xffe09a, 0xffffff], ("matroi", 3.8, 0.25, 0xfff0c0, 0.60), 1, 0xfff0c0, "Tia sáng đầu tiên sau khi trời đất tách đôi."),
+    y("dem", "Đêm Sứa", 6, 23.0, [0x141638, 0x3a2f78, 0x2a2466, 0xff8ae0], ("ydem", 3.9, 0.18, 0xffffff, 0.85), 1, 0, "Cả một đêm biển mặc vừa lên người. Mấy con sứa bên trong vẫn đang bơi thật."),
+    y("guong", "Hồ Trong Gương", 6, 24.0, [0xc8d4e4, 0xffffff, 0xb8c8f0, 0xffffff], ("yguong", 3.8, -0.22, 0xffffff, 0.85), 1, 0, "Mỗi mảnh gương soi một bầu trời khác. Không mảnh nào soi trời hôm nay."),
+    y("but", "Nét Bút Đầu Tiên", 6, 25.0, [0x14110e, 0x2c2418, 0x3a2c14, 0xffcf5a], ("ybut", 3.7, 0.12, 0xffe0a0, 0.90), 3, 0, "Trời chấm mực vàng, vẽ thử một con cá. Nét đầu tiên ấy là bộ này."),
+    y("ngu", "Vạn Ngư Triều Tông", 6, 26.0, [0x0c4a5a, 0x2a90a0, 0x1a6a7c, 0xffb040], ("yngu", 4.1, 0.24, 0xffffff, 0.95), 6, 0xffd080, "Một vạn con cá bơi trên mình một con cá. Chúng chọn nó làm nhà."),
 ];
 /// số thứ tự của bộ mã k
 pub fn tim(k: &str) -> Option<usize> { if k.is_empty() { None } else { SY.iter().position(|s| s.k == k) } }
@@ -71,7 +75,7 @@ impl Gfx {
 }
 
 /// giá may một bộ theo bậc, tính bằng Thiên Ti; thêu thêm một sao tốn nửa giá, mỗi sao thêm 5% phần cộng, tối đa năm sao
-pub const GIA: [f64; 6] = [8.0, 25.0, 60.0, 120.0, 200.0, 350.0];
+pub const GIA: [f64; 7] = [8.0, 25.0, 60.0, 120.0, 200.0, 350.0, 500.0];
 pub const SAO: u8 = 5;
 /// phần trăm cộng vào mọi chỉ số trận của bộ j có n sao
 pub fn cong(j: usize, sao: u8) -> f64 { BAC[SY[j].b].1 * (1.0 + 0.05 * sao.min(SAO) as f64) }
@@ -90,7 +94,7 @@ impl State {
             "bang" => ("Có cá mang Băng ấn".into(), an(3)), "lua" => ("Có cá mang Hỏa ấn".into(), an(1)), "loi" => ("Có cá mang Lôi ấn".into(), an(0)), "kinh" => ("Có cá mang Ngũ hành ấn".into(), an(7)),
             "long" => ch(10), "u" => ("Có cá mang Tâm ấn".into(), an(6)), "huyet" => ("Có cá mang Liên ấn".into(), an(8)), "hai" => ch(11),
             "sao" => (format!("Lên tầng 400 Thí Luyện Tháp ({}/400)", (self.nv_v("th") as u32).min(400)), self.nv_v("th") >= 400.0), "cuc" => (format!("Vượt 170 cửa ải ({}/170)", self.ai.min(170)), self.ai >= 170), "ban" => ("Một con mang cả Băng ấn và Hỏa ấn, qua chương 16".into(), self.ch >= 16 && self.fish.iter().any(|f| f.ka >> 3 & 1 == 1 && f.ka >> 1 & 1 == 1)), "phuong" => (format!("Đánh Boss thế giới 20 lượt ({}/20)", (st("tg") as u32).min(20)), st("tg") >= 20.0),
-            "thai" => (format!("Có cá đạt {}", loaikiep::AN_DU.0), self.fish.iter().any(|f| loaikiep::an_du(f.ka))), "hon" => ("Có cá mang Hỗn độn ấn".into(), an(14)), "de" => ("Đứng hạng 1 Vạn Tông Bảng".into(), self.nhat()), "khai" => ch(25),
+            "thai" => (format!("Có cá đạt {}", loaikiep::AN_DU.0), self.fish.iter().any(|f| loaikiep::an_du(f.ka))), "hon" => ("Có cá mang Hỗn độn ấn".into(), an(14)), "de" => ("Đứng hạng 1 Vạn Tông Bảng".into(), self.nhat()), "khai" => ch(25), "dem" => ("Có chí bảo Áo Đêm Không Trăng".into(), self.dq_co(3)), "guong" => ("Có chí bảo Nửa Mảnh Gương Hồ".into(), self.dq_co(5)), "but" => ("Có chí bảo Vảy Ngược".into(), self.dq_co(0)), "ngu" => { let n = (0..6).filter(|&i| self.dq_co(i)).count(); (format!("Gom đủ sáu chí bảo ({n}/6)"), n >= 6) }
             _ => (String::new(), true),
         }
     }
@@ -123,14 +127,14 @@ mod thu {
     use super::*;
     #[test]
     fn thien_y_dung_luat() {
-        for w in SY.windows(2) { assert!(w[0].b <= w[1].b); } for b in 0..6 { assert_eq!(SY.iter().filter(|s| s.b == b).count(), 4); } let mut k: Vec<&str> = SY.iter().map(|s| s.k).collect(); k.sort(); k.dedup(); assert_eq!(k.len(), 24); for s in SY.iter() { assert!(s.v.0.is_empty() || crate::hinh::o(s.v.0).is_some(), "thiếu tranh {} của {}", s.v.0, s.n); }
+        for w in SY.windows(2) { assert!(w[0].b <= w[1].b); } for b in 0..7 { assert_eq!(SY.iter().filter(|s| s.b == b).count(), 4); } let mut k: Vec<&str> = SY.iter().map(|s| s.k).collect(); k.sort(); k.dedup(); assert_eq!(k.len(), 28); for s in SY.iter() { assert!(s.v.0.is_empty() || crate::hinh::o(s.v.0).is_some(), "thiếu tranh {} của {}", s.v.0, s.n); }
         let mut s = State::default(); for n in ["a", "b"] { let mut f = Fish::new("koi"); f.id = n.into(); f.s = vec![60.0; 6]; s.fish.push(f); } s.ti = 100.0; let j = tim("ngoc").unwrap();
         // chưa có thì không mặc được; may rồi mặc thì đúng phần trăm; mặc cho con khác thì con cũ cởi ra
         assert!(!s.sy_mac(0, j)); assert!(s.sy_mua(j)); assert!(!s.sy_mua(j)); assert_eq!(s.ti, 75.0); let b0 = s.fish[0].bst(); assert!(s.sy_mac(0, j)); let b1 = s.fish[0].bst(); for k in 0..4 { assert!((b1[k] / b0[k] - 1.06).abs() < 1e-9); } assert!(s.sy_mac(1, j)); assert!(s.fish[0].ao.is_empty() && s.fish[1].ao == "ngoc"); assert_eq!(s.fish[0].bst(), b0);
         // thêu sao cập nhật ngay cho con đang mặc, tối đa năm sao
         s.ti = 3000.0; for n in 1..=5 { assert!(s.sy_theu(j)); assert_eq!(s.fish[1].aos, n); } assert!(!s.sy_theu(j)); assert!((cong(j, 5) - 7.5).abs() < 1e-9);
         // bộ khó thì phải đạt điều kiện
-        let l = tim("lua").unwrap(); s.fish[0].ka = 0; s.fish[1].ka = 0; assert!(!s.sy_mua(l)); s.fish[0].ka = 2; assert!(s.sy_mua(l)); let kh = tim("khai").unwrap(); assert!(!s.sy_mua(kh)); s.ch = 25; assert!(s.sy_mua(kh)); for j in 0..24 { let (c, _) = s.sy_dk(j); assert_eq!(c.is_empty(), SY[j].b < 2, "{}", SY[j].n); }
+        let l = tim("lua").unwrap(); s.fish[0].ka = 0; s.fish[1].ka = 0; assert!(!s.sy_mua(l)); s.fish[0].ka = 2; assert!(s.sy_mua(l)); let kh = tim("khai").unwrap(); assert!(!s.sy_mua(kh)); s.ch = 25; assert!(s.sy_mua(kh)); for j in 0..28 { let (c, _) = s.sy_dk(j); assert_eq!(c.is_empty(), SY[j].b < 2, "{}", SY[j].n); }
         // chấm nhắc: có bộ chưa ai mặc, hoặc may được bộ bậc cao hơn mọi bộ đang có; ngoài ra thì im
         { let mut b = State::default(); b.fish.push(Fish::new("koi")); assert!(!b.sy_bao(0)); b.ti = 8.0; assert!(b.sy_bao(0)); b.sy.insert("cham".into(), 0); b.ti = 0.0; assert!(b.sy_bao(0)); b.sy_mac(0, tim("cham").unwrap()); assert!(!b.sy_bao(0)); b.ti = 24.0; assert!(!b.sy_bao(0)); b.ti = 25.0; assert!(b.sy_bao(0)); }
         // bản lưu cũ
@@ -138,7 +142,7 @@ mod thu {
     }
     #[test]
     fn du_bo_phap_bao() {
-        let mut f = Fish::new("koi"); f.s = vec![60.0; 6]; let e = |i: usize, r: usize| Equip { i, r, v: 10.0, p: 0 }; assert_eq!(du_bo(&f).0, 0.0); for i in 0..2 { f.eq.insert(i.to_string(), e(i, 3)); } assert_eq!(du_bo(&f).0, 0.0); f.eq.insert("3".into(), e(3, 1)); assert_eq!(du_bo(&f), (2.5, 3, 1)); f.eq.insert("4".into(), e(4, 3)); assert_eq!(du_bo(&f), (3.5, 3, 3)); f.eq.insert("5".into(), e(5, 2)); f.eq.insert("2".into(), e(2, 4)); assert_eq!(du_bo(&f), (6.0, 6, 1));
+        let mut f = Fish::new("koi"); f.s = vec![60.0; 6]; let e = |i: usize, r: usize| Equip { i, r, v: 10.0, p: 0, ..Default::default() }; assert_eq!(du_bo(&f).0, 0.0); for i in 0..2 { f.eq.insert(i.to_string(), e(i, 3)); } assert_eq!(du_bo(&f).0, 0.0); f.eq.insert("3".into(), e(3, 1)); assert_eq!(du_bo(&f), (2.5, 3, 1)); f.eq.insert("4".into(), e(4, 3)); assert_eq!(du_bo(&f), (3.5, 3, 3)); f.eq.insert("5".into(), e(5, 2)); f.eq.insert("2".into(), e(2, 4)); assert_eq!(du_bo(&f), (6.0, 6, 1));
         // sáu món cộng đúng sáu chỉ số
         let mut g = Fish::new("koi"); g.s = vec![60.0; 6]; for i in 0..6 { let k = EQS[i]; let a = g.sv(k); g.eq.insert(i.to_string(), e(i, 0)); assert_eq!(g.sv(k), a + 10.0, "{}", EQN[i]); }
     }

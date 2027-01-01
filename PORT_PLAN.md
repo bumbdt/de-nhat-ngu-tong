@@ -402,3 +402,12 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - `sound.rs`: mỗi tên vài bản, không phát lại trong 45 ms, tên nào rung máy thì ghi ở `rung_cua`. Test `du_tieng` bắt tên thiếu. Tiếng mới: `gam`, `chieng`, `crit`, `loi`, `deo`, `ren`, `tick`.
 - `Battle.amc` là hàng chờ tiếng bạo kích theo độ trễ của đòn. `State.rung0` = 1 là tắt rung. Java `ngRung`, quyền VIBRATE.
 - `vendor/quad-snd/mixer.rs`: ép mềm khi nhiều tiếng chồng nhau, đổi tần số bằng nội suy bậc ba.
+
+## 1.37.0 (mã 63): trang bị mới
+- `src/bo.rs`: luật của trang bị. `Equip` thêm `l` cấp, `b` bộ, `a` ẩn văn, `d` chí bảo, `m` thang chỉ số (0 là bản cũ, `doi_cu` đổi một lần lúc nạp). Gốc `NEN`, cấp tối đa `CAP`, trị số = gốc x (1 + 1,5% mỗi cấp + 10% mỗi lần cường hóa).
+- Ẩn văn, bộ, chí bảo quy về `Pt` (dùng chung với phúc bí cảnh) bằng `bo::tong`, gắn ở `Unit.pt`. Trận đọc `pt_cua(a)` = phúc của đội + đồ của con đó. Máu, công, tốc cộng thẳng trong `bst`; phần còn lại vào chiến lực qua `cp_x`.
+- Tinh hoa `State.tinh` từ phân giải và bí cảnh; mảnh chí bảo `State.manh["dq<ô>"]`, đủ 60 thì ghép. Chí bảo không bán, không phân giải được.
+- Hình: `dq0..5`, khung `vien7`, vòng `yngu ydem yguong ybut`. Đủ bộ sáu món thì `Gfx::linh_thu` vẽ linh thú sau lưng. Skin bậc 6 dùng chất liệu 23..26 trong `yk`.
+- Mô phỏng 30 ngày: nhịp qua chương không đổi so với 1.36.
+- Thử: NGU_PANEL=do NGU_BO=1..9, NGU_Y cuộn trang, ao3 là skin độc bản.
+- Bốn skin độc bản (chất liệu 23–26) nằm trong shader thứ tư `BO_DQ` của `bosh.rs`. Gộp chung thì shader thiên y cần 48 thanh ghi (2 đợt) thay vì 24 (4 đợt). Trong `yk`, các nhánh phải xếp theo số tăng dần vì `gop_yk` đếm theo thứ tự dòng.

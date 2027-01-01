@@ -64,7 +64,7 @@ pub const TIT: [(&str, f64); 7] = [("Tiểu môn", 1e4), ("Tam lưu tông", 1e5)
 pub const WH: [(&str, f64, &str); 8] = [("Hạ thạch", 28.0, "#5c4a26"), ("5 ngọc", 18.0, "#1f4a4a"), ("3 thuốc", 15.0, "#33502f"), ("Bùa", 14.0, "#5a3344"), ("Pháp bảo", 11.0, "#6a4a20"), ("Linh noãn Thánh phẩm", 8.0, "#3f3868"), ("60 ngọc", 4.0, "#264566"), ("Linh noãn Tiên sự kiện", 2.0, "#7a2c22")];
 pub fn en_x(e: &Equip) -> f64 { (1500.0 * 1.6f64.powi(e.p as i32) * (1.0 + e.r as f64) / 100.0).round() * 100.0 }
 pub fn en_p(e: &Equip) -> f64 { [100.0, 100.0, 95.0, 90.0, 80.0, 70.0, 60.0, 55.0, 50.0, 45.0, 40.0, 35.0, 30.0, 25.0, 20.0, 0.0][(e.p as usize).min(15)] }
-pub fn eq_x(e: &Equip) -> f64 { (U[e.r] * (1.5 + e.v / 12.0) * (1.0 + 0.15 * e.p as f64)).round().max(1.0) }
+pub fn eq_x(e: &Equip) -> f64 { (U[e.r] * (1.5 + (7.0 + 7.0 * e.r as f64) * e.tot() / 12.0) * (1.0 + 0.15 * e.p as f64)).round().max(1.0) }
 
 /// càng lên cao, một cấp càng cần nhiều quái: 40 con ở Phàm ngư, khoảng 160 ở Tiên Đế, 560 ở Chân Tiên
 pub fn cham(c: u32) -> f64 { 1.0 + (c as f64 / 9.0).powf(1.6) }
@@ -157,17 +157,17 @@ impl State {
     }
     pub fn smash(&mut self, x: usize) -> String {
         let mut n = 0; let mut o = [0i64; 7]; let mut keep = vec![];
-        for e in std::mem::take(&mut self.bag) { if e.r <= x { let q = 2 + e.p as i64; o[e.r] += q; n += 1; } else { keep.push(e); } }
-        self.bag = keep;
+        let mut th = 0.0; for e in std::mem::take(&mut self.bag) { if e.r <= x && e.d == 0 { let q = 2 + e.p as i64; o[e.r] += q; n += 1; th += e.ra(); } else { keep.push(e); } }
+        self.bag = keep; self.tinh += th;
         for r_ in 0..7 { if o[r_] > 0 { self.put("khoang", r_, o[r_]); } }
         if n == 0 { return String::new(); }
-        format!("Đập {} món, được {}", n, (0..7).filter(|&r_| o[r_] > 0).map(|r_| format!("{} {}", o[r_], KN[r_])).collect::<Vec<_>>().join(", "))
+        format!("Phân giải {} món, được {} tinh hoa, {}", n, fmt_num(th), (0..7).filter(|&r_| o[r_] > 0).map(|r_| format!("{} {}", o[r_], KN[r_])).collect::<Vec<_>>().join(", "))
     }
     pub fn th_off(&self, t: usize) -> Vec<(String, Equip)> {
         let sl = (now_ms() / 1.8e6).floor() as u64;
         (0..4).map(|j| {
             let rr = (t + if hsh(((sl % 9973) + j * 7) as f64, (t * 13 + 5) as f64) < 0.15 { 1 } else { 0 }).min(6);
-            (format!("{}-{}-{}", sl, t, j), Equip { i: (j % 3) as usize, r: rr, v: (4.0 + rr as f64 * 7.0 + hsh((j + 3) as f64, ((sl % 991) + t as u64) as f64) * 6.0).round(), p: 0 })
+            (format!("{}-{}-{}", sl, t, j), { let q = hsh((j + 3) as f64, ((sl % 991) + t as u64) as f64); let mut e = Equip { i: (j % 3) as usize, r: rr, v: (crate::bo::NEN[rr] * (0.9 + 0.25 * q)).round(), l: 1, m: 1, ..Default::default() }; for n in 0..3u64 { e.a.push((((sl + j * 5 + n * 4) % 13) as u8, (hsh((j + n) as f64, (sl % 877) as f64) * 100.0) as u8)); } if rr >= 2 && q > 0.6 { e.b = 1 + ((sl + j) % 8) as u8; } e })
         }).collect()
     }
     // ---- động phủ ----

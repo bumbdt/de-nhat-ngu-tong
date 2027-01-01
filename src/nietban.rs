@@ -12,7 +12,7 @@ pub const NB_LUA: [i64; 6] = [1, 2, 4, 6, 8, 10];
 /// thua tâm ma thì dưỡng thương bao lâu mới thử lại (ms)
 pub const NB_CHO: f64 = 12.0 * 3.6e6;
 /// tâm ma mạnh hơn thân xác bao nhiêu, theo phẩm hiện tại
-pub const TAM: [f64; 6] = [1.25, 1.30, 1.50, 1.65, 1.60, 1.65];
+pub const TAM: [f64; 6] = [1.25, 1.30, 1.50, 1.65, 1.60, 1.74];
 
 impl State {
     /// vật liệu: bậc, Niết Bàn Hỏa, yêu hồn, thảo dược
@@ -68,7 +68,7 @@ mod thu {
     fn tam_ma_vua_suc() { // không pháp bảo thì khó, có pháp bảo hợp cấp thì thắng quá nửa; lấy trung bình trên nhiều con vì mỗi con một bộ tuyệt kỹ
         macroquad::rand::srand(5); let do_ = std::env::var("NB_DO").is_ok(); for r in 0..6 {
             let danh = |s: &State, m: f64| { let mut w = 0; for _ in 0..15 { let mut b = s.nb_tran(0); for u in b.u.iter_mut().filter(|u| u.foe) { u.hp *= m; u.max = u.hp; u.atk *= m; u.lin *= m; } let mut n = 0; while b.end == 0 && n < 4000 { b.cut.0 = 0.0; b.step(0.05, true); n += 1; } if b.end == 1 { w += 1; } } w as f64 / 15.0 };
-            let t = t_of_c(NB_CG[r]); let l: Vec<(State, State)> = (0..24).map(|_| { let mut s = State::default(); s.fish[0] = ca(r, NB_CG[r]); let mut c = State::default(); c.fish[0] = s.fish[0].clone(); for i in 0..3 { c.fish[0].eq.insert(i.to_string(), Equip { i, r: t, v: 7.0 + t as f64 * 7.0, p: 2 }); } (s, c) }).collect();
+            let t = t_of_c(NB_CG[r]); let l: Vec<(State, State)> = (0..24).map(|_| { let mut s = State::default(); s.fish[0] = ca(r, NB_CG[r]); let mut c = State::default(); c.fish[0] = s.fish[0].clone(); for i in 0..3 { c.fish[0].eq.insert(i.to_string(), Equip { i, r: t, v: crate::bo::NEN[t], p: 2, l: 5, m: 1, ..Default::default() }); } (s, c) }).collect();
             let tb = |co: bool, m: f64| l.iter().map(|x| danh(if co { &x.1 } else { &x.0 }, m)).sum::<f64>() / l.len() as f64; let (a, b) = (tb(false, 1.0), tb(true, 1.0)); println!("phẩm {} cg {}: không đồ {:.2}, có đồ {:.2}", r, NB_CG[r], a, b);
             if do_ { for co in [true, false] { println!("   {} {}", if co { "có đồ" } else { "không đồ" }, [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5].iter().map(|&m| format!("{:.2}:{:.0}%", TAM[r] * m, tb(co, m) * 100.0)).collect::<Vec<_>>().join(" ")); } }
             assert!(b > a + 0.10 && b > 0.45 && a < 0.45, "phẩm {}: không đồ {:.2}, có đồ {:.2}", r, a, b); }

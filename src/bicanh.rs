@@ -90,7 +90,11 @@ pub const CHU: [(&str, &str); 5] = [("Kim Qua", "Mỗi lần bạo kích đượ
 pub const HIEM: [&str; 4] = ["", "Thường", "Hiếm", "Cực hiếm"];
 /// tổng tác dụng của các phúc đang có, trận đấu đọc trực tiếp
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Pt { pub cong: f64, pub mau: f64, pub toc: f64, pub kh: f64, pub no0: f64, pub bao: f64, pub baos: f64, pub day: f64, pub ket: f64, pub kep: f64, pub hut: f64, pub giay: f64, pub nog: f64, pub cham: f64, pub tky: f64, pub dot: f64, pub lieu: f64, pub thieu: f64, pub giap: f64, pub gai: f64, pub thap: f64, pub kct: f64, pub xuan: f64, pub song: bool, pub ch: [bool; 5] }
+pub struct Pt { pub cong: f64, pub mau: f64, pub toc: f64, pub kh: f64, pub no0: f64, pub bao: f64, pub baos: f64, pub day: f64, pub ket: f64, pub kep: f64, pub hut: f64, pub giay: f64, pub nog: f64, pub cham: f64, pub tky: f64, pub dot: f64, pub lieu: f64, pub thieu: f64, pub giap: f64, pub gai: f64, pub thap: f64, pub kct: f64, pub xuan: f64, pub song: bool, pub ch: [bool; 5],
+    /** chỉ có ở trang bị (bo.rs): bạo kích đánh lan, hạ gục thì đầy nộ, đứng dậy một lần, tuyệt kỹ xong đầy nộ lại, cả đội hồi máu mỗi 8 giây, vạn ngư mỗi 12 giây, tránh đòn (phần trăm), tránh được thì đòn kế bạo kích */ pub lan: f64, pub gie: bool, pub hsr: f64, pub lap: f64, pub chia: f64, pub mua: f64, pub ne: f64, pub dn: bool }
+impl Pt {
+    pub fn cong_(&self, o: &Pt) -> Pt { let mut c = self.ch; for e in 0..5 { c[e] |= o.ch[e]; } Pt { cong: self.cong + o.cong, mau: self.mau + o.mau, toc: self.toc + o.toc, kh: self.kh + o.kh, no0: self.no0 + o.no0, bao: self.bao + o.bao, baos: self.baos + o.baos, day: self.day + o.day, ket: self.ket + o.ket, kep: self.kep + o.kep, hut: self.hut + o.hut, giay: self.giay + o.giay, nog: self.nog + o.nog, cham: self.cham + o.cham, tky: self.tky + o.tky, dot: self.dot + o.dot, lieu: self.lieu + o.lieu, thieu: self.thieu + o.thieu, giap: 1.0 - (1.0 - self.giap) * (1.0 - o.giap), gai: self.gai + o.gai, thap: self.thap + o.thap, kct: self.kct + o.kct, xuan: self.xuan + o.xuan, song: self.song, ch: c, lan: self.lan + o.lan, gie: self.gie || o.gie, hsr: o.hsr, lap: self.lap + o.lap, chia: o.chia, mua: o.mua, ne: self.ne + o.ne, dn: self.dn || o.dn } }
+}
 pub fn phuc_tong(l: &[u8], nguong: usize) -> Pt {
     let mut p = Pt::default(); let mut dem = [0usize; 5];
     for &j in l { let j = j as usize; if j >= PH.len() { continue; } dem[PH[j].e] += 1; match j { 0 => p.bao += 0.12, 1 => p.day += 0.25, 2 => p.ket += 0.40, 3 => p.kep += 0.25, 4 => { p.bao += 0.10; p.baos += 0.60; } 5 => p.xuan += 0.12, 6 => p.mau += 0.18, 7 => p.hut += 0.08, 8 => p.song = true, 9 => p.giay += 0.01,
@@ -329,6 +333,7 @@ impl State {
         let tr = b.di.len() as f64 / TANG as f64; for id in &b.ids { if let Some(i) = self.find(id) { let f = &mut self.fish[i]; let x = f.need() * 0.14 * tr; State::add_exp(f, x); f.tm += 2.0; } }
         if b.cho == THANG { let n = [1.0, 2.0, 3.0][b.d.min(2)] + if moi { [2.0, 3.0, 5.0][b.d.min(2)] } else { 0.0 }; self.ti += n; o.push(("ti".into(), format!("{} Thiên Ti", n))); }
         if b.cho == THANG { let j = (r() * crate::loaikiep::THUONG_ as f64) as usize % crate::loaikiep::THUONG_; let n = if b.d >= 2 { 2 } else { 1 }; self.put(&crate::loaikiep::vk_khoa(j), t, n); o.push((crate::loaikiep::vk_khoa(j), format!("{} {}", n, crate::loaikiep::vk_ten(j, t)))); }
+        if b.cho == THANG { let th = (20.0 * 1.6f64.powi(t as i32) * (1.0 + b.d as f64)).round(); self.tinh += th; o.push(("khoang4".into(), format!("{} tinh hoa", fmt_num(th)))); if b.d >= 1 { let s = self.dq_them(b.i % 6, [0, 2, 5][b.d.min(2)]); o.push((format!("dq{}", b.i % 6), s)); } }
         let mut sao = None; if b.cho == THANG { self.st_add("bithang", 1.0); let s = b.d as u8 + 1; if moi { if self.dvt.len() < SO { self.dvt.resize(SO, 0); } self.dvt[b.i] = s; sao = Some((b.i, s)); self.push_mods(); } } (o, sao)
     }
     /// quét nhanh độ khó đã qua: tính quà như đi hết một chuyến, không phải đánh

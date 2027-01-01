@@ -300,7 +300,7 @@ impl App {
         let hon = self.lkh; let rr = (tt + if hon { 1 } else { 0 }).min(6); let m = if hon { 1.25 } else { 1.0 };
         for i in 0..EQN.len() {
             let can: Vec<(String, i64, i64)> = CR[i].iter().map(|(k, v)| (format!("{}{}", k, tt), self.st.has(k, tt), *v as i64)).collect(); let ok = self.st.lk_ok(i, tt, hon);
-            let l = da::the_hinh(ui, 58.0, 58.0, da::THE, None, &[("Rèn", ok, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{} +{} đến {}", EQN[i], ((4 + rr * 7) as f64 * m).round(), ((10 + rr * 7) as f64 * m).round())).size(14.5)); da::vien(ui, rk_name(rr), rk_color(rr)); can_do(ui, &can); });
+            let l = da::the_hinh(ui, 58.0, 58.0, da::THE, None, &[("Rèn", ok, K::Vang)], false, |ui| { ui.label(RichText::new(format!("{} +{} đến {}", EQN[i], (crate::bo::NEN[rr] * 0.90 * m).round(), (crate::bo::NEN[rr] * 1.15 * m).round())).size(14.5)); da::vien(ui, rk_name(rr), rk_color(rr)); can_do(ui, &can); });
             da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", i, rr), rk_color(rr), "", true);
             if l.nut.is_some() { if let Some(e) = self.st.forge(i, tt, hon) { self.say(format!("Rèn được {} {} +{}. Vào Túi đồ để trang bị.", EQN[i], rk_name(e.r), e.v)); self.st.save(); } }
         }
@@ -308,8 +308,8 @@ impl App {
         // vật hộ kiếp của đội ra trận và các con đang chờ
         let mut l: Vec<usize> = (0..self.st.fish.len()).filter(|&i| { let f = &self.st.fish[i]; !State::vk_mien(f) && f.cg < CG_MAX && (f.full9() || self.st.team.contains(&f.id)) }).collect(); l.sort_by_key(|&i| { let f = &self.st.fish[i]; (!self.st.team.contains(&f.id), !f.full9(), std::cmp::Reverse(f.cg)) }); l.truncate(8);
         if !l.is_empty() { h2(ui, "Vật hộ kiếp"); note(ui, "Thiếu vật này thì thiên kiếp không giáng. Đội ra trận xếp trước, tự độ kiếp cũng để dành nguyên liệu cho đội trước."); for i in l { self.the_vk(ui, i, true); } }
-        h2(ui, "Phân giải"); note(ui, "Đập pháp bảo trong kho thành khoáng thạch cùng phẩm. Đồ đang mặc trên cá không bị đập."); let mut dap = None;
-        for xr in 0..5usize { let n = self.st.bag.iter().filter(|e| e.r <= xr).count(); if n == 0 && xr > 0 && self.st.bag.iter().filter(|e| e.r == xr).count() == 0 { continue; } if row_c(ui, &format!("khoang{}", xr), rk_color(xr), &format!("Đồ {}{}", TN[xr], if xr > 0 { " trở xuống" } else { "" }), &format!("{} món trong kho", n), "Đập", n > 0) { dap = Some(xr); } }
+        h2(ui, "Phân giải"); note(ui, "Biến trang bị thừa trong kho thành tinh hoa để lên cấp món đang dùng, kèm khoáng thạch. Đồ đang mặc và chí bảo không bị đụng tới."); let mut dap = None;
+        for xr in 0..6usize { let n = self.st.bag.iter().filter(|e| e.r <= xr && e.d == 0).count(); if n == 0 && xr > 0 && self.st.bag.iter().filter(|e| e.r == xr).count() == 0 { continue; } if row_c(ui, &format!("khoang{}", xr), rk_color(xr), &format!("Đồ {}{}", TN[xr], if xr > 0 { " trở xuống" } else { "" }), &format!("{} món, được {} tinh hoa", n, fmt_num(self.st.bag.iter().filter(|e| e.r <= xr && e.d == 0).map(|e| e.ra()).sum::<f64>())), "Phân giải", n > 0) { dap = Some(xr); } }
         if let Some(xr) = dap { let m = self.st.smash(xr); self.say(m); self.st.save(); }
     }
     /// hai đội đối mặt: bên trái đội mình, bên phải địch, giữa là chiến lực
@@ -446,7 +446,7 @@ impl App {
         if self.st.adm > 0 {
             h2(ui, "Quản trị");
             note(ui, "Chỉ chủ game dùng. Mọi tính năng đã mở, không cần đạt cảnh giới.");
-            for (k, n) in [("tien", "Thêm tài nguyên"), ("skin", "Mở hết 24 skin"), ("trung", "Thêm 3 linh noãn"), ("cap", "Mọi đệ tử lên 10 cấp"), ("ngay", "Làm mới nhiệm vụ hôm nay"), ("tat", "Tắt quyền quản trị")] {
+            for (k, n) in [("tien", "Thêm tài nguyên"), ("skin", "Mở hết 28 skin"), ("do", "Nhận trọn một bộ linh thú Tiên phẩm"), ("dq", "Nhận đủ 6 chí bảo độc bản"), ("do15", "Trang bị của đội lên +15, cấp tối đa"), ("tinh", "Thêm 100 nghìn tinh hoa, đủ mọi mảnh"), ("trung", "Thêm 3 linh noãn"), ("cap", "Mọi đệ tử lên 10 cấp"), ("ngay", "Làm mới nhiệm vụ hôm nay"), ("tat", "Tắt quyền quản trị")] {
                 if wide(ui, n, true, false) { let m = self.st.adm_do(k); self.st.save(); self.say(m); }
             }
         }
@@ -471,9 +471,9 @@ impl App {
                 if idx.is_empty() { trong(ui, "f_kho", "Chưa có pháp bảo nào. Pháp bảo rơi từ tháp, trùm và lịch luyện, hoặc tự rèn ở Luyện Khí Các."); return; }
                 note(ui, &format!("{} pháp bảo. Chạm vào một món để xem, trang bị cho cá hoặc bán.", self.st.bag.len()));
                 if let Some(j) = self.tc.filter(|&j| j < self.st.bag.len()) {
-                    let e = self.st.bag[j].clone(); let gia = format!("Bán {} {}", fmt_num(eq_x(&e)), CU[GT[e.r]]); let (d0, d1) = (EQN[e.i], crate::trangbi::ten_cs(e.i));
-                    let l = da::the_hinh(ui, 64.0, 64.0, da::VANG, Some((rgb(0x3a4a34), rgb(0x1c2c26))), &[(if self.tmac { "Đang chọn cá" } else { "Trang bị" }, !self.tmac, K::Vang), (&gia, true, K::Xanh)], false, |ui| { ui.label(RichText::new(format!("{}{}", d0, if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(16.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(&crate::trangbi::bt_cs(e.i), format!("{} +{}", d1, e.val()))], 13.0, C_GREEN); });
-                    da::o_song(ui.clip_rect(), l.anh, &format!("eq{}{}", e.i, e.r), e.i, e.r, e.p, rk_color(e.r), ""); self.the_lv(ui, e.i, e.r, e.p);
+                    let e = self.st.bag[j].clone(); let gia = format!("Bán {} {}", fmt_num(eq_x(&e)), CU[GT[e.r]]); let d1 = crate::trangbi::ten_cs(e.i);
+                    let l = da::the_hinh(ui, 64.0, 64.0, da::VANG, Some((rgb(0x3a4a34), rgb(0x1c2c26))), &[(if self.tmac { "Đang chọn cá" } else { "Trang bị" }, !self.tmac, K::Vang), (&gia, e.d == 0, K::Xanh)], false, |ui| { crate::trangbi::ten_mon(ui, &e); da::dong(ui, &[(&crate::trangbi::bt_cs(e.i), format!("{} +{}", d1, fmt_num(e.val()))), ("u_len", format!("Cấp {}/{}", e.cv(), e.cap()))], 13.0, C_GREEN); if e.b > 0 { note(ui, &format!("Bộ {}", crate::bo::BO[(e.b as usize).min(crate::bo::DE)].t)); } });
+                    da::o_song(ui.clip_rect(), l.anh, &e.hinh(), e.i, e.bac(), e.p, rk_color(e.r), ""); self.the_lv(ui, e.i, e.r, e.p);
                     match l.nut { Some(0) => self.tmac = true, Some(1) => { let e = self.st.bag.remove(j); self.st.add_l(eq_x(&e), GT[e.r]); self.st.st_add("ban", 1.0); self.tc = None; self.tmac = false; self.st.save(); return; } _ => {} }
                     if self.tmac {
                         let i = e.i; let mut ca: Vec<usize> = (0..self.st.fish.len()).collect(); ca.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap());
@@ -484,7 +484,7 @@ impl App {
                     }
                 } else { self.tc = None; self.tmac = false; }
                 let cu = self.tc; let mut hit = None; let bag = &self.st.bag;
-                da::luoi(ui, 5, idx.len(), 66.0, |ui, k, r| { let j = idx[k]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("pb", k)), eg::Sense::click()); reg(&q, EQN[e.i], true); if q.clicked() { sfx("tap"); hit = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(62.0); let o = eg::Rect::from_center_size(r.center(), eg::vec2(z, z)); if cu == Some(j) { da::khoi(cat, o.expand(2.5), da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); } da::o_song(cat, o, &format!("eq{}{}", e.i, e.r), e.i, e.r, e.p, rk_color(e.r), &format!("+{}", e.val())); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 1.0, o.min.y + 6.0, 10.5, rgb(0x35200a), 0.0, Some(rgb(0xf3cb6b))); } });
+                da::luoi(ui, 5, idx.len(), 66.0, |ui, k, r| { let j = idx[k]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("pb", k)), eg::Sense::click()); reg(&q, EQN[e.i], true); if q.clicked() { sfx("tap"); hit = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(62.0); let o = eg::Rect::from_center_size(r.center(), eg::vec2(z, z)); if cu == Some(j) { da::khoi(cat, o.expand(2.5), da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); } da::o_song(cat, o, &e.hinh(), e.i, e.bac(), e.p, rk_color(e.r), &format!("+{}", e.val())); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 1.0, o.min.y + 6.0, 10.5, rgb(0x35200a), 0.0, Some(rgb(0xf3cb6b))); } crate::trangbi::dau_bo(cat, o, e); });
                 if let Some(j) = hit { self.tmac = false; self.tc = if cu == Some(j) { None } else { Some(j) }; }
             }
             1 => {

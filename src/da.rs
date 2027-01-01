@@ -99,7 +99,7 @@ pub fn dat(i: usize, cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) {
 pub fn khoi(cat: eg::Rect, r: eg::Rect, st: f32, c: Color, c2: Color) { if cat.intersects(r) { DUOI.with(|v| v.borrow_mut().push(Khoi { cat, r, st, c, c2 })); } }
 fn o_vuong(x: f32, y: f32, z: f32) -> eg::Rect { eg::Rect::from_center_size(eg::pos2(x, y), eg::vec2(z, z)) }
 /// biểu tượng nằm ở bộ tranh chiêu: vật hộ kiếp (vk3_4: loại 3 phẩm 4, bỏ phần phẩm đi), pháp bảo (eq03: phi kiếm phẩm 3), Thiên Ti, thiên y
-fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else if matches!(bt, "f_rung" | "ti" | "ao" | "dtr" | "xtr" | "tto") || bt.len() == 4 && bt.starts_with("eq") { Some(bt) } else { None } }
+fn tranh_vk(bt: &str) -> Option<&str> { if bt.starts_with("vk") { bt.split('_').next() } else if matches!(bt, "f_rung" | "ti" | "ao" | "dtr" | "xtr" | "tto") || bt.len() == 4 && bt.starts_with("eq") || bt.len() == 3 && bt.starts_with("dq") { Some(bt) } else { None } }
 #[cfg(test)]
 fn co_bt(k: &str) -> bool { tranh_vk(k).map_or_else(|| o_bt(k).is_some(), |v| crate::hinh::o(v).is_some()) }
 pub fn hinh(cat: eg::Rect, bt: &str, x: f32, y: f32, z: f32, a: f32, xam: f32) { if let Some(k) = tranh_vk(bt) { return hinh_ch(cat, k, x, y, z, if xam > 0.0 { Color::new(0.42, 0.50, 0.54, a) } else { Color::new(1.0, 1.0, 1.0, a) }, false); } if !bt.is_empty() && cat.intersects(o_vuong(x, y, z)) { TREN.with(|v| v.borrow_mut().push((cat, Tren::Bt { bt: bt.into(), x, y, z, a, xam }))); } }
@@ -129,7 +129,7 @@ pub fn o_tai(cat: eg::Rect, r: eg::Rect, ten: &str, c: Color, sl: &str, sang: bo
     if let (true, Some(d)) = (sang, ten.strip_prefix("eq").map(|q| q.as_bytes()).filter(|q| q.len() == 2)) { return o_song(cat, r, ten, (d[0] - b'0') as usize, (d[1] - b'0') as usize, 0, c, sl); } khoi(cat, r, O_DO, if sang { c } else { mix(c, rgb(0x2a383b), 0.7) }, c); let z = r.width().min(r.height()); hinh(cat, ten, r.center().x, r.center().y, z * 0.88, if sang { 1.0 } else { 0.55 }, if sang { 0.0 } else { 1.0 }); if !sl.is_empty() { de_chu(cat, sl, r.max.x - 1.0, r.max.y - 5.0, 11.0, WHITE, 1.0, Some(rgb(0x14262b))); } }
 /// ô trang bị có hiệu ứng riêng theo loại i (6 công pháp, 7 trang phục), phẩm rk và cấp cường hóa p
 pub fn o_song(cat: eg::Rect, r: eg::Rect, ten: &str, i: usize, rk: usize, p: u32, c: Color, sl: &str) {
-    if r.width() < 40.0 { let z = r.width().min(r.height()); khoi(cat, r, O_DO, c, c); hinh(cat, ten, r.center().x, r.center().y, z * 0.88, 1.0, 0.0); } else { let g = r.shrink2(r.size() * (1.0 - crate::mac::long_o(i, rk)) * 0.5); let long = g.shrink(2.0); khoi(cat, g, O_DO, c, mix(c, crate::mac::mau_do(rk), 0.5)); if cat.intersects(r) { TREN.with(|v| { let mut v = v.borrow_mut(); for (k, vien) in [(cat.intersect(long), false), (cat, true)] { v.push((k, Tren::Do { t: ten.into(), r, i, rk, p, vien })); } }); } }
+    if r.width() < 40.0 { let z = r.width().min(r.height()); khoi(cat, r, O_DO, c, c); hinh(cat, ten, r.center().x, r.center().y, z * 0.88, 1.0, 0.0); } else { let g = r.shrink2(r.size() * (1.0 - crate::mac::long_o(i, rk)) * 0.5); let long = g.shrink(2.0); khoi(cat, g, O_DO, c, mix(c, crate::mac::mau_do(rk.min(6)), 0.5)); if cat.intersects(r) { TREN.with(|v| { let mut v = v.borrow_mut(); for (k, vien) in [(cat.intersect(long), false), (cat, true)] { v.push((k, Tren::Do { t: ten.into(), r, i, rk, p, vien })); } }); } }
     if !sl.is_empty() { de_chu(cat, sl, r.max.x - 1.0, r.max.y - 5.0, 11.0, WHITE, 1.0, Some(rgb(0x14262b))); }
 }
 /// lưới ô cùng cỡ: các cột luôn thẳng hàng, không bao giờ tràn mép

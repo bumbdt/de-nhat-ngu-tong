@@ -33,12 +33,13 @@ pub const UY: [(usize, &str, &str); 4] = [
 ];
 /// uy và linh văn không nằm trong bốn chỉ số nhưng ra trận đáng thêm bấy nhiêu phần sức, đo bằng mophong::gia_uy; cộng vào chiến lực cho con số nói đúng sức thật
 const UY_X: [f64; 7] = [1.0, 1.0, 1.0, 1.02, 1.05, 1.32, 1.42]; const LV_X: [f64; 6] = [0.0012, 0.0012, 0.0078, 0.0043, 0.0010, 0.0029];
-pub fn cp_them(f: &Fish) -> f64 { UY_X[f.rk().min(6)] * (1.0 + f.eq.values().map(|e| lv_so(e.i, e.r, e.p) * LV_X[e.i.min(5)]).sum::<f64>()) }
+pub fn cp_them(f: &Fish) -> f64 { UY_X[f.rk().min(6)] * (1.0 + f.eq.values().map(|e| lv_so(e.i, e.r, e.p) * LV_X[e.i.min(5)]).sum::<f64>()) * crate::bo::cp_x(&crate::bo::tong(f)) }
 const KHIEN: f64 = 0.10; const YEU: (f64, f64) = (10.0, 0.08); const DAY: f64 = 0.30; const NHAT: f64 = 0.60;
 
 impl Battle {
     /// lúc vào trận: nộ của Tụ linh, uy của từng con
     pub fn uy_vao(&mut self) {
+        self.bo_vao();
         for i in 0..self.u.len() {
             let u = &mut self.u[i]; if u.lv[2] > 0.0 { u.rg = (u.rg + u.lv[2]).min(100.0); } let (foe, uy) = (u.foe, u.uy);
             if uy >= 3 && !self.mt.nokh { u.sh = u.sh.max(u.max * KHIEN); } if uy >= 6 { u.rg = 100.0; }
@@ -65,7 +66,7 @@ impl Battle {
 mod thu {
     use super::*;
     fn ca(id: &str, rk: usize) -> Fish { let mut f = Fish::new("koi"); f.id = id.into(); f.cg = 12; f.lv = 125; f.hg = 90.0; f.le = "kim".into(); f.s = vec![60.0; 6]; f.g = Some(crate::fx::demo_gene("koi", rk, "scale", "", 0.0)); f }
-    fn deo(f: &mut Fish, i: usize, r: usize) { f.eq.insert(i.to_string(), Equip { i, r, v: 40.0, p: 0 }); }
+    fn deo(f: &mut Fish, i: usize, r: usize) { f.eq.insert(i.to_string(), Equip { i, r, v: 40.0, p: 0, ..Default::default() }); }
     fn tran(f: Fish) -> Battle { let mut e = ca("dich", 0); e.le = "kim".into(); let b = e.bst(); Battle::with_foes(0, vec![f], vec![crate::battle::unit(e, [b[0] * 50.0, b[1], b[2], b[3]], true, false)], None) }
     #[test]
     fn linh_van_co_that() {

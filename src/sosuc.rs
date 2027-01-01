@@ -21,7 +21,7 @@ pub fn cp_dich(u: &[Unit]) -> f64 { let mut l: Vec<(f64, f64)> = u.iter().filter
 /// chiến lực của một con cá đúng tầm ở cảnh giới c: phẩm và ba món pháp bảo của giai đoạn ấy
 pub fn cp_mau(c: u32) -> f64 {
     let t = crate::economy::t_of_c(c.max(1)); let mut f = Fish::new("koi"); f.cg = c; f.lv = c * 10 + 5; f.s = vec![46.0 + 2.0 * c as f64; 6]; f.pn = "luoi".into(); f.g = Some(crate::fx::demo_gene("koi", (t + 1).min(5), "scale", "", 0.0));
-    for k in 0..3usize { f.eq.insert(k.to_string(), Equip { i: k, r: t, v: 12.0 + 2.0 * c as f64, p: 2 }); } f.cp()
+    for k in 0..3usize { f.eq.insert(k.to_string(), Equip { i: k, r: t, v: crate::bo::NEN[t.min(6)], p: 2, l: (c / 3).max(1), m: 1, ..Default::default() }); } f.cp()
 }
 /// đội ba con ở cấp nào thì ngang chiến lực này
 pub fn cap_hop(dich: f64) -> u32 { (1..=CG_MAX).find(|&c| cp_mau(c) * 3.0 >= dich).unwrap_or(CG_MAX) * 10 }

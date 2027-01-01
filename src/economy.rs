@@ -173,7 +173,7 @@ impl State {
 }
 
 /// ba loại chính (công, máu, linh lực) dễ rơi hơn ba loại phụ
-pub fn mk_eq(rr: usize) -> Equip { Equip { i: if r() < 0.70 { macroquad::rand::gen_range(0, 3) } else { macroquad::rand::gen_range(3, 6) }, r: rr, v: (4.0 + rr as f64 * 7.0 + r() * 6.0).round(), p: 0 } }
+pub fn mk_eq(rr: usize) -> Equip { crate::bo::moi(if r() < 0.70 { macroquad::rand::gen_range(0, 3) } else { macroquad::rand::gen_range(3, 6) }, rr, r(), 0.30) }
 pub fn hsh(a: f64, b: f64) -> f64 { let x = (a * 127.1 + b * 311.7).sin() * 43758.5453; x - x.floor() }
 /// cảnh giới c thuộc giới nào
 pub fn gioi_c(c: u32) -> usize { crate::fish::GV_TRAN.iter().position(|z| c <= *z).unwrap_or(3) }

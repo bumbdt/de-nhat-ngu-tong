@@ -128,7 +128,11 @@ impl State {
     pub fn adm_do(&mut self, k: &str) -> String {
         match k {
             "tien" => { self.xu += 1e6; self.ngoc += 1000.0; if self.lt.len() < 4 { self.lt.resize(4, 0.0); } for g in 1..4 { self.lt[g] += 1e4; } for k in ["thao", "khoang", "yd", "hon"] { for t in 0..=self.max_tier() { self.put(k, t, 200); } } self.ti += 100.0; "Thêm 1 triệu hạ thạch, 1000 ngọc, 10 nghìn linh thạch mỗi giới, 200 nguyên liệu mỗi loại, 100 Thiên Ti.".into() }
-            "skin" => { for s in crate::skin::SY.iter() { self.sy.entry(s.k.into()).or_insert(0); } "Đã mở đủ 24 skin, vào Đệ tử, Trang bị, Skin để mặc.".into() }
+            "skin" => { for s in crate::skin::SY.iter() { self.sy.entry(s.k.into()).or_insert(0); } format!("Đã mở đủ {} skin, vào Đệ tử, Trang bị, Skin để mặc.", crate::skin::SY.len()) }
+            "do" => { let b = 1 + (self.st.get("adm_bo").copied().unwrap_or(0.0) as u8 % 8); self.st_add("adm_bo", 1.0); for i in 0..6 { let mut e = crate::bo::moi(i, 6, 1.0, 0.0); e.b = b; self.bag.push(e); } format!("Thêm sáu món bộ {} Tiên phẩm vào túi. Bấm nữa để nhận bộ kế.", crate::bo::BO[b as usize].t) }
+            "dq" => { let mut n = 0; for i in 0..6 { if !self.dq_co(i) { self.bag.push(crate::bo::chi_bao(i)); n += 1; } } if n == 0 { "Đã có đủ sáu chí bảo.".into() } else { format!("Thêm {} chí bảo độc bản vào túi.", n) } }
+            "do15" => { let l = self.team_a(); for j in l { for e in self.fish[j].eq.values_mut() { e.p = 15; e.l = e.cap(); } } "Mọi món đội ra trận đang đeo lên +15 và cấp tối đa.".into() }
+            "tinh" => { self.tinh += 1e5; for i in 0..6 { self.dq_them(i, 60); } "Thêm 100 nghìn tinh hoa và 60 mảnh mỗi chí bảo.".into() }
             "trung" => {
                 if self.fish.len() < 2 { return "Cần ít nhất 2 đệ tử để tạo linh noãn.".into(); }
                 for i in 0..3 { let mut e = crate::fish::kid(&self.fish[i % self.fish.len()], &self.fish[(i + 1) % self.fish.len()]); e.t = 0.0; self.eggs.push(e); }

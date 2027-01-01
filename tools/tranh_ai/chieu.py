@@ -17,7 +17,7 @@ NHO = {"tim", "k_nhan", "phu", "tho", "la", "docvu", "guong", "xich", "tuyet", "
 TO = {"k_ma", "k_de1", "k_de2", "k_de3", "k_dao", "k_hon", "song", "thuylong", "hoalong", "loilong", "phuong", "rong", "con", "mieng", "kiem", "cay", "mat", "hoalien", "lua", "nui"}
 
 
-def la_vat(t): return t.startswith(("vk", "eq", "khung", "vien")) or t in ("f_rung", "ti", "ao", "dtr", "xtr", "tto")
+def la_vat(t): return t.startswith(("vk", "eq", "dq", "khung", "vien")) or t in ("f_rung", "ti", "ao", "dtr", "xtr", "tto")
 
 
 def vat(p):
@@ -61,7 +61,7 @@ def tach(p, ten):
 
 def cat(a, ten):
     m = a[..., 3] > .06; ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; a = a[y0:y1, x0:x1]
-    z = 72 if ten.startswith("t_") else 300 if ten.startswith("khung") else 236 if ten.startswith("vien") else 150 if ten[:3] == "nen" and ten[3:].isdigit() else 132 if la_vat(ten) else CO["lon" if ten.startswith("ph") and ten[2:].isdigit() or ten == "daitran" else "nua" if ten == "tientu" else "nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    z = 72 if ten.startswith("t_") else 300 if ten.startswith("khung") else 380 if ten in ("yngu", "ydem", "yguong", "ybut") else 236 if ten.startswith("vien") else 150 if ten[:3] == "nen" and ten[3:].isdigit() else 132 if la_vat(ten) else CO["lon" if ten.startswith("ph") and ten[2:].isdigit() or ten == "daitran" else "nua" if ten == "tientu" else "nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
 
 
 def doc(d): return {os.path.basename(p)[:-4]: cat(tach(p, os.path.basename(p)[:-4]), os.path.basename(p)[:-4]) for p in sorted(glob.glob(d + "/*.png"))}
