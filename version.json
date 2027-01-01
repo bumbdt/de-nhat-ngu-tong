@@ -1,6 +1,6 @@
 {
- "code": 62,
- "name": "1.36.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.36.0.apk",
- "notes": "Âm thanh làm lại từ đầu: 61 tiếng trộn từ tiếng thu thật (kiếm, sấm, nước, lửa, chiêng, chuông) thay cho tiếng máy cũ. Mỗi hành một kiểu đòn, bạo kích có tiếng riêng, boss gầm khi vào trận, mỗi tiếng có vài bản nên đỡ lặp. Nhạc nền trong hơn. Điện thoại rung khi sét đánh, nổ lớn, bạo kích, boss gầm; tắt ở Hoạt động, mục Khác, Rung máy."
+ "code": 63,
+ "name": "1.37.0",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.37.0.apk",
+ "notes": "Trang bị làm lại: chỉ số giãn rõ theo phẩm, mỗi món có cấp riêng (Phàm tối đa 10, Tiên tối đa 50) lên bằng tinh hoa phân giải từ đồ thừa, chỉ số ẩn hiện ra ở +5, +10, +15. Tám bộ linh thú, đủ 2, 4, 6 món được thưởng, đủ sáu món thì linh thú hiện hình sau lưng. Sáu chí bảo độc bản và bốn skin độc bản, mỗi thứ chỉ có một. Quản trị có thêm nút nhận trang bị."
 }
