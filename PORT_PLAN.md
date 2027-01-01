@@ -382,3 +382,7 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - Boss: `quai_vien` (loại 28 với cờ 32) là viền lửa lấy từ độ che của tranh; `src/khung.rs` là khung trận, ba loại góc `khung1..3` trong `chieu.webp`. Trận boss không dùng `khung` chung (xem `run_legs`), thanh máu lùi vào 30.
 - Lưu: `src/moc.rs` ghi có ép xuống bộ nhớ, giữ mốc `moc_<phút>.json` cạnh tệp lưu, tệp chính hỏng thì lấy bản mới nhất đọc được, ghi hỏng hai lần liền thì báo người chơi.
 - Thử: NGU_PANEL=mac0..mac3 với NGU_RK, NGU_CH, NGU_LOAI. Máy vẽ và cargo không chạy cùng lúc được (thiếu bộ nhớ).
+
+## 1.34.1 (code 59): ô trang bị có hiệu ứng
+- `da::o_song` thay `o_tai` cho ô trang bị (tên `eq<loại><phẩm>` đi qua `o_tai` cũng tự chuyển), đẩy `Tren::Do` hai lượt: trong ô và viền. Vẽ ở `Gfx::o_do_ve` (`mac.rs`). Ô dưới 40 đơn vị hoặc khi `lq` thì đứng yên.
+- Thử: NGU_PANEL=do NGU_RK=9 (mỗi món một phẩm) hoặc 0..6, NGU_CH cường hóa.

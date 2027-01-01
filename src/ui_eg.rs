@@ -473,7 +473,7 @@ impl App {
                 if let Some(j) = self.tc.filter(|&j| j < self.st.bag.len()) {
                     let e = self.st.bag[j].clone(); let gia = format!("Bán {} {}", fmt_num(eq_x(&e)), CU[GT[e.r]]); let (d0, d1) = (EQN[e.i], crate::trangbi::ten_cs(e.i));
                     let l = da::the_hinh(ui, 64.0, 64.0, da::VANG, Some((rgb(0x3a4a34), rgb(0x1c2c26))), &[(if self.tmac { "Đang chọn cá" } else { "Trang bị" }, !self.tmac, K::Vang), (&gia, true, K::Xanh)], false, |ui| { ui.label(RichText::new(format!("{}{}", d0, if e.p > 0 { format!(" +{}", e.p) } else { String::new() })).size(16.0)); da::vien(ui, rk_name(e.r), rk_color(e.r)); da::dong(ui, &[(&crate::trangbi::bt_cs(e.i), format!("{} +{}", d1, e.val()))], 13.0, C_GREEN); });
-                    da::o_tai(ui.clip_rect(), l.anh, &format!("eq{}{}", e.i, e.r), rk_color(e.r), "", true); self.the_lv(ui, e.i, e.r, e.p);
+                    da::o_song(ui.clip_rect(), l.anh, &format!("eq{}{}", e.i, e.r), e.i, e.r, e.p, rk_color(e.r), ""); self.the_lv(ui, e.i, e.r, e.p);
                     match l.nut { Some(0) => self.tmac = true, Some(1) => { let e = self.st.bag.remove(j); self.st.add_l(eq_x(&e), GT[e.r]); self.st.st_add("ban", 1.0); self.tc = None; self.tmac = false; self.st.save(); return; } _ => {} }
                     if self.tmac {
                         let i = e.i; let mut ca: Vec<usize> = (0..self.st.fish.len()).collect(); ca.sort_by(|a, b| self.st.fish[*b].cp().partial_cmp(&self.st.fish[*a].cp()).unwrap());
@@ -484,7 +484,7 @@ impl App {
                     }
                 } else { self.tc = None; self.tmac = false; }
                 let cu = self.tc; let mut hit = None; let bag = &self.st.bag;
-                da::luoi(ui, 5, idx.len(), 66.0, |ui, k, r| { let j = idx[k]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("pb", k)), eg::Sense::click()); reg(&q, EQN[e.i], true); if q.clicked() { sfx("tap"); hit = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(62.0); let o = eg::Rect::from_center_size(r.center(), eg::vec2(z, z)); if cu == Some(j) { da::khoi(cat, o.expand(2.5), da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); } da::o_tai(cat, o, &format!("eq{}{}", e.i, e.r), rk_color(e.r), &format!("+{}", e.val()), true); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 1.0, o.min.y + 6.0, 10.5, rgb(0x35200a), 0.0, Some(rgb(0xf3cb6b))); } });
+                da::luoi(ui, 5, idx.len(), 66.0, |ui, k, r| { let j = idx[k]; let e = &bag[j]; let q = ui.interact(r, ui.id().with(("pb", k)), eg::Sense::click()); reg(&q, EQN[e.i], true); if q.clicked() { sfx("tap"); hit = Some(j); } let cat = ui.clip_rect(); if !cat.intersects(r) { return; } let z = (r.width() - 2.0).min(62.0); let o = eg::Rect::from_center_size(r.center(), eg::vec2(z, z)); if cu == Some(j) { da::khoi(cat, o.expand(2.5), da::VANG, rgb(0x6d5524), rgb(0x3b2d14)); } da::o_song(cat, o, &format!("eq{}{}", e.i, e.r), e.i, e.r, e.p, rk_color(e.r), &format!("+{}", e.val())); if e.p > 0 { da::de_chu(cat, &format!("+{}", e.p), o.min.x + 1.0, o.min.y + 6.0, 10.5, rgb(0x35200a), 0.0, Some(rgb(0xf3cb6b))); } });
                 if let Some(j) = hit { self.tmac = false; self.tc = if cu == Some(j) { None } else { Some(j) }; }
             }
             1 => {

@@ -9,7 +9,7 @@ impl crate::battle::Battle {
     pub fn co_trum(&self) -> bool { self.u.iter().any(|u| u.foe && !u.sp.is_empty()) }
 }
 /// điểm ở phần s (0..1) của chu vi, đi theo chiều kim đồng hồ từ góc trên trái
-fn vien(r: Rect, s: f32) -> Vec2 { let (w, h) = (r.w, r.h); let mut d = s.rem_euclid(1.0) * 2.0 * (w + h); if d < w { return vec2(r.x + d, r.y); } d -= w; if d < h { return vec2(r.x + w, r.y + d); } d -= h; if d < w { return vec2(r.x + w - d, r.y + h); } d -= w; vec2(r.x, r.y + h - d) }
+pub fn vien(r: Rect, s: f32) -> Vec2 { let (w, h) = (r.w, r.h); let mut d = s.rem_euclid(1.0) * 2.0 * (w + h); if d < w { return vec2(r.x + d, r.y); } d -= w; if d < h { return vec2(r.x + w, r.y + d); } d -= h; if d < w { return vec2(r.x + w - d, r.y + h); } d -= w; vec2(r.x, r.y + h - d) }
 impl Gfx {
     /// r: sàn đấu, cap: loại boss, c: màu hành của boss, nong: 0..1 đang cuồng nộ
     pub fn khung_trum(&self, r: Rect, cap: usize, c: Color, nong: f32, t: f32) {
