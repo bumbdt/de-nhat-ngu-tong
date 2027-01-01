@@ -411,3 +411,11 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 - Mô phỏng 30 ngày: nhịp qua chương không đổi so với 1.36.
 - Thử: NGU_PANEL=do NGU_BO=1..9, NGU_Y cuộn trang, ao3 là skin độc bản.
 - Bốn skin độc bản (chất liệu 23–26) nằm trong shader thứ tư `BO_DQ` của `bosh.rs`. Gộp chung thì shader thiên y cần 48 thanh ghi (2 đợt) thay vì 24 (4 đợt). Trong `yk`, các nhánh phải xếp theo số tăng dần vì `gop_yk` đếm theo thứ tự dòng.
+
+## 1.38.0 (mã 64): bí cảnh sáu cửa, năm độ khó
+- `src/bi_loai.rs`: sáu cửa `LO`, luật chồng `sua_luat`, kiếp ấn `kiep_an` (cố định theo vùng, cửa, độ khó), mở khóa `bi_khoa`, mảnh bộ (`BS`, `GHEP`, `bo_ghep`), bộ rơi hôm nay `bo_ngay`. Cửa nào cũng dùng chung bản đồ và trận của `bicanh.rs` (`Bi.k`).
+- Bỏ `bi_he`, `bi_vua`, `km`, `kc`: sức địch chỉ theo vùng (`BX`) và độ khó (`DK`). Boss thế giới vẫn theo đội.
+- `can::BI` năm hàng, đo lại riêng bằng `QD_BI=1 <bản thử> quy_doi --ignored` (chạy ở gốc dự án). Đội vừa sức (thắng 65% ở Thường) thì Dễ 90%, Khó 10 tới 20%, Ác mộng và Thống khổ 0%; muốn thắng một nửa cần chiến lực khoảng 0,8 / 1 / 1,6 / 3 / 6 lần. Đo bằng `can_bang_do_kho` (MP_VUNG, MP_CUA, MP_LAN).
+- Sao di vật tới 5 (`dv_he`), bản cũ đổi một lần ở `bi_chuan` (Thường, Khó, Hiểm cũ thành 2, 3, 3 sao). Cửa phụ nhớ độ khó đã qua ở `State.blo`. Quét nhanh chỉ tới Khó.
+- Mô phỏng 30 ngày: chương 20 xong ngày 26,9 (1.37 là 26,8), 82/125 sao.
+- Thử: NGU_PANEL=bc<vùng>|bd..|bf..|bx với NGU_CUA=0..5, NGU_KHO=0..4, NGU_Y cuộn trang.

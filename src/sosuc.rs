@@ -13,7 +13,7 @@ pub fn can_ai(c: u32, s: u32) -> f64 { can::AI[((c.max(1) - 1) * 5 + s).min(224)
 pub fn can_boss(i: usize, he: (f64, f64), thuong: f64, ta: f64) -> f64 { nang_len(can::BOSS[i] * (1.0 - thuong).sqrt(), he, ta) }
 /// đối thủ gốc cần g, đang dốc sức theo đội có chiến lực ta
 pub fn nang_len(g: f64, he: (f64, f64), ta: f64) -> f64 { if he.0 * he.1 > 1.0 { (g * (he.0 * he.1).sqrt()).min(g.max(ta * 0.93)).round() } else { g.round() } }
-pub fn can_bi(i: usize, d: usize, he: (f64, f64)) -> f64 { (can::BI[d.min(2)][i] * (he.0 * he.1).sqrt()).round() }
+pub fn can_bi(i: usize, d: usize) -> f64 { can::BI[d.min(4)][i] }
 /// chiến lực đầy máu của một bên trong trận, cùng công thức với chiến lực của cá
 pub fn cp_phe(u: &[Unit], foe: bool) -> f64 { u.iter().filter(|u| u.foe == foe).map(|u| u.max * 0.25 + u.atk * 4.0 + u.lin * 3.0 + u.spd).sum::<f64>().round() }
 /// đối thủ không có trong bảng: ước theo máu nhân sát thương, địch gục lần lượt. Đội ba con ngang nhau có máu h, sát thương d mỗi con thì là 6hd

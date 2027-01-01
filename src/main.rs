@@ -70,7 +70,7 @@ mod truyen;
 mod hanhtrinh;
 mod thegioi;
 mod nietban;
-mod bicanh; mod bo;
+mod bicanh; mod bi_loai; mod bo;
 mod bicanh_ve;
 mod suc;
 mod ky;

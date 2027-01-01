@@ -119,7 +119,7 @@ impl App {
     fn di_danh(&mut self, ui: &mut eg::Ui) {
         let ta = self.st.cp_doi(); let mut l: Vec<(&str, String, String, f64, Panel)> = vec![]; let kh = |a: &App, n: &str| a.st.khoa(n);
         if !self.st.het_truyen() { let i = self.st.chi(); let he = self.trum_he(i); let con = 4 - self.st.nv_so().min(4); l.push(("Cốt truyện", format!("Chương {}: {}", i + 1, MP[i].boss), if con > 0 && self.st.chx < 2 { format!("Còn {} nhiệm vụ nữa mới gặp", con) } else { "Đã đủ điều kiện khiêu chiến".into() }, sosuc::can_boss(i, he, self.st.trum_thuong(i), ta), Panel::Ht)); }
-        { let i = self.st.chi(); let d = self.st.bi_do(i); l.push(("Bí cảnh", format!("{}, {}", MP[i].n, bicanh::DK[d].0.to_lowercase()), format!("Hôm nay còn {} lượt", self.st.bi_con()), sosuc::can_bi(i, d, (1.0, 1.0)), Panel::Bc)); }
+        { let i = self.st.chi(); let d = self.st.bi_do(i); l.push(("Bí cảnh", format!("{}, {}", MP[i].n, bicanh::DK[d].0.to_lowercase()), format!("Hôm nay còn {} lượt", self.st.bi_con()), sosuc::can_bi(i, d), Panel::Bc)); }
         l.push(("Boss thế giới", MP[self.st.tg_ai()].boss.into(), format!("Hôm nay còn {} lượt", self.st.tg_con()), self.st.can_tg(), Panel::Tg));
         if self.st.ai < 225 { let n = self.st.ai; let c = ai_c(n).min(45); l.push(("Vượt ải", format!("Ải {}, cửa {}/5", cg_name(c), n % 5 + 1), "Rơi vật liệu, mở đường phi thăng".into(), sosuc::can_ai(c, n % 5), Panel::Pass)); }
         l.push(("Thí Luyện Tháp", format!("Tầng {}", self.st.th + 1), "Cứ mười tầng gặp một trùm".into(), sosuc::can_thap(self.st.th + 1), Panel::Tower));
