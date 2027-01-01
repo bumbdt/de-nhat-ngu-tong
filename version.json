@@ -1,6 +1,6 @@
 {
- "code": 60,
- "name": "1.35.0",
- "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.35.0.apk",
- "notes": "Ô trang bị làm lại toàn bộ: từ Hoàng phẩm có khung chạm riêng (khung mây vàng, cánh tím, rồng đỏ quấn quanh, đôi cánh thiên long), viền bốc lửa, Tổ phẩm trở lên hoặc cường hóa +10 có sét bò quanh mép, mỗi loại đồ có tranh nền riêng chuyển động, vệt sáng quét theo đúng hình món đồ. Kiếm và linh châu từ Hoàng phẩm cũng bốc lửa khi đeo lên cá và nhân dạng. Tên ô không còn bị hiệu ứng che."
+ "code": 61,
+ "name": "1.35.1",
+ "apk": "https://raw.githubusercontent.com/bumbdt/de-nhat-ngu-tong/update/DeNhatNguTong-1.35.1.apk",
+ "notes": "Kiếm trên lưng cá và nhân dạng: bỏ vệt sáng bị cắt thẳng ở mũi kiếm, thay bằng lửa ôm theo thân kiếm, từ Linh phẩm trở lên đều có. Dải lụa của vân bào tan mềm ở đuôi. Đồ Tiên phẩm tỏa sáng ánh vàng, không còn làm trắng xóa con cá."
 }
