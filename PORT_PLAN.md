@@ -386,3 +386,9 @@ Người chơi gửi video 12 từ khóa làm đẹp game 3D và muốn áp vào
 ## 1.34.1 (code 59): ô trang bị có hiệu ứng
 - `da::o_song` thay `o_tai` cho ô trang bị (tên `eq<loại><phẩm>` đi qua `o_tai` cũng tự chuyển), đẩy `Tren::Do` hai lượt: trong ô và viền. Vẽ ở `Gfx::o_do_ve` (`mac.rs`). Ô dưới 40 đơn vị hoặc khi `lq` thì đứng yên.
 - Thử: NGU_PANEL=do NGU_RK=9 (mỗi món một phẩm) hoặc 0..6, NGU_CH cường hóa.
+
+## 1.35.0 (mã 60): hiệu ứng ô trang bị làm lại
+- Tranh mới trong `chieu.webp`: `vien3..vien6` (khung chạm theo phẩm), `nen0..nen5` (nền xám theo loại, game nhuộm màu phẩm). `chieu.py` có `nen_o` cho loại tranh nền.
+- `mac.rs`: `long_o(i, rk)` thu lòng ô lại để khung nằm gọn trong chỗ cũ; `KHUNG_O` là cỡ khung, độ lệch tâm và chỗ lóe sáng, đo theo tranh, đổi tranh thì phải đo lại. `o_do_ve` vẽ hai lượt: lòng ô rồi viền.
+- `hinh.rs`: `chieu_quet` (vệt sáng theo hình món), `chieu_lua` (lửa ôm hình, luôn bốc lên trời dù món xoay), `vien_lua` (viền ô cháy, có sét). Shader: `chieu()` cờ 1 là quét, cờ 2..9 là lửa kèm hướng; `ringk()` cờ 1 là viền lửa, 2 thêm sét. Số đợt của card vẫn 8/6/4.
+- Tên ô vẽ ở lớp cuối (`de_chu`) để hiệu ứng không che chữ.

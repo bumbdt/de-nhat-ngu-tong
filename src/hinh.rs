@@ -55,6 +55,24 @@ impl Gfx {
         for i in 0..=ny { let v = v0 + (v1 - v0) * i as f32 / ny as f32; for j in 0..=nx { let u = j as f32 / nx as f32; let a = (u - 0.5) * w * d.lat; let b = (v - 0.5) * h + if d.uon.0 != 0.0 { d.uon.0 * (1.0 - u * 0.75) * (d.uon.1 - u * 5.5).sin() } else { 0.0 }; l.push(vx(vec2(d.p.x + a * cs - b * sn, d.p.y + a * sn + b * cs) * s, (q[0] + u * q[2]) / RONG, (q[1] + v * q[3]) / CAO, d.c, n)); } }
         grid(l, nx + 1);
     }
+    /// vẽ tranh và một vệt sáng quét chéo đúng theo hình món đồ. u: 0..1 là vệt đi hết món
+    pub fn chieu_quet(&self, ten: &str, d: Dat, u: f32) {
+        let Some(q) = o(ten) else { return }; if self.fx.is_none() || d.c.a <= 0.004 { return; } let s = self.s; let (w, h) = (d.z.x * q[2] / q[3], d.z.y); let (cs, sn) = (d.g.cos(), d.g.sin()); let n = vec4(CHIEU + 32.0, pack(d.v), q[0] + q[1] - 70.0 + (q[2] + q[3] + 140.0) * u, 0.0);
+        grid([(-0.5f32, -0.5f32), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)].iter().map(|&(a, b)| { let (x, y) = (a * w * d.lat, b * h); vx(vec2(d.p.x + x * cs - y * sn, d.p.y + x * sn + y * cs) * s, (q[0] + (a + 0.5) * q[2]) / RONG, (q[1] + (b + 0.5) * q[3]) / CAO, d.c, n) }).collect(), 2);
+    }
+    /// lửa ôm sát hình món đồ, luôn bốc lên trời dù món xoay hướng nào. d.c: màu lửa ngoài, d.v: màu lõi
+    pub fn chieu_lua(&self, ten: &str, d: Dat) {
+        let Some(q) = o(ten) else { return }; if self.fx.is_none() || d.c.a <= 0.004 || d.z.y < 8.0 { return; } let s = self.s; let (w, h) = (d.z.x * q[2] / q[3], d.z.y); let (cs, sn) = (d.g.cos(), d.g.sin()); let goi = |a: f32, b: f32| (a / 2.0).round() * 4096.0 + (b / 2.0).round();
+        // hướng lùi để lấy mẫu là hướng xuống của màn hình, đổi về hệ của tranh, làm tròn tới một phần tám vòng
+        let g = cs.atan2(sn * d.lat.signum()); let huong = (g / (std::f32::consts::PI / 4.0)).round().rem_euclid(8.0); let n = vec4(CHIEU + 32.0 * (2.0 + huong), pack(d.v), goi(q[0], q[1]), goi(q[0] + q[2], q[1] + q[3])); let (mx, my) = (0.5 + 34.0 / q[2], 0.5 + 34.0 / q[3]);
+        grid([(-mx, -my), (mx, -my), (-mx, my), (mx, my)].iter().map(|&(a, b)| { let (x, y) = (a * w * d.lat, b * h); vx(vec2(d.p.x + x * cs - y * sn, d.p.y + x * sn + y * cs) * s, (q[0] + (a + 0.5) * q[2]) / RONG, (q[1] + (b + 0.5) * q[3]) / CAO, d.c, n) }).collect(), 2);
+    }
+    /// viền ô vuông bốc lửa, có dòng sáng chạy quanh; set: thêm tia sét bò trên mép
+    pub fn vien_lua(&self, r: Rect, c: Color, loi: Color, set: bool) {
+        if self.fx.is_none() || c.a <= 0.004 { return; } let s = self.s; let (w, h) = (r.w / 2.0, r.h / 2.0); let (x, y) = (r.x + w, r.y + h); let n = vec4(14.0 + if set { 64.0 } else { 32.0 }, pack(loi), w, h);
+        // chỉ vẽ bốn dải quanh mép, bỏ ruột ô cho nhẹ máy
+        let (a, b, t, d, e) = (w + 11.0, w - 10.0, h + 20.0, h - 10.0, h - 27.0); let day = h + 9.0; for (x0, y0, x1, y1) in [(-a, -t, a, -d), (-a, e, a, day), (-a, -d, -b, e), (b, -d, a, e)] { grid([(x0, y0), (x1, y0), (x0, y1), (x1, y1)].iter().map(|&(u, v)| vx(vec2(x + u, y + v) * s, u, v, c, n)).collect(), 2); }
+    }
     /// tranh miệng thú há ra ngậm vào: dải giữa miệng giãn (mo > 0) hoặc ép lại (mo < 0), hai hàm vẫn liền nhau
     pub fn ngoam(&self, ten: &str, d: Dat, mo: f32) {
         let Some(q) = o(ten) else { return }; if self.fx.is_none() || d.c.a <= 0.004 || d.tan >= 1.0 || d.z.y < 1.0 { return; }

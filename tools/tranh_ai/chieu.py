@@ -17,7 +17,7 @@ NHO = {"tim", "k_nhan", "phu", "tho", "la", "docvu", "guong", "xich", "tuyet", "
 TO = {"k_ma", "k_de1", "k_de2", "k_de3", "k_dao", "k_hon", "song", "thuylong", "hoalong", "loilong", "phuong", "rong", "con", "mieng", "kiem", "cay", "mat", "hoalien", "lua", "nui"}
 
 
-def la_vat(t): return t.startswith(("vk", "eq", "khung")) or t in ("ti", "ao", "dtr", "xtr", "tto")
+def la_vat(t): return t.startswith(("vk", "eq", "khung", "vien")) or t in ("ti", "ao", "dtr", "xtr", "tto")
 
 
 def vat(p):
@@ -29,7 +29,14 @@ def vat(p):
     return np.dstack([a[..., :3] * al[..., None], al])
 
 
+def nen_o(p):
+    """tranh nền xám của ô trang bị: dịu chỗ sáng giữa để món đồ nổi lên, mép mờ dần"""
+    a = np.asarray(Image.open(p).convert("L")).astype(np.float32) / 255; h, w = a.shape; y, x = np.mgrid[0:h, 0:w]; r = np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)); v = np.clip((1.06 - r) / .30, 0, 1); a = a ** 1.25 * (.52 + .48 * np.clip(r / .62, 0, 1)) * v
+    return np.dstack([a, a, a, v * .72])
+
+
 def tach(p, ten):
+    if ten[:3] == "nen" and ten[3:].isdigit(): return nen_o(p)
     if la_vat(ten): return vat(p)
     a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255
     nen = np.percentile(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]), 60, axis=0)
@@ -54,7 +61,7 @@ def tach(p, ten):
 
 def cat(a, ten):
     m = a[..., 3] > .06; ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; a = a[y0:y1, x0:x1]
-    z = 72 if ten.startswith("t_") else 300 if ten.startswith("khung") else 132 if la_vat(ten) else CO["lon" if ten.startswith("ph") and ten[2:].isdigit() or ten == "daitran" else "nua" if ten == "tientu" else "nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    z = 72 if ten.startswith("t_") else 300 if ten.startswith("khung") else 236 if ten.startswith("vien") else 150 if ten[:3] == "nen" and ten[3:].isdigit() else 132 if la_vat(ten) else CO["lon" if ten.startswith("ph") and ten[2:].isdigit() or ten == "daitran" else "nua" if ten == "tientu" else "nho" if ten in NHO else "to" if ten in TO else "vua"]; k = min(1.0, z / max(a.shape[:2])); return cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
 
 
 def doc(d): return {os.path.basename(p)[:-4]: cat(tach(p, os.path.basename(p)[:-4]), os.path.basename(p)[:-4]) for p in sorted(glob.glob(d + "/*.png"))}

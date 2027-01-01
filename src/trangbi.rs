@@ -83,7 +83,7 @@ impl App {
                 6 => if that.kf.is_empty() { da::o_tai(cat, q, "kf_ngu", rgb(0x46606a), "", false); if !self.st.kf.is_empty() { da::de(cat, "u_canh", q.max.x - 4.0, q.min.y + 4.0, 17.0); } } else { let b = crate::extras::kft(&that.kf); da::o_song(cat, q, &format!("kf_{}", that.kf), 6, b.min(6), 0, rk_color(b), ""); },
                 _ => if that.o.is_empty() { da::o_tai(cat, q, "of_non", rgb(0x46606a), "", false); } else { let b = crate::extras::oft(&that.o); da::o_song(cat, q, &format!("of_{}", that.o), 7, b.min(6), 0, rk_color(b), ""); },
             }
-            da::vua(ui, q.center().x, q.max.y + 9.0 * co, TEN_O[o], 11.0, if on { C_GOLD } else { C_INK }, z + 18.0, 0.5);
+            da::de_chu(cat, TEN_O[o], q.center().x, q.max.y + 9.0 * co, 11.0, if on { rgb(0xffd98a) } else { rgb(0xe8f2ee) }, 0.5, None);
         } }
         if let Some(o) = cham { self.tb_o = o; self.tb_da = false; self.tb_xem = None; self.tb_mon = None; }
     }

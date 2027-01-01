@@ -11,7 +11,7 @@ use std::cell::{Cell, RefCell};
 /// loại hình k (thuộc tính normal.x) gọi hàm nào trong fx.rs
 const GOI: [&str; 32] = [
     "phang(t)", "fin(t)", "aura(t)", "eye(t)", "circ(t)", "trail(t)", "star()", "water(t)", "floorl(t)", "rock(t)", "slash(inf.z)", "flame(t)", "wavek(t)", "bolt()", "ringk()", "shieldk(t)",
-    "cloud(t)", "vortex(t)", "pillar(t)", "egg(t)", "giao(t)", "giao(t)", "chu()", "bieu()", "hop(t)", "canh()", "nui()", "nui()", "quai()", "ca(t)", "chieu()", "ca(t)",
+    "cloud(t)", "vortex(t)", "pillar(t)", "egg(t)", "giao(t)", "giao(t)", "chu()", "bieu()", "hop(t)", "canh()", "nui()", "nui()", "quai()", "ca(t)", "chieu(t)", "ca(t)",
 ];
 /// loại hình rẻ: phông cảnh, mặt nước, khung, chữ, biểu tượng, tranh chiêu. Chiếm phần lớn diện tích màn hình
 const NHE: [u8; 11] = [0, 4, 6, 7, 14, 22, 23, 24, 25, 28, 30];

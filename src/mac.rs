@@ -29,20 +29,22 @@ fn so_chau(r: u8) -> usize { [0, 1, 1, 1, 1, 2, 2, 3][r.min(7) as usize] }
 
 impl Gfx {
     fn vat(&self, i: usize, r: u8, p: Vec2, z: f32, g: f32, lat: f32, a: f32) { self.chieu(&format!("eq{}{}", i, r.max(1) - 1), Dat { g, lat, ..Dat::moi(p, z, Color::new(1.0, 1.0, 1.0, a), WHITE) }); }
+    /// món từ Hoàng phẩm hoặc cường hóa +10 thì bốc lửa màu của phẩm
+    fn vat_lua(&self, i: usize, r: u8, p: u32, v: Vec2, z: f32, g: f32, a: f32) { if r < 4 && p < 10 || self.lq { return; } let rk = r.max(1) as usize - 1; let c = mau_do(rk); self.chieu_lua(&format!("eq{i}{rk}"), Dat { g, ..Dat::moi(v, z, alpha(if rk == 6 { hex("#f0a848") } else { c }, (0.45 + 0.09 * r as f32 + 0.03 * p as f32).min(1.0) * a), if rk == 6 { hex("#ffe8b0") } else { mix(c, hex("#fff0c0"), 0.6) }) }); }
     /// dải lụa: đường giữa là d, rộng w ở gốc, thon dần
     fn lua(&self, d: &[Vec2], w: f32, c: Color, c2: Color) { let s = self.s; let n = d.len(); let nn = vec4(1.0 + 32.0, pack(c2), 0.0, 64.45); let mut v = Vec::with_capacity(n * 2); for i in 0..n { let h = (d[(i + 1).min(n - 1)] - d[i.saturating_sub(1)]).normalize_or_zero(); let q = i as f32 / (n - 1) as f32; let o = vec2(-h.y, h.x) * w * (0.55 + 0.9 * q) * (1.0 - 0.35 * q * q); v.push(vx((d[i] - o) * s, q * 0.94, 0.05, c, nn)); v.push(vx((d[i] + o) * s, q * 0.94, 0.95, c, nn)); } grid(v, 2); }
     /// kiếm xòe như quạt, mũi chĩa lên. b: gốc quạt, l: chiều dài kiếm, ng: nghiêng về sau
     fn quat_kiem(&self, m: &Mac, b: Vec2, l: f32, ng: f32, t: f32, a: f32) {
         let r = m.r[KIEM]; let n = so_kiem(r); let c = m.mau(KIEM); let sg = m.sang(); let xoe = if n > 3 { 0.34 } else { 0.42 };
         for q in 0..n { let j = (q as f32 - (n as f32 - 1.0) * 0.5) * xoe; let th = -PI / 2.0 + ng + j + (t * 1.1 + q as f32 * 0.9).sin() * 0.03; let d = vec2(th.cos(), th.sin()); let g = b + d * l * (0.62 + 0.05 * (t * 1.7 + q as f32 * 1.3).sin()) - vec2(0.0, if n > 2 { j.abs() * -l * 0.10 } else { 0.0 });
-            if r > 1 { self.fx_beam(g - d * l * 0.42, g + d * l * 0.60, l * 0.11 * sg, alpha(c, (0.16 + 0.05 * r as f32) * a), 0.2, 1.0); } self.vat(KIEM, r, g, l * 0.80, th - PI * 0.75, 1.0, a);
+            if r > 1 { self.fx_beam(g - d * l * 0.42, g + d * l * 0.60, l * 0.11 * sg, alpha(c, (0.16 + 0.05 * r as f32) * a), 0.2, 1.0); } self.vat_lua(KIEM, r, m.p as u32, g, l * 0.80, th - PI * 0.75, a); self.vat(KIEM, r, g, l * 0.80, th - PI * 0.75, 1.0, a);
             if m.p >= 5 || r >= 5 { let u = (t * 0.45 + q as f32 * 0.37).fract(); let k = (u * PI).sin(); self.fx_star(g.x + d.x * l * (0.45 - 0.7 * (1.0 - u)), g.y + d.y * l * (0.45 - 0.7 * (1.0 - u)), l * 0.20 * k * sg, alpha(mix(c, WHITE, 0.5), 0.9 * a * k)); } }
     }
     /// linh châu bay vòng, kéo theo đuôi sáng. sau: nửa vòng khuất sau lưng
     fn vong_chau(&self, m: &Mac, c0: Vec2, rx: f32, ry: f32, z: f32, t: f32, a: f32, sau: bool) {
         let r = m.r[CHAU]; let n = so_chau(r); let c = m.mau(CHAU); let c = if r <= 1 { hex("#a8c8e8") } else { c };
         for q in 0..n { let g = t * 0.95 + q as f32 * TAU / n as f32; if (g.sin() < 0.0) != sau { continue; } let cho = |g: f32| c0 + vec2(g.cos() * rx, g.sin() * ry + (g * 2.0).cos() * ry * 0.18); let p = cho(g); let gan = 0.80 + 0.20 * g.sin();
-            let d: Vec<Vec2> = (0..12).map(|i| cho(g - i as f32 * (0.06 + 0.012 * r as f32))).collect(); self.fx_trail(&d, z * 0.34 * gan, alpha(c, 0.85 * a), mix(c, WHITE, 0.6)); self.fx_quang(p.x, p.y, z * 1.05 * m.sang(), alpha(c, 0.55 * a)); self.vat(CHAU, r, p, z * gan, (t * 0.8).sin() * 0.3, 1.0, a); self.fx_star(p.x - z * 0.10, p.y - z * 0.12, z * (0.42 + 0.14 * (t * 4.0 + q as f32).sin()), Color::new(1.0, 1.0, 1.0, 0.75 * a)); }
+            let d: Vec<Vec2> = (0..12).map(|i| cho(g - i as f32 * (0.06 + 0.012 * r as f32))).collect(); self.fx_trail(&d, z * 0.34 * gan, alpha(c, 0.85 * a), mix(c, WHITE, 0.6)); self.fx_quang(p.x, p.y, z * 1.05 * m.sang(), alpha(c, 0.55 * a)); self.vat_lua(CHAU, r, m.p as u32, p, z * gan, (t * 0.8).sin() * 0.3, a); self.vat(CHAU, r, p, z * gan, (t * 0.8).sin() * 0.3, 1.0, a); self.fx_star(p.x - z * 0.10, p.y - z * 0.12, z * (0.42 + 0.14 * (t * 4.0 + q as f32).sin()), Color::new(1.0, 1.0, 1.0, 0.75 * a)); }
     }
     /// hào quang sau đầu
     fn quan_sang(&self, m: &Mac, p: Vec2, z: f32, t: f32, a: f32) {
@@ -95,33 +97,46 @@ impl Gfx {
 impl Gfx {
     /// một món trang bị nằm trong ô: mỗi loại cử động một kiểu, phẩm và cường hóa càng cao càng rực
     pub fn o_do_ve(&self, ten: &str, o: Rect, i: usize, rk: usize, p: u32, vien: bool) {
-        let t = get_time() as f32 + (o.x * 0.013 + o.y * 0.021); let z = o.w.min(o.h); let c = mau_do(rk); let sg = 0.70 + 0.07 * rk as f32 + 0.05 * (p / 5) as f32; let q = vec2(o.x + o.w / 2.0, o.y + o.h / 2.0); let hieu = self.fx.is_some() && !self.lq; let sangc = mix(c, WHITE, 0.45);
-        if vien { // ánh sáng chạy quanh mép: Thánh phẩm trở lên một vệt, Tổ phẩm trở lên hoặc cường hóa +10 hai vệt, +15 ba vệt
-            if !hieu || rk < 2 && p < 5 { return; } let n = 1 + (rk >= 5) as usize + (p >= 10) as usize; let b = Rect::new(o.x + 1.5, o.y + 1.5, o.w - 3.0, o.h - 3.0);
-            for j in 0..n.min(3) { let s = t * 0.26 + j as f32 / n.min(3) as f32; let d: Vec<Vec2> = (0..14).map(|k| crate::khung::vien(b, s - k as f32 * 0.018)).collect(); let m = if p >= 10 && j == 1 { hex("#ffd870") } else { c }; self.fx_trail(&d, z * 0.13, alpha(mix(m, WHITE, 0.35), 0.95), m); self.fx_star(d[0].x, d[0].y, z * 0.26, mix(m, WHITE, 0.6)); } return; }
-        let mon = |g: f32, dx: f32, dy: f32, k: f32| if i < 6 { let w = crate::hinh::o(ten).map_or(1.0, |v| v[3] / v[2].max(v[3])); self.chieu(ten, Dat { g, ..Dat::moi(q + vec2(dx, dy), z * 0.88 * k * w, WHITE, WHITE) }); } else { self.bt(ten, q.x + dx, q.y + dy, z * 0.88 * k, 1.0, 0.0); };
-        if !hieu { mon(0.0, 0.0, 0.0, 1.0); return; } self.fx_quang(q.x, q.y, z * (0.66 + 0.05 * (t * 2.0).sin()), alpha(c, if rk == 6 { 0.20 } else { 0.42 } * sg));
+        let (o, rk) = { let k = long_o(i, rk); (Rect::new(o.x + o.w * (1.0 - k) / 2.0, o.y + o.h * (1.0 - k) / 2.0, o.w * k, o.h * k), rk.min(6)) };
+        let t = get_time() as f32 + (o.x * 0.013 + o.y * 0.021); let z = o.w.min(o.h); let c = mau_do(rk); let bac = (p / 5).min(3) as f32; let sg = 0.72 + 0.07 * rk as f32 + 0.06 * bac; let q = vec2(o.x + o.w / 2.0, o.y + o.h / 2.0); let hieu = self.fx.is_some() && !self.lq; let sangc = mix(c, WHITE, 0.45); let nong = if rk == 6 { hex("#f0a848") } else { c }; let loi = if rk == 6 { hex("#ffe8b0") } else { mix(c, hex("#fff0c0"), 0.6) }; let trang = |a: f32| Color::new(1.0, 1.0, 1.0, a);
+        if vien {
+            // tranh khung chạm theo phẩm: Hoàng mây vàng, Đế cánh phượng, Tổ rồng lửa, Tiên song long ngọc. Lửa và sét bốc từ sau khung
+            let co = rk >= 3 && i < 6; if hieu && (rk >= 2 || p >= 5) { let m = if p >= 15 && rk < 6 { mix(c, hex("#ffb030"), 0.45) } else { nong }; self.vien_lua(o, alpha(m, if rk == 6 { 0.62 + 0.06 * bac } else { (0.50 + 0.10 * rk as f32 + 0.10 * bac).min(1.0) }), mix(m, hex("#fff4c8"), 0.60), rk >= 5 || p >= 10); }
+            if co { let k = KHUNG_O[rk - 3]; let ten = format!("vien{rk}"); let d = Dat::moi(vec2(q.x + k.1 * z, q.y + k.2 * z), z * k.0, WHITE, trang(1.0)); if hieu { self.chieu_quet(&ten, d, (t * 0.22).fract() * 1.8); } else { self.chieu(&ten, d); } }
+            if !hieu { return; } if co { let g = vec2(q.x + KHUNG_O[rk - 3].3 * z, q.y + KHUNG_O[rk - 3].4 * z); let k = 0.5 + 0.5 * (t * 2.6).sin(); self.fx_star(g.x, g.y, z * (0.34 + 0.16 * k), alpha(sangc, 0.95)); }
+            // tàn lửa bay khỏi ô
+            for j in 0..(rk.saturating_sub(1) + p as usize / 5).min(6) { let w = j as f32; let u = (t * (0.34 + 0.07 * (w * 1.9).sin()) + w * 0.618).fract(); let s = crate::khung::vien(o, w * 0.381 + (t * 0.34 + w * 0.618).floor() * 0.27); self.fx_star(s.x + (t * 2.0 + w * 2.1).sin() * 2.5, s.y - u * z * 0.34, z * 0.13 * (1.0 - u), alpha(sangc, (u * PI).sin())); } return; }
+        let co = if i < 6 { let w = crate::hinh::o(ten).map_or(1.0, |v| v[3] / v[2].max(v[3])); z * 0.88 * w } else { z * 0.88 };
+        // vệt sáng quét theo hình món đồ, phẩm cao quét dày hơn; từ Hoàng phẩm hoặc +10 món đồ tự bốc lửa
+        let mon = |g: f32, dx: f32, dy: f32, k: f32| { let v = q + vec2(dx, dy); if i >= 6 { self.bt(ten, v.x, v.y, co * k, 1.0, 0.0); } else if !hieu { self.chieu(ten, Dat { g, ..Dat::moi(v, co * k, WHITE, WHITE) }); } else { if rk >= 3 || p >= 10 { self.chieu_lua(ten, Dat { g, ..Dat::moi(v, co * k, alpha(nong, if rk == 6 { 0.50 } else { (0.50 + 0.10 * rk as f32).min(1.0) }), loi) }); } self.chieu_quet(ten, Dat { g, ..Dat::moi(v, co * k, WHITE, if rk == 6 { hex("#8a7040") } else { mix(c, WHITE, 0.6) }) }, (t * (0.30 + 0.03 * rk as f32)).fract() * 1.9); } };
+        // tranh nền riêng của từng loại, nhuộm màu phẩm, trôi chậm
+        if i < 6 { let k = if i == CHAU { 1.5 } else { 1.22 }; let a = 0.90; let m = if rk == 6 { hex("#4f74d8") } else { mix(c, BLACK, [0.0, 0.0, 0.0, 0.05, 0.10, 0.32][rk]) }; self.chieu(&format!("nen{i}"), Dat { g: if i == CHAU && hieu { t * 0.35 } else { 0.0 }, ..Dat::moi(q + if hieu && i != CHAU { vec2((t * 0.37).sin(), (t * 0.29).cos()) * z * 0.07 } else { vec2(0.0, 0.0) }, z * k, alpha(m, a), WHITE) }); }
+        if !hieu { mon(0.0, 0.0, 0.0, 1.0); return; } self.fx_quang(q.x, q.y, z * (0.62 + 0.06 * (t * 2.0).sin()), alpha(c, if rk == 6 { 0.08 } else { 0.22 } * sg));
         let hat = |n: usize, a: f32| for j in 0..n { let w = j as f32; let u = (t * (0.24 + 0.06 * (w * 1.7).sin()) + w * 0.618).fract(); self.fx_star(q.x + ((w * 0.379 + 0.17).fract() - 0.5) * z * 0.86, q.y + z * (0.46 - 0.92 * u), z * 0.20 * (u * PI).sin() * sg, alpha(sangc, a)); };
         match i {
-            KIEM => { // kiếm khí xẹt qua, kiếm rung nhẹ, mũi lóe sáng
-                for j in 0..2 + rk / 3 { let u = (t * 0.62 + j as f32 * 0.37).fract(); let d = vec2(0.707, -0.707); let n = vec2(0.707, 0.707) * ((j as f32 * 0.71 + 0.2).fract() - 0.5) * z * 1.1; let g = q + n + d * (u * 2.0 - 1.0) * z * 0.9; self.fx_beam(g - d * z * 0.30, g + d * z * 0.10, z * 0.05, alpha(sangc, 0.75 * (u * PI).sin()), 1.0, 0.0); }
-                let k = (t * 1.6).sin(); mon(k * 0.05, k * z * 0.02, -k * z * 0.02, 1.0); let u = (t * 0.42).fract() * 2.2; if u < 1.0 { let g = q + vec2(0.32 - 0.64 * u, -0.32 + 0.64 * u) * z; self.fx_star(g.x, g.y, z * 0.40 * (u * PI).sin(), Color::new(1.0, 1.0, 1.0, 0.9)); } }
-            GIAP => { // vệt sáng quét ngang mặt giáp, màng vảy nở ra
-                let u = (t * 0.30).fract(); let k = ((u * 2.0).min(1.0) * PI).sin(); mon(0.0, 0.0, 0.0, 1.0 + 0.025 * (t * 1.8).sin()); if k > 0.03 { self.fx_shield(q.x, q.y, z * (0.34 + 0.20 * u), alpha(c, 0.8), 0.60 * k * sg); } let v = (t * 0.34 + 0.4).fract() * 1.9; if v < 1.0 { let x = o.x + o.w * (v * 1.5 - 0.25); self.fx_beam(vec2(x + z * 0.20, o.y), vec2(x - z * 0.20, o.y + o.h), z * 0.13, Color::new(1.0, 1.0, 0.95, 0.55), 0.0, 0.0); } }
-            CHAU => { // châu thở sáng, hai đốm tinh tú quay quanh
-                for s in [false, true] { for j in 0..2 + rk / 4 { let g = t * 1.7 + j as f32 * TAU / (2 + rk / 4) as f32; if (g.sin() > 0.0) != s { continue; } let cho = |g: f32| q + vec2(g.cos() * 0.44, g.sin() * 0.17 - g.cos() * 0.10) * z; let d: Vec<Vec2> = (0..10).map(|k| cho(g - k as f32 * 0.11)).collect(); self.fx_trail(&d, z * 0.07, alpha(sangc, 0.9), c); self.fx_star(d[0].x, d[0].y, z * 0.28, sangc); } if !s { mon((t * 0.7).sin() * 0.16, 0.0, 0.0, 0.92 + 0.04 * (t * 2.2).sin()); } } }
-            BAO => { // tà áo đưa theo gió, mây trôi dưới chân
-                for j in 0..2 { let w = j as f32; let d: Vec<Vec2> = (0..10).map(|k| { let u = k as f32 / 9.0; vec2(o.x + o.w * (1.1 - 1.2 * u), q.y + z * ((-0.26 + 0.46 * w) + 0.11 * (t * 2.2 - u * 5.0 + w * 2.0).sin())) }).collect(); self.lua(&d, z * 0.06, alpha(c, 0.75), sangc); }
-                mon((t * 1.4).sin() * 0.07, (t * 1.4).sin() * z * 0.015, 0.0, 1.0); self.fx_cloud(q.x + (t * 0.6).sin() * z * 0.16, q.y + z * 0.44, z * 0.52, z * 0.18, alpha(mix(c, WHITE, 0.65), 0.55), WHITE, 0.4, 2.0); }
-            QUAN => { // tia nắng xoay sau ngọc quan, ngọc trên đỉnh lấp lánh
-                self.chieu("matroi", Dat { g: t * 0.35, sang: 1.0, ..Dat::moi(q, z * 1.25, alpha(sangc, 0.34 * sg), WHITE) }); mon(0.0, 0.0, (t * 1.7).sin() * z * 0.03, 1.0); let u = (t * 0.55).fract(); let j = (t * 0.55).floor(); self.fx_star(q.x + ((j * 0.618).fract() - 0.5) * z * 0.56, q.y - z * (0.10 + 0.22 * (j * 0.37).fract()), z * 0.40 * (u * PI).sin(), Color::new(1.0, 0.98, 0.9, 0.9)); }
-            BOI => { // ngọc bội đung đưa như treo trên dây, tỏa vòng linh khí
-                let u = (t * 0.42).fract(); self.fx_ring(q.x, q.y, z * 0.60, z * 0.60, alpha(sangc, 0.75), u); let g = (t * 1.9).sin() * 0.20; mon(g, -g.sin() * z * 0.36, (g.cos() - 1.0) * z * 0.36, 1.0); hat(2 + rk / 3, 0.9); }
+            KIEM => { // mưa kiếm khí lao chéo sau lưng, kiếm rung, mũi lóe sáng
+                for j in 0..3 + rk / 2 { let u = (t * (0.75 + 0.07 * (j % 3) as f32) + j as f32 * 0.37).fract(); let d = vec2(0.707, -0.707); let n = vec2(0.707, 0.707) * ((j as f32 * 0.71 + 0.2).fract() - 0.5) * z * 1.2; let g = q + n + d * (u * 2.0 - 1.0) * z * 0.9; self.fx_beam(g - d * z * 0.34, g + d * z * 0.12, z * 0.055, alpha(sangc, 0.85 * (u * PI).sin()), 1.0, 0.0); }
+                let k = (t * 1.6).sin(); mon(k * 0.05, k * z * 0.02, -k * z * 0.02, 1.0); let u = (t * 0.42).fract() * 2.2; if u < 1.0 { self.fx_star(q.x + 0.32 * z, q.y - 0.32 * z, z * 0.55 * (u * PI).sin(), trang(0.95)); } }
+            GIAP => { // màng vảy nở ra từng nhịp quanh giáp
+                let u = (t * 0.34).fract(); let k = ((u * 1.6).min(1.0) * PI).sin(); mon(0.0, 0.0, 0.0, 1.0 + 0.03 * (t * 1.8).sin()); if k > 0.03 { self.fx_shield(q.x, q.y, z * (0.36 + 0.22 * u), alpha(c, 0.9), 0.85 * k * sg); } }
+            CHAU => { // tinh vân xoáy, đốm tinh tú quay quanh
+                for s in [false, true] { for j in 0..2 + rk / 3 { let g = t * 1.9 + j as f32 * TAU / (2 + rk / 3) as f32; if (g.sin() > 0.0) != s { continue; } let cho = |g: f32| q + vec2(g.cos() * 0.44, g.sin() * 0.19 - g.cos() * 0.12) * z; let d: Vec<Vec2> = (0..12).map(|k| cho(g - k as f32 * 0.12)).collect(); self.fx_trail(&d, z * 0.10, alpha(sangc, 0.95), c); self.fx_star(d[0].x, d[0].y, z * 0.34, sangc); } if !s { mon((t * 0.7).sin() * 0.16, 0.0, 0.0, 0.92 + 0.05 * (t * 2.2).sin()); } } }
+            BAO => { // dải lụa bay trước và sau áo, mây trôi dưới chân
+                let lua = |w: f32| { let d: Vec<Vec2> = (0..10).map(|k| { let u = k as f32 / 9.0; vec2(o.x + o.w * (1.1 - 1.2 * u), q.y + z * ((-0.26 + 0.52 * w) + 0.13 * (t * 2.2 - u * 5.0 + w * 2.0).sin())) }).collect(); self.lua(&d, z * 0.07, alpha(c, 0.85), sangc); };
+                lua(0.0); mon((t * 1.4).sin() * 0.07, (t * 1.4).sin() * z * 0.015, 0.0, 1.0); lua(1.0); self.fx_cloud(q.x + (t * 0.6).sin() * z * 0.16, q.y + z * 0.44, z * 0.56, z * 0.20, alpha(mix(c, WHITE, 0.65), 0.65), WHITE, 0.4, 2.0); }
+            QUAN => { // tia nắng xoay sau ngọc quan
+                self.chieu("matroi", Dat { g: t * 0.35, sang: 1.0, ..Dat::moi(q, z * 1.35, alpha(if rk == 6 { nong } else { sangc }, if rk == 6 { 0.28 } else { 0.46 * sg }), WHITE) }); mon(0.0, 0.0, (t * 1.7).sin() * z * 0.03, 1.0); let u = (t * 0.55).fract(); let j = (t * 0.55).floor(); self.fx_star(q.x + ((j * 0.618).fract() - 0.5) * z * 0.56, q.y - z * (0.10 + 0.22 * (j * 0.37).fract()), z * 0.48 * (u * PI).sin(), Color::new(1.0, 0.98, 0.9, 0.95)); }
+            BOI => { // ngọc bội đung đưa như treo trên dây, tỏa từng vòng linh khí
+                for j in 0..2 { let u = (t * 0.42 + j as f32 * 0.5).fract(); self.fx_ring(q.x, q.y, z * 0.64, z * 0.64, alpha(sangc, 0.8), u); } let g = (t * 1.9).sin() * 0.20; mon(g, -g.sin() * z * 0.36, (g.cos() - 1.0) * z * 0.36, 1.0); hat(2 + rk / 3, 0.95); }
             _ => { mon(0.0, 0.0, (t * 1.5).sin() * z * 0.025, 1.0); hat(3, 0.9); }
         }
-        if p >= 5 && i != BOI { hat((p / 5) as usize + 1, 0.85); }
+        if p >= 5 && i != BOI { hat((p / 5) as usize + 1, 0.9); }
     }
 }
+/// ô có khung chạm thì lòng ô thu lại để khung nằm gọn trong chỗ cũ, không đè ô bên cạnh
+pub fn long_o(i: usize, rk: usize) -> f32 { if i < 6 && rk >= 3 { [0.88, 0.82, 0.80, 0.86][rk.min(6) - 3] } else { 1.0 } }
+/// khung chạm theo phẩm 3..6: cao so với ô, tâm lệch ngang và dọc, chỗ lóe sáng (viên ngọc, mắt rồng)
+const KHUNG_O: [(f32, f32, f32, f32, f32); 4] = [(1.30, 0.0, -0.025, 0.0, -0.59), (1.46, -0.017, -0.068, 0.0, -0.64), (1.556, -0.015, -0.043, 0.47, -0.54), (1.36, 0.0, -0.067, 0.0, -0.52)];
 /// nền và màu nhuộm của lớp đồ trên người: vải, kim loại
 pub fn nhuom(m: &Mac, i: usize) -> (Color, Color) { if m.r[i] == 7 { return (hex("#d9cdb4"), hex("#f4d894")); } let c = m.mau(i); (mix(c, BLACK, 0.16), mix(c, WHITE, 0.34)) }
 
